@@ -1,0 +1,62 @@
+
+package com.trippilot.destination.controller;
+
+import java.util.List;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.trippilot.destination.dto.DestinationSearchResult;
+import com.trippilot.destination.dto.PlaceSearchResult;
+import com.trippilot.destination.service.DestinationService;
+import com.trippilot.destination.service.PlaceSearchService;
+
+@RestController
+@RequestMapping("/api/destinations")
+@Validated
+public class DestinationController {
+
+    private final DestinationService destinationService;
+    private final PlaceSearchService placeSearchService;
+
+    public DestinationController(
+            DestinationService destinationService,
+            PlaceSearchService placeSearchService
+    ) {
+        this.destinationService = destinationService;
+        this.placeSearchService = placeSearchService;
+    }
+
+    @GetMapping("/search")
+    public List<DestinationSearchResult> searchDestinations(
+            @RequestParam
+            @NotBlank(message = "Search query cannot be blank.")
+            @Size(
+                    min = 2,
+                    max = 120,
+                    message = "Search query must contain between 2 and 120 characters."
+            )
+            String query
+    ) {
+        return destinationService.searchDestinations(query);
+    }
+
+    @GetMapping("/places")
+    public List<PlaceSearchResult> searchPlaces(
+            @RequestParam
+            @NotBlank(message = "Place ID cannot be blank.")
+            @Size(
+                    max = 256,
+                    message = "Place ID cannot exceed 256 characters."
+            )
+            String placeId
+    ) {
+        return placeSearchService.searchPlaces(placeId);
+    }
+}
