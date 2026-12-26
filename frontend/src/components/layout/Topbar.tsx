@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import NotificationBell from './NotificationBell'
 
 function Topbar() {
   const { user, logout } = useAuth()
@@ -33,6 +34,7 @@ function Topbar() {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-5">
+        <NotificationBell />
         <div className="relative">
           <button
             type="button"

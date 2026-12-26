@@ -6,6 +6,9 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel?: string
+  busyLabel?: string
+  /** Deleting and cancelling look like a warning; other actions do not. */
+  isDestructive?: boolean
   isLoading?: boolean
   error?: string | null
   onConfirm: () => void
@@ -17,6 +20,8 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  busyLabel = 'One moment...',
+  isDestructive = true,
   isLoading = false,
   error,
   onConfirm,
@@ -39,7 +44,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isLoading) {
           onCancel()
@@ -54,22 +59,24 @@ export default function ConfirmDialog({
         className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
       >
         <div className="p-7">
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="h-7 w-7"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3l-7.6-13.1a2 2 0 0 0-3.4 0Z"
-              />
-            </svg>
-          </div>
+          {isDestructive && (
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-7 w-7"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3l-7.6-13.1a2 2 0 0 0-3.4 0Z"
+                />
+              </svg>
+            </div>
+          )}
 
           <h2
             id="confirm-dialog-title"
@@ -109,12 +116,16 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              isDestructive
+                ? 'bg-red-600 hover:bg-red-700'
+                : 'bg-slate-900 hover:bg-slate-700'
+            }`}
           >
             {isLoading && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             )}
-            {isLoading ? 'Deleting...' : confirmLabel}
+            {isLoading ? busyLabel : confirmLabel}
           </button>
         </div>
       </section>

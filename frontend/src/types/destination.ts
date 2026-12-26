@@ -25,3 +25,8 @@ export interface PlaceSearchResult {
   attribution: string | null
   license: string | null
 }
+
+export interface TownSuggestion {
+  name: string
+  fullName: string
+}

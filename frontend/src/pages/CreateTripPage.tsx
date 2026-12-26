@@ -5,9 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { createTrip } from '../services/tripService'
 import { addTripActivities } from '../services/tripActivityService'
-import TripForm, {
-  emptyTripForm,
-} from '../components/trips/TripForm'
+import TripForm from '../components/trips/TripForm'
+import { emptyTripForm } from '../components/trips/tripFormValues'
 
 import type { CreateTripRequest } from '../types/trip'
 import type { PlaceSearchResult } from '../types/destination'

@@ -1,0 +1,136 @@
+export interface ItineraryItem {
+  id: number
+  itemType: string
+  title: string
+  description: string | null
+  startTime: string | null
+  endTime: string | null
+  locationName: string | null
+  latitude: number | null
+  longitude: number | null
+  estimatedCost: number | null
+  costSource: string | null
+}
+
+export interface ItineraryDay {
+  id: number
+  dayNumber: number
+  itineraryDate: string
+  title: string | null
+  items: ItineraryItem[]
+}
+
+export interface Itinerary {
+  id: number
+  version: number
+  title: string
+  summary: string | null
+  generationSource: string
+  days: ItineraryDay[]
+}
+
+export type CheckoutStatus =
+  | 'PENDING_PAYMENT' | 'EXPIRED' | 'PAID' | 'BOOKING' | 'CONFIRMED'
+  | 'COMPENSATING' | 'REFUNDED' | 'CANCELLING' | 'CANCELLED'
+
+export interface Checkout {
+  id: number
+  tripId: number
+  status: CheckoutStatus
+  total: number
+  currency: string
+  gateway: 'DEMO' | 'RAZORPAY'
+  gatewayKey: string
+  orderId: string
+  failureReason: string | null
+  refunded: boolean
+  bookings: {
+    id: number
+    type: string
+    title: string
+    price: number
+    startsAt: string | null
+    status: 'PENDING' | 'BOOKED' | 'FAILED' | 'CANCELLED'
+    reference: string | null
+  }[]
+}
+
+export interface BookingOverview {
+  offers: {
+    id: number
+    type: string
+    provider: string
+    title: string
+    price: number
+    startsAt: string | null
+  }[]
+  total: number
+  pricesExpired: boolean
+  checkout: Checkout | null
+}
+
+export interface Member {
+  userId: number
+  name: string
+  role: 'OWNER' | 'EDITOR' | 'VIEWER'
+  preferences: string | null
+  personalBudget: number | null
+  you: boolean
+}
+
+export interface Comment {
+  id: number
+  author: string
+  text: string
+  createdAt: string
+}
+
+export interface Votes {
+  itemId: number
+  up: number
+  down: number
+  mine: number
+}
+
+export interface Expenses {
+  expenses: {
+    id: number
+    title: string
+    amount: number
+    paidBy: number
+    paidByName: string
+    fromBooking: boolean
+  }[]
+  total: number
+  budget: number | null
+  settlement: { from: string; to: string; amount: number }[]
+}
+
+export interface Disruption {
+  id: number
+  status: 'PROPOSED' | 'INFO' | 'RESOLVED' | 'DISMISSED'
+  summary: string
+  changes: {
+    action: 'MOVE' | 'LATER' | 'CANCEL' | 'SKIP'
+    title: string
+    from: string
+    to: string | null
+  }[]
+}
+
+export interface Preferences {
+  travelStyle: string | null
+  preferredTransport: string | null
+  preferredBudgetLevel: string | null
+  dietary: string[]
+  accessibility: string[]
+}
+
+export interface Notification {
+  id: number
+  tripId: number
+  title: string
+  message: string
+  visibleAt: string
+  read: boolean
+}

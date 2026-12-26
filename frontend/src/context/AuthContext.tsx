@@ -61,7 +61,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       try {
-        const profile = await apiRequest<UserProfile>('/api/users/me', {
+        const profile = await apiRequest<UserProfile>('/api/v1/users/me', {
           method: 'GET',
           token: savedToken,
         })
@@ -97,7 +97,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     sessionStorage.setItem(TOKEN_KEY, response.accessToken)
 
     try {
-      const profile = await apiRequest<UserProfile>('/api/users/me', {
+      const profile = await apiRequest<UserProfile>('/api/v1/users/me', {
         method: 'GET',
         token: response.accessToken,
       })
@@ -138,6 +138,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 }
 
 // Custom hook for accessing authentication state.
+// eslint-disable-next-line react-refresh/only-export-components -- the hook belongs to its provider
 export function useAuth(): AuthContextType {
   const context = useContext(AuthContext)
 

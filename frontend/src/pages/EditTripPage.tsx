@@ -4,9 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext'
 import { getTripById, updateTrip } from '../services/tripService'
-import TripForm, {
-  tripToFormValues,
-} from '../components/trips/TripForm'
+import TripForm from '../components/trips/TripForm'
+import { tripToFormValues } from '../components/trips/tripFormValues'
 
 import type { Trip } from '../types/trip'
 

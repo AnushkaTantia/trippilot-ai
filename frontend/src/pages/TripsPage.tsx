@@ -1,8 +1,9 @@
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext'
+import { useLoad } from '../hooks/useLoad'
 import { getMyTrips } from '../services/tripService'
 import type { Trip } from '../types/trip'
 
@@ -50,37 +51,12 @@ function formatBudget(trip: Trip) {
 function TripsPage() {
   const { token } = useAuth()
 
-  const [trips, setTrips] = useState<Trip[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const load = useCallback(() => getMyTrips(token ?? ''), [token])
+  const { data, error, reload: loadTrips } = useLoad(load)
+  const trips = useMemo(() => data ?? [], [data])
+  const isLoading = data === null && error === null
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<TripFilter>('all')
-
-  const loadTrips = useCallback(async () => {
-    if (!token) {
-      setError('Your session is unavailable. Please sign in again.')
-      setIsLoading(false)
-      return
-    }
-
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const data = await getMyTrips(token)
-      setTrips(data)
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load your trips.',
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }, [token])
-
-  useEffect(() => {
-    void loadTrips()
-  }, [loadTrips])
 
   const filteredTrips = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -128,7 +104,7 @@ function TripsPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => void loadTrips()}
+            onClick={loadTrips}
             disabled={isLoading}
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
@@ -215,7 +191,7 @@ function TripsPage() {
             <p>{error}</p>
             <button
               type="button"
-              onClick={() => void loadTrips()}
+              onClick={loadTrips}
               className="mt-2 font-semibold underline"
             >
               Try again

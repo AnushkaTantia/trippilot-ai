@@ -1,0 +1,82 @@
+export type Transport = 'ANY' | 'TRAIN' | 'FLIGHT' | 'ROAD'
+export type Comfort = 'BUDGET' | 'STANDARD' | 'PREMIUM'
+export type Pace = 'RELAXED' | 'MODERATE' | 'PACKED'
+export type Interest =
+  | 'SIGHTS' | 'NATURE' | 'BEACHES' | 'TEMPLES' | 'HISTORY' | 'FUN'
+
+export interface PlanRequest {
+  origin: string
+  destination: string
+  startDate: string
+  endDate: string
+  travelers: number
+  budget: number | null
+  transport: Transport
+  comfort: Comfort
+  pace: Pace
+  interests: Interest[]
+}
+
+export interface Place {
+  id: string
+  name: string
+  address: string
+  latitude: number
+  longitude: number
+}
+
+export interface PlanItem {
+  type: string
+  title: string
+  note: string | null
+  start: string
+  end: string | null
+  place: Place | null
+  cost: number
+  costSource: 'PROVIDER' | 'ESTIMATE' | 'NONE'
+}
+
+export interface PlanDay {
+  number: number
+  date: string
+  title: string
+  weather: {
+    summary: string
+    minCelsius: number
+    maxCelsius: number
+    rainChancePercent: number
+  } | null
+  items: PlanItem[]
+}
+
+export interface TripPlan {
+  title: string
+  request: PlanRequest
+  origin: Place
+  destination: Place
+  comfort: Comfort
+  days: PlanDay[]
+  costs: Partial<Record<string, number>>
+  total: number
+  alternatives: { comfort: Comfort; total: number }[]
+  warnings: string[]
+}
+
+export interface PlanningMessage {
+  role: 'USER' | 'ASSISTANT'
+  content: string
+}
+
+export interface PlanningSession {
+  id: number
+  title: string
+  tripId: number | null
+  messages: PlanningMessage[]
+  plan: TripPlan | null
+}
+
+export interface PlanningSummary {
+  id: number
+  title: string
+  tripId: number | null
+}
