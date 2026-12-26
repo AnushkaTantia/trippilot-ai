@@ -1,0 +1,146 @@
+package com.trippilot.notification;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.test.context.EmbeddedKafka;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@EmbeddedKafka(partitions = 1, topics = {"booking.events", "trip.events", "booking.events-dlt"})
+class NotificationServiceTest {
+
+    @Autowired
+    private KafkaTemplate<String, String> kafka;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private EmailSender emails;
+
+    @MockitoBean
+    private JavaMailSender mail;
+
+    private final String traveller = UUID.randomUUID() + "@example.com";
+
+    @Test
+    void anEventDeliveredTwiceNotifiesOnceAndABadMessageDoesNotBlockTheNext() throws Exception {
+        String event = event("PaymentCaptured", "{\"amount\":1500.00}");
+        kafka.send("booking.events", event).get();
+        kafka.send("booking.events", event).get();
+        kafka.send("booking.events", "not json").get();
+        kafka.send("booking.events", event("BookingFailed", "{\"amount\":1500.00,\"reason\":\"Sold out.\"}")).get();
+        waitUntil(() -> count("title = 'We could not book your trip'") == 1);
+
+        assertThat(count("title = 'Payment received'")).isEqualTo(1);
+        mvc.perform(get("/api/v1/notifications").with(jwt().jwt(token -> token.subject(traveller))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].read").value(false));
+    }
+
+    @Test
+    void remindersStayHiddenUntilTheyAreDueAndGoAwayWhenTheTripIsCancelled() throws Exception {
+        String departure = LocalDateTime.now().plusDays(5).withNano(0).toString();
+        kafka.send("booking.events", event("BookingConfirmed",
+                "{\"departures\":[{\"title\":\"Train to Kochi\",\"startsAt\":\"" + departure + "\"}]}")).get();
+        waitUntil(() -> count("is_reminder") == 1);
+        mvc.perform(get("/api/v1/notifications").with(jwt().jwt(token -> token.subject(traveller))))
+                .andExpect(jsonPath("$.length()").value(1));
+
+        kafka.send("booking.events", event("BookingCancelled", "{\"amount\":10}")).get();
+        waitUntil(() -> count("title = 'Your trip is cancelled'") == 1);
+        assertThat(count("is_reminder")).isZero();
+    }
+
+    @Test
+    void emailIsTriedAgainAfterAFailure() throws Exception {
+        kafka.send("booking.events", event("PaymentCaptured", "{\"amount\":5}")).get();
+        waitUntil(() -> count("email_status = 'PENDING'") == 1);
+
+        doThrow(new MailSendException("down")).when(mail).send(any(SimpleMailMessage.class));
+        emails.sendDueEmails();
+        assertThat(count("email_status = 'PENDING' AND email_attempts = 1")).isEqualTo(1);
+
+        org.mockito.Mockito.reset(mail);
+        emails.sendDueEmails();
+        assertThat(count("email_status = 'SENT'")).isEqualTo(1);
+        verify(mail, atLeastOnce()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void onlyTheWebAppMayCallFromABrowser() throws Exception {
+        mvc.perform(options("/api/v1/notifications").header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+        mvc.perform(options("/api/v1/notifications").header("Origin", "http://evil.example")
+                .header("Access-Control-Request-Method", "GET")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loginIsRequiredAndReadingOnlyAffectsYou() throws Exception {
+        mvc.perform(get("/api/v1/notifications")).andExpect(status().isUnauthorized());
+        kafka.send("booking.events", event("PaymentCaptured", "{\"amount\":5}")).get();
+        waitUntil(() -> count("NOT is_read") == 1);
+
+        mvc.perform(post("/api/v1/notifications/read").with(jwt().jwt(token -> token.subject("other@example.com"))))
+                .andExpect(status().isNoContent());
+        assertThat(count("NOT is_read")).isEqualTo(1);
+        mvc.perform(post("/api/v1/notifications/read").with(jwt().jwt(token -> token.subject(traveller))));
+        assertThat(count("NOT is_read")).isZero();
+    }
+
+    private String event(String type, String data) {
+        return """
+                {"eventId":"%s","type":"%s","occurredAt":"2027-01-01T00:00:00Z","tripId":%d,"tripTitle":"Kochi trip",
+                 "recipients":[{"email":"%s","name":"Asha"}],"data":%s}"""
+                .formatted(UUID.randomUUID(), type, Math.abs(traveller.hashCode()), traveller, data);
+    }
+
+    private int count(String condition) {
+        return jdbc.sql("SELECT COUNT(*) FROM notifications WHERE recipient = ? AND " + condition)
+                .param(traveller).query(Integer.class).single();
+    }
+
+    private static void waitUntil(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        while (!condition.getAsBoolean()) {
+            assertThat(System.nanoTime()).as("timed out waiting for Kafka").isLessThan(deadline);
+            Thread.sleep(50);
+        }
+    }
+}
