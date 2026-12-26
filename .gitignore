@@ -3,5 +3,12 @@
 *.log
 .env
 .env.*
+!.env.example
 .idea/
 .vscode/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
