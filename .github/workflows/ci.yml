@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: docker compose -f infra/docker/docker-compose.yml --profile apps config --quiet
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - run: |
           terraform fmt -check
           terraform init -backend=false
