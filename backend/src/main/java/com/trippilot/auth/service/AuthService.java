@@ -85,7 +85,7 @@ public class AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
         User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new InvalidCredentialsException(
                         "Invalid email or password"
                 ));
 
@@ -99,7 +99,7 @@ public class AuthService {
         }
 
         if (!"ACTIVE".equals(user.getStatus())) {
-            throw new IllegalArgumentException("Account is not active");
+            throw new InvalidCredentialsException("Account is not active");
         }
 
         String token = jwtService.generateToken(

@@ -1,0 +1,1000 @@
+{
+ "cities": [
+  {
+   "name": "Kochi",
+   "state": "Kerala",
+   "lat": 9.9658,
+   "lon": 76.2421,
+   "sights": [
+    {
+     "name": "Fort Kochi Beach",
+     "lat": 9.9663,
+     "lon": 76.2375,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Mattancherry Palace",
+     "lat": 9.9583,
+     "lon": 76.2594,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Paradesi Synagogue",
+     "lat": 9.9574,
+     "lon": 76.2595,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "St Francis Church",
+     "lat": 9.9658,
+     "lon": 76.2412,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Santa Cruz Cathedral Basilica",
+     "lat": 9.9645,
+     "lon": 76.2424,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Marine Drive Kochi",
+     "lat": 9.9816,
+     "lon": 76.2755,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Hill Palace Museum",
+     "lat": 9.9526,
+     "lon": 76.3639,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Cherai Beach",
+     "lat": 10.1416,
+     "lon": 76.1783,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Ernakulam Shiva Temple",
+     "lat": 9.9732,
+     "lon": 76.2822,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Chottanikkara Temple",
+     "lat": 9.933,
+     "lon": 76.391,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Mangalavanam Bird Sanctuary",
+     "lat": 9.9892,
+     "lon": 76.2737,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Kerala Folklore Museum",
+     "lat": 9.9365,
+     "lon": 76.3036,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Kumbalangi Village",
+     "lat": 9.876,
+     "lon": 76.287,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Subhash Park",
+     "lat": 9.9717,
+     "lon": 76.2791,
+     "kinds": [
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Goa",
+   "state": "Goa",
+   "lat": 15.4909,
+   "lon": 73.8278,
+   "sights": [
+    {
+     "name": "Basilica of Bom Jesus",
+     "lat": 15.5009,
+     "lon": 73.9116,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Se Cathedral",
+     "lat": 15.5039,
+     "lon": 73.9122,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Fort Aguada",
+     "lat": 15.4925,
+     "lon": 73.7737,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Calangute Beach",
+     "lat": 15.5439,
+     "lon": 73.7553,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Baga Beach",
+     "lat": 15.5553,
+     "lon": 73.7517,
+     "kinds": [
+      "BEACHES",
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Chapora Fort",
+     "lat": 15.6059,
+     "lon": 73.7364,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Mangeshi Temple",
+     "lat": 15.4452,
+     "lon": 73.9681,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Shanta Durga Temple",
+     "lat": 15.3953,
+     "lon": 73.9858,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Miramar Beach",
+     "lat": 15.4824,
+     "lon": 73.8074,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Salim Ali Bird Sanctuary",
+     "lat": 15.5142,
+     "lon": 73.865,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Fontainhas",
+     "lat": 15.496,
+     "lon": 73.8315,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Anjuna Beach",
+     "lat": 15.5735,
+     "lon": 73.7407,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Jaipur",
+   "state": "Rajasthan",
+   "lat": 26.9196,
+   "lon": 75.7878,
+   "sights": [
+    {
+     "name": "Hawa Mahal",
+     "lat": 26.9239,
+     "lon": 75.8267,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "City Palace",
+     "lat": 26.9258,
+     "lon": 75.8237,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jantar Mantar",
+     "lat": 26.9248,
+     "lon": 75.8246,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Amber Fort",
+     "lat": 26.9855,
+     "lon": 75.8513,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jal Mahal",
+     "lat": 26.9535,
+     "lon": 75.8462,
+     "kinds": [
+      "HISTORY",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Nahargarh Fort",
+     "lat": 26.9373,
+     "lon": 75.8155,
+     "kinds": [
+      "HISTORY",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Jaigarh Fort",
+     "lat": 26.9851,
+     "lon": 75.8456,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Birla Mandir",
+     "lat": 26.8922,
+     "lon": 75.8155,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Albert Hall Museum",
+     "lat": 26.9117,
+     "lon": 75.8195,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Galtaji Temple",
+     "lat": 26.9166,
+     "lon": 75.8576,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Govind Dev Ji Temple",
+     "lat": 26.929,
+     "lon": 75.8238,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Central Park Jaipur",
+     "lat": 26.9048,
+     "lon": 75.8073,
+     "kinds": [
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Manali",
+   "state": "Himachal Pradesh",
+   "lat": 32.2432,
+   "lon": 77.1892,
+   "sights": [
+    {
+     "name": "Hadimba Devi Temple",
+     "lat": 32.2483,
+     "lon": 77.1807,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Manu Temple",
+     "lat": 32.2562,
+     "lon": 77.1758,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Vashisht Hot Springs",
+     "lat": 32.2663,
+     "lon": 77.1883,
+     "kinds": [
+      "NATURE",
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Solang Valley",
+     "lat": 32.3166,
+     "lon": 77.1577,
+     "kinds": [
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Jogini Waterfall",
+     "lat": 32.2756,
+     "lon": 77.1935,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Van Vihar",
+     "lat": 32.2421,
+     "lon": 77.188,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Museum of Himachal Culture",
+     "lat": 32.2478,
+     "lon": 77.18,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Naggar Castle",
+     "lat": 32.113,
+     "lon": 77.164,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Tibetan Monastery",
+     "lat": 32.2405,
+     "lon": 77.189,
+     "kinds": [
+      "TEMPLES"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Varanasi",
+   "state": "Uttar Pradesh",
+   "lat": 25.3176,
+   "lon": 82.9739,
+   "sights": [
+    {
+     "name": "Kashi Vishwanath Temple",
+     "lat": 25.3109,
+     "lon": 83.0107,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Dashashwamedh Ghat",
+     "lat": 25.3069,
+     "lon": 83.0104,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Assi Ghat",
+     "lat": 25.289,
+     "lon": 83.0066,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Sarnath",
+     "lat": 25.3811,
+     "lon": 83.0214,
+     "kinds": [
+      "HISTORY",
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Ramnagar Fort",
+     "lat": 25.2693,
+     "lon": 83.0246,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Sankat Mochan Temple",
+     "lat": 25.2826,
+     "lon": 82.9995,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Tulsi Manas Temple",
+     "lat": 25.2872,
+     "lon": 83.0009,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Bharat Kala Bhavan",
+     "lat": 25.2716,
+     "lon": 82.9908,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Manikarnika Ghat",
+     "lat": 25.3109,
+     "lon": 83.014,
+     "kinds": [
+      "TEMPLES"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Udaipur",
+   "state": "Rajasthan",
+   "lat": 24.5787,
+   "lon": 73.6863,
+   "sights": [
+    {
+     "name": "City Palace Udaipur",
+     "lat": 24.5764,
+     "lon": 73.6835,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jagdish Temple",
+     "lat": 24.5797,
+     "lon": 73.6838,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Lake Pichola",
+     "lat": 24.572,
+     "lon": 73.679,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Fateh Sagar Lake",
+     "lat": 24.601,
+     "lon": 73.674,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Saheliyon ki Bari",
+     "lat": 24.603,
+     "lon": 73.686,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Bagore ki Haveli",
+     "lat": 24.5799,
+     "lon": 73.6824,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Sajjangarh Palace",
+     "lat": 24.593,
+     "lon": 73.6393,
+     "kinds": [
+      "HISTORY",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Shilpgram",
+     "lat": 24.6086,
+     "lon": 73.648,
+     "kinds": [
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Puri",
+   "state": "Odisha",
+   "lat": 19.8135,
+   "lon": 85.8312,
+   "sights": [
+    {
+     "name": "Jagannath Temple",
+     "lat": 19.8048,
+     "lon": 85.8179,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Puri Beach",
+     "lat": 19.796,
+     "lon": 85.825,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Konark Sun Temple",
+     "lat": 19.8876,
+     "lon": 86.0945,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Chandrabhaga Beach",
+     "lat": 19.869,
+     "lon": 86.113,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Gundicha Temple",
+     "lat": 19.8166,
+     "lon": 85.8391,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Raghurajpur Village",
+     "lat": 19.8876,
+     "lon": 85.826,
+     "kinds": [
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rishikesh",
+   "state": "Uttarakhand",
+   "lat": 30.0869,
+   "lon": 78.2676,
+   "sights": [
+    {
+     "name": "Triveni Ghat",
+     "lat": 30.1033,
+     "lon": 78.299,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Ram Jhula",
+     "lat": 30.1235,
+     "lon": 78.3145,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Lakshman Jhula",
+     "lat": 30.1263,
+     "lon": 78.33,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Parmarth Niketan",
+     "lat": 30.119,
+     "lon": 78.313,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Beatles Ashram",
+     "lat": 30.112,
+     "lon": 78.313,
+     "kinds": [
+      "HISTORY",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Neer Garh Waterfall",
+     "lat": 30.141,
+     "lon": 78.344,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Neelkanth Mahadev Temple",
+     "lat": 30.08,
+     "lon": 78.341,
+     "kinds": [
+      "TEMPLES"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Delhi",
+   "state": "Delhi",
+   "lat": 28.6139,
+   "lon": 77.209,
+   "sights": [
+    {
+     "name": "Red Fort",
+     "lat": 28.6562,
+     "lon": 77.241,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Qutub Minar",
+     "lat": 28.5245,
+     "lon": 77.1855,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Humayun's Tomb",
+     "lat": 28.5933,
+     "lon": 77.2507,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "India Gate",
+     "lat": 28.6129,
+     "lon": 77.2295,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Lotus Temple",
+     "lat": 28.5535,
+     "lon": 77.2588,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Akshardham Temple",
+     "lat": 28.6127,
+     "lon": 77.2773,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Lodhi Garden",
+     "lat": 28.5931,
+     "lon": 77.2197,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jama Masjid",
+     "lat": 28.6507,
+     "lon": 77.2334,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mumbai",
+   "state": "Maharashtra",
+   "lat": 18.9398,
+   "lon": 72.8355,
+   "sights": [
+    {
+     "name": "Gateway of India",
+     "lat": 18.922,
+     "lon": 72.8347,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Marine Drive",
+     "lat": 18.944,
+     "lon": 72.823,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Siddhivinayak Temple",
+     "lat": 19.017,
+     "lon": 72.8303,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Juju Beach",
+     "lat": 19.0988,
+     "lon": 72.8267,
+     "kinds": [
+      "BEACHES",
+      "NATURE"
+     ]
+    },
+    {
+     "name": "CSMVS Museum",
+     "lat": 18.9269,
+     "lon": 72.8327,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Haji Ali Dargah",
+     "lat": 18.9827,
+     "lon": 72.8089,
+     "kinds": [
+      "TEMPLES"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Pune",
+   "state": "Maharashtra",
+   "lat": 18.5204,
+   "lon": 73.8567,
+   "sights": []
+  },
+  {
+   "name": "Bhubaneswar",
+   "state": "Odisha",
+   "lat": 20.2961,
+   "lon": 85.8245,
+   "sights": []
+  },
+  {
+   "name": "Bengaluru",
+   "state": "Karnataka",
+   "lat": 12.9716,
+   "lon": 77.5946,
+   "sights": []
+  },
+  {
+   "name": "Kolkata",
+   "state": "West Bengal",
+   "lat": 22.5726,
+   "lon": 88.3639,
+   "sights": []
+  },
+  {
+   "name": "Raipur",
+   "state": "Chhattisgarh",
+   "lat": 21.2514,
+   "lon": 81.6296,
+   "sights": []
+  },
+  {
+   "name": "Jamshedpur",
+   "state": "Jharkhand",
+   "lat": 22.8046,
+   "lon": 86.2029,
+   "sights": []
+  },
+  {
+   "name": "Chennai",
+   "state": "Tamil Nadu",
+   "lat": 13.0827,
+   "lon": 80.2707,
+   "sights": []
+  },
+  {
+   "name": "Hyderabad",
+   "state": "Telangana",
+   "lat": 17.385,
+   "lon": 78.4867,
+   "sights": []
+  },
+  {
+   "name": "Ahmedabad",
+   "state": "Gujarat",
+   "lat": 23.0225,
+   "lon": 72.5714,
+   "sights": []
+  },
+  {
+   "name": "Lucknow",
+   "state": "Uttar Pradesh",
+   "lat": 26.8467,
+   "lon": 80.9462,
+   "sights": []
+  },
+  {
+   "name": "Ranchi",
+   "state": "Jharkhand",
+   "lat": 23.3441,
+   "lon": 85.3096,
+   "sights": []
+  },
+  {
+   "name": "Patna",
+   "state": "Bihar",
+   "lat": 25.5941,
+   "lon": 85.1376,
+   "sights": []
+  },
+  {
+   "name": "Indore",
+   "state": "Madhya Pradesh",
+   "lat": 22.7196,
+   "lon": 75.8577,
+   "sights": []
+  },
+  {
+   "name": "Chandigarh",
+   "state": "Chandigarh",
+   "lat": 30.7333,
+   "lon": 76.7794,
+   "sights": []
+  },
+  {
+   "name": "Nagpur",
+   "state": "Maharashtra",
+   "lat": 21.1458,
+   "lon": 79.0882,
+   "sights": []
+  }
+ ],
+ "aliases": {
+  "bangalore": "Bengaluru",
+  "bombay": "Mumbai",
+  "cochin": "Kochi",
+  "kerala": "Kochi",
+  "rajasthan": "Jaipur",
+  "himachal": "Manali",
+  "benares": "Varanasi",
+  "kashi": "Varanasi",
+  "north goa": "Goa",
+  "panaji": "Goa",
+  "calcutta": "Kolkata",
+  "madras": "Chennai",
+  "new delhi": "Delhi",
+  "raurkela": "Rourkela",
+  "banaras": "Varanasi",
+  "odisha": "Puri",
+  "orissa": "Puri",
+  "sikkim": "Gangtok",
+  "ladakh": "Leh",
+  "kashmir": "Srinagar",
+  "jammu and kashmir": "Srinagar",
+  "assam": "Guwahati",
+  "meghalaya": "Shillong",
+  "uttarakhand": "Rishikesh",
+  "punjab": "Amritsar",
+  "tamil nadu": "Madurai",
+  "gujarat": "Ahmedabad",
+  "karnataka": "Mysuru",
+  "himachal pradesh": "Manali",
+  "west bengal": "Kolkata",
+  "bihar": "Patna",
+  "jharkhand": "Ranchi",
+  "chhattisgarh": "Raipur",
+  "madhya pradesh": "Bhopal",
+  "maharashtra": "Mumbai",
+  "uttar pradesh": "Varanasi",
+  "andhra pradesh": "Visakhapatnam",
+  "telangana": "Hyderabad",
+  "haryana": "Kurukshetra",
+  "arunachal pradesh": "Tawang",
+  "manipur": "Imphal",
+  "mizoram": "Aizawl",
+  "nagaland": "Kohima",
+  "tripura": "Agartala",
+  "andaman": "Port Blair",
+  "andaman and nicobar islands": "Port Blair",
+  "andaman and nicobar": "Port Blair",
+  "allahabad": "Prayagraj",
+  "mysore": "Mysuru",
+  "pondicherry": "Puducherry",
+  "baroda": "Vadodara",
+  "trivandrum": "Thiruvananthapuram",
+  "calicut": "Kozhikode",
+  "vizag": "Visakhapatnam",
+  "ooty": "Udhagamandalam",
+  "gurgaon": "Gurugram",
+  "south goa": "Margao",
+  "mangalore": "Mangaluru"
+ }
+}

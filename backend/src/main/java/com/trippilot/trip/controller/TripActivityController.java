@@ -21,7 +21,7 @@ import com.trippilot.trip.dto.TripActivityResponse;
 import com.trippilot.trip.service.TripActivityService;
 
 @RestController
-@RequestMapping("/api/trips/{tripId}/activities")
+@RequestMapping("/api/v1/trips/{tripId}/activities")
 public class TripActivityController {
 
     private final TripActivityService tripActivityService;

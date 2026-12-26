@@ -112,7 +112,7 @@ class ItineraryServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(tripId, 1L))
+        when(tripRepository.findEditable(tripId, 1L))
                 .thenReturn(Optional.of(trip));
 
         when(itineraryRepository
@@ -176,7 +176,7 @@ class ItineraryServiceTest {
                 result.getDays().get(0).getTitle());
 
         verify(userRepository).findByEmail(email);
-        verify(tripRepository).findByIdAndUserId(tripId, 1L);
+        verify(tripRepository).findEditable(tripId, 1L);
         verify(itineraryRepository).save(any(Itinerary.class));
         verify(itineraryDayRepository).save(any(ItineraryDay.class));
         verify(itineraryItemRepository).save(any(ItineraryItem.class));
@@ -219,7 +219,7 @@ void shouldAssignNextVersionWhenItineraryAlreadyExists() {
     when(userRepository.findByEmail(email))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(tripId, 1L))
+    when(tripRepository.findEditable(tripId, 1L))
             .thenReturn(Optional.of(trip));
 
     when(itineraryRepository.findTopByTripIdOrderByVersionDesc(tripId))
@@ -286,7 +286,7 @@ void shouldRejectItineraryDateOutsideTripPeriod() {
     when(userRepository.findByEmail(email))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(tripId, 1L))
+    when(tripRepository.findEditable(tripId, 1L))
             .thenReturn(Optional.of(trip));
 
     // Act & Assert
@@ -335,7 +335,7 @@ void shouldRejectTripActivityNotBelongingToTrip() {
 
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
     when(tripActivityRepository.findByIdAndTripId(999L, 1L))
             .thenReturn(Optional.empty());
@@ -396,7 +396,7 @@ void shouldRejectOverlappingActivities() {
 
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     assertThrows(
@@ -441,7 +441,7 @@ void shouldRejectItemWithDifferentCurrency() {
 
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     assertThrows(
@@ -479,7 +479,7 @@ void shouldRejectDayNumberOutsideTripDuration() {
 
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     assertThrows(
@@ -530,7 +530,7 @@ void shouldCalculateTotalCostFromItemCostsWhenDayCostIsNull() {
 
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
     when(itineraryRepository.findTopByTripIdOrderByVersionDesc(1L))
             .thenReturn(Optional.empty());
@@ -627,7 +627,7 @@ void shouldPreferDayCostWithoutDoubleCountingItemCosts() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     when(itineraryRepository.findTopByTripIdOrderByVersionDesc(1L))
@@ -684,7 +684,7 @@ void shouldRejectTripNotOwnedByUser() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(99L, 1L))
+    when(tripRepository.findEditable(99L, 1L))
             .thenReturn(Optional.empty());
 
     CreateItineraryWithDaysRequest request =
@@ -734,7 +734,7 @@ void shouldRejectItemWhenEndTimeIsBeforeStartTime() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     IllegalArgumentException exception = assertThrows(
@@ -785,7 +785,7 @@ void shouldRejectItemWithIncompleteCoordinates() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     IllegalArgumentException exception = assertThrows(
@@ -837,7 +837,7 @@ void shouldRejectItemWithInvalidLatitude() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     assertThrows(
@@ -884,7 +884,7 @@ void shouldRejectItemWithInvalidLongitude() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     IllegalArgumentException exception = assertThrows(
@@ -935,7 +935,7 @@ void shouldRejectItemWithNegativeEstimatedCost() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     IllegalArgumentException exception = assertThrows(
@@ -981,7 +981,7 @@ void shouldRejectDayWithNegativeEstimatedCost() {
     when(userRepository.findByEmail("test@example.com"))
             .thenReturn(Optional.of(user));
 
-    when(tripRepository.findByIdAndUserId(1L, 1L))
+    when(tripRepository.findEditable(1L, 1L))
             .thenReturn(Optional.of(trip));
 
     IllegalArgumentException exception = assertThrows(
@@ -1017,7 +1017,7 @@ void shouldRejectWhenUserDoesNotExist() {
 
     assertEquals("User not found", exception.getMessage());
 
-    verify(tripRepository, never()).findByIdAndUserId(anyLong(), anyLong());
+    verify(tripRepository, never()).findEditable(anyLong(), anyLong());
     verify(itineraryRepository, never()).save(any(Itinerary.class));
     verify(itineraryDayRepository, never()).save(any(ItineraryDay.class));
     verify(itineraryItemRepository, never()).save(any(ItineraryItem.class));

@@ -1,6 +1,7 @@
 package com.trippilot.trip.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 
 import org.springframework.stereotype.Service;
@@ -9,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.trippilot.trip.dto.CreateTripRequest;
 import com.trippilot.trip.dto.TripResponse;
 import com.trippilot.trip.entity.Trip;
+import com.trippilot.trip.entity.TripMember;
+import com.trippilot.trip.entity.TripRole;
+import com.trippilot.trip.repository.TripMemberRepository;
 import com.trippilot.trip.repository.TripRepository;
 import com.trippilot.user.entity.User;
 import com.trippilot.user.repository.UserRepository;
@@ -17,22 +21,28 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
+import com.trippilot.common.exception.ConflictException;
 import com.trippilot.common.exception.TripNotFoundException;
 
 @Service
 public class TripService {
 	
+    private static final String DEFAULT_CURRENCY = "INR";
+
 	private final TripRepository tripRepository;
     private final UserRepository userRepository;
+    private final TripMemberRepository tripMemberRepository;
     private final JsonMapper objectMapper;
 
     public TripService(
             TripRepository tripRepository,
             UserRepository userRepository,
+            TripMemberRepository tripMemberRepository,
             JsonMapper objectMapper) {
 
         this.tripRepository = tripRepository;
         this.userRepository = userRepository;
+        this.tripMemberRepository = tripMemberRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -60,9 +70,9 @@ public class TripService {
         trip.setEndDate(request.getEndDate());
         trip.setTravelerCount(request.getTravelerCount());
         trip.setEstimatedBudget(request.getEstimatedBudget());
-        trip.setCurrency(request.getCurrency());
+        trip.setCurrency(currencyOrDefault(request.getCurrency()));
         trip.setTravelStyle(request.getTravelStyle());
-        trip.setStatus("PLANNING");
+        trip.setStatus(Trip.PLANNING);
 
         try {
             trip.setPlanningRequirements(
@@ -75,13 +85,21 @@ public class TripService {
                     "Invalid planning requirements", e);
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         trip.setCreatedAt(now);
         trip.setUpdatedAt(now);
 
         Trip savedTrip = tripRepository.save(trip);
+        tripMemberRepository.save(new TripMember(
+                savedTrip.getId(), user.getId(), TripRole.OWNER));
 
         return convertToResponse(savedTrip);
+    }
+
+    private String currencyOrDefault(String currency) {
+        return currency == null || currency.isBlank()
+                ? DEFAULT_CURRENCY
+                : currency.trim().toUpperCase();
     }
 
     private TripResponse convertToResponse(Trip trip) {
@@ -127,7 +145,7 @@ public class TripService {
         User user = userRepository.findByEmail(authenticatedEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        List<Trip> trips = tripRepository.findAllByUserId(user.getId());
+        List<Trip> trips = tripRepository.findAllForMember(user.getId());
 
         return trips.stream()
                 .map(this::convertToResponse)
@@ -140,7 +158,7 @@ public class TripService {
         User user = userRepository.findByEmail(authenticatedEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Trip trip = tripRepository.findByIdAndUserId(tripId, user.getId())
+        Trip trip = tripRepository.findViewable(tripId, user.getId())
                 .orElseThrow(() -> new TripNotFoundException("Trip not found"));
 
         return convertToResponse(trip);
@@ -152,7 +170,7 @@ public class TripService {
         User user = userRepository.findByEmail(authenticatedEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Trip trip = tripRepository.findByIdAndUserId(tripId, user.getId())
+        Trip trip = tripRepository.findEditable(tripId, user.getId())
                 .orElseThrow(() -> new TripNotFoundException("Trip not found"));
 
         if (request.getEndDate().isBefore(request.getStartDate())) {
@@ -167,18 +185,20 @@ public class TripService {
         trip.setEndDate(request.getEndDate());
         trip.setTravelerCount(request.getTravelerCount());
         trip.setEstimatedBudget(request.getEstimatedBudget());
-        trip.setCurrency(request.getCurrency());
+        trip.setCurrency(currencyOrDefault(request.getCurrency()));
         trip.setTravelStyle(request.getTravelStyle());
 
         try {
             trip.setPlanningRequirements(
-                    objectMapper.writeValueAsString(request.getPlanningRequirements())
+                    request.getPlanningRequirements() == null
+                            ? null
+                            : objectMapper.writeValueAsString(request.getPlanningRequirements())
             );
         } catch (JacksonException e) {
             throw new RuntimeException("Failed to serialize planning requirements", e);
         }
 
-        trip.setUpdatedAt(LocalDateTime.now());
+        trip.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
 
         Trip updatedTrip = tripRepository.save(trip);
 
@@ -191,8 +211,12 @@ public class TripService {
         User user = userRepository.findByEmail(authenticatedEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Trip trip = tripRepository.findByIdAndUserId(tripId, user.getId())
+        Trip trip = tripRepository.findOwned(tripId, user.getId())
                 .orElseThrow(() -> new TripNotFoundException("Trip not found"));
+
+        if (Trip.BOOKING.equals(trip.getStatus()) || Trip.BOOKED.equals(trip.getStatus())) {
+            throw new ConflictException("Cancel the bookings before deleting this trip.");
+        }
 
         tripRepository.delete(trip);
     }

@@ -170,4 +170,14 @@ public class ItineraryItemResponse {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    private Long travelOfferId;
+
+    public Long getTravelOfferId() {
+        return travelOfferId;
+    }
+
+    public void setTravelOfferId(Long travelOfferId) {
+        this.travelOfferId = travelOfferId;
+    }
 }

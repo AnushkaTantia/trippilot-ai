@@ -7,47 +7,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers
-class TripActivityIntegrationTest {
+class TripActivityIntegrationTest extends MySqlTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @Container
-    static final MySQLContainer<?> mysql =
-            new MySQLContainer<>("mysql:8.4")
-                    .withDatabaseName("trippilot_activity_test")
-                    .withUsername("testuser")
-                    .withPassword("testpassword");
 
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", mysql::getJdbcUrl);
-        registry.add("spring.datasource.username", mysql::getUsername);
-        registry.add("spring.datasource.password", mysql::getPassword);
-
-        registry.add("spring.flyway.enabled", () -> true);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-
-        registry.add("jwt.secret",
-                () -> "test-secret-key-for-trip-pilot-integration-tests-123456");
-    }
 
     @Test
     void shouldSaveRetrieveDeleteAndProtectTripActivities() throws Exception {
@@ -100,7 +72,7 @@ class TripActivityIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(post("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(activitiesRequest))
@@ -117,7 +89,7 @@ class TripActivityIntegrationTest {
 
         // 4. Submit the same attractions again.
         // Existing attractions should be skipped.
-        mockMvc.perform(post("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(post("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(activitiesRequest))
@@ -125,7 +97,7 @@ class TripActivityIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(0));
 
         // 5. Retrieve saved attractions
-        mockMvc.perform(get("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(get("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -135,22 +107,22 @@ class TripActivityIntegrationTest {
                         .value("Manali Nature Park"));
 
         // 6. Another user must not access these activities
-        mockMvc.perform(get("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(get("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail))))
                 .andExpect(status().isNotFound());
 
         // 7. Another user must not delete an activity
-        mockMvc.perform(delete("/api/trips/" + tripId + "/activities/1")
+        mockMvc.perform(delete("/api/v1/trips/" + tripId + "/activities/1")
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail))))
                 .andExpect(status().isNotFound());
 
         // 8. Original owner deletes the first activity
-        mockMvc.perform(delete("/api/trips/" + tripId + "/activities/1")
+        mockMvc.perform(delete("/api/v1/trips/" + tripId + "/activities/1")
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isNoContent());
 
         // 9. Only the second activity should remain
-        mockMvc.perform(get("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(get("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -180,14 +152,14 @@ class TripActivityIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(post("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidRequest))
                 .andExpect(status().isBadRequest());
 
         // Invalid data must not be persisted
-        mockMvc.perform(get("/api/trips/" + tripId + "/activities")
+        mockMvc.perform(get("/api/v1/trips/" + tripId + "/activities")
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
@@ -204,7 +176,7 @@ class TripActivityIntegrationTest {
                 }
                 """.formatted(email);
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(request))
                 .andExpect(status().isCreated());
@@ -227,7 +199,7 @@ class TripActivityIntegrationTest {
                 }
                 """;
 
-        MvcResult result = mockMvc.perform(post("/api/trips")
+        MvcResult result = mockMvc.perform(post("/api/v1/trips")
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(request))

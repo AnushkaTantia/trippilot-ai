@@ -14,11 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.trippilot.destination.dto.DestinationSearchResult;
 import com.trippilot.destination.dto.PlaceSearchResult;
+import com.trippilot.destination.dto.TownSuggestion;
 import com.trippilot.destination.service.DestinationService;
 import com.trippilot.destination.service.PlaceSearchService;
 
 @RestController
-@RequestMapping("/api/destinations")
+@RequestMapping("/api/v1/destinations")
 @Validated
 public class DestinationController {
 
@@ -45,6 +46,11 @@ public class DestinationController {
             String query
     ) {
         return destinationService.searchDestinations(query);
+    }
+
+    @GetMapping("/towns")
+    public List<TownSuggestion> suggestTowns(@RequestParam @Size(min = 2, max = 120) String text) {
+        return destinationService.suggestTowns(text);
     }
 
     @GetMapping("/places")
