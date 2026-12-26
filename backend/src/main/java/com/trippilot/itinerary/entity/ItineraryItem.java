@@ -3,6 +3,7 @@ package com.trippilot.itinerary.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.LocalTime;
 
 @Entity
@@ -78,14 +79,14 @@ public class ItineraryItem {
 
     @PrePersist
     protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         createdAt = now;
         updatedAt = now;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now(ZoneOffset.UTC);
     }
 
     // Getters and setters
@@ -224,5 +225,16 @@ public class ItineraryItem {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    @Column(name = "travel_offer_id")
+    private Long travelOfferId;
+
+    public Long getTravelOfferId() {
+        return travelOfferId;
+    }
+
+    public void setTravelOfferId(Long travelOfferId) {
+        this.travelOfferId = travelOfferId;
     }
 }

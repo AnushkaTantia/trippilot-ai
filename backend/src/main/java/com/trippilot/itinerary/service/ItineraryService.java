@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -66,11 +67,34 @@ public class ItineraryService {
             Long tripId,
             CreateItineraryWithDaysRequest request) {
 
+        return createItinerary(authenticatedEmail, tripId, request, MANUAL_SOURCE);
+    }
+
+    /** The newest version of a trip's itinerary, for anyone who can see the trip. */
+    @Transactional(readOnly = true)
+    public Optional<ItineraryResponse> findLatest(String authenticatedEmail, Long tripId) {
+
+        User user = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        tripRepository.findViewable(tripId, user.getId())
+                .orElseThrow(() -> new TripNotFoundException("Trip not found"));
+
+        return itineraryRepository.findTopByTripIdOrderByVersionDesc(tripId)
+                .map(this::convertToResponse);
+    }
+
+    @Transactional
+    public ItineraryResponse createItinerary(
+            String authenticatedEmail,
+            Long tripId,
+            CreateItineraryWithDaysRequest request,
+            String generationSource) {
+
         User user = userRepository.findByEmail(authenticatedEmail)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
-        Trip trip = tripRepository.findByIdAndUserId(
+        Trip trip = tripRepository.findEditable(
                 tripId, user.getId())
                 .orElseThrow(() ->
                         new TripNotFoundException("Trip not found"));
@@ -89,7 +113,7 @@ public class ItineraryService {
         itinerary.setStatus("DRAFT");
         itinerary.setTitle(request.getTitle().trim());
         itinerary.setSummary(request.getSummary());
-        itinerary.setGenerationSource(MANUAL_SOURCE);
+        itinerary.setGenerationSource(generationSource);
         itinerary.setModelName(null);
         itinerary.setCurrency(request.getCurrency().trim().toUpperCase());
 
@@ -415,6 +439,7 @@ public class ItineraryService {
         response.setId(item.getId());
         response.setDayId(item.getDayId());
         response.setTripActivityId(item.getTripActivityId());
+        response.setTravelOfferId(item.getTravelOfferId());
         response.setItemType(item.getItemType());
         response.setTitle(item.getTitle());
         response.setDescription(item.getDescription());

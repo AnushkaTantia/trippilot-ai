@@ -10,7 +10,7 @@ export async function addTripActivities(
   request: AddTripActivitiesRequest,
   token: string,
 ): Promise<TripActivity[]> {
-  return apiRequest<TripActivity[]>(`/api/trips/${tripId}/activities`, {
+  return apiRequest<TripActivity[]>(`/api/v1/trips/${tripId}/activities`, {
     method: 'POST',
     token,
     body: JSON.stringify(request),
@@ -21,7 +21,7 @@ export async function getTripActivities(
   tripId: number,
   token: string,
 ): Promise<TripActivity[]> {
-  return apiRequest<TripActivity[]>(`/api/trips/${tripId}/activities`, {
+  return apiRequest<TripActivity[]>(`/api/v1/trips/${tripId}/activities`, {
     method: 'GET',
     token,
   })
@@ -33,7 +33,7 @@ export async function deleteTripActivity(
   token: string,
 ): Promise<void> {
   return apiRequest<void>(
-    `/api/trips/${tripId}/activities/${activityId}`,
+    `/api/v1/trips/${tripId}/activities/${activityId}`,
     {
       method: 'DELETE',
       token,

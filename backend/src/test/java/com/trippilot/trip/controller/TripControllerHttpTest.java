@@ -41,7 +41,7 @@ class TripControllerHttpTest {
 	            .thenReturn(List.of());
 
 	    // Act & Assert
-	    mockMvc.perform(get("/api/trips")
+	    mockMvc.perform(get("/api/v1/trips")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com"))))
 	            .andExpect(status().isOk())
@@ -81,7 +81,7 @@ class TripControllerHttpTest {
 	            """;
 
 	    // Act & Assert
-	    mockMvc.perform(post("/api/trips")
+	    mockMvc.perform(post("/api/v1/trips")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -116,7 +116,7 @@ class TripControllerHttpTest {
 	            """;
 
 	    // Act & Assert
-	    mockMvc.perform(post("/api/trips")
+	    mockMvc.perform(post("/api/v1/trips")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -146,7 +146,7 @@ class TripControllerHttpTest {
 	            """;
 
 	    // Act & Assert
-	    mockMvc.perform(post("/api/trips")
+	    mockMvc.perform(post("/api/v1/trips")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -177,7 +177,7 @@ class TripControllerHttpTest {
 	            """;
 
 	    // Act & Assert
-	    mockMvc.perform(post("/api/trips")
+	    mockMvc.perform(post("/api/v1/trips")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -201,7 +201,7 @@ class TripControllerHttpTest {
 	            .thenReturn(trip);
 
 	    // Act & Assert
-	    mockMvc.perform(get("/api/trips/1")
+	    mockMvc.perform(get("/api/v1/trips/1")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com"))))
 	            .andExpect(status().isOk())
@@ -244,7 +244,7 @@ class TripControllerHttpTest {
 	            .thenReturn(updatedTrip);
 
 	    // Act & Assert
-	    mockMvc.perform(put("/api/trips/1")
+	    mockMvc.perform(put("/api/v1/trips/1")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -281,7 +281,7 @@ class TripControllerHttpTest {
 	            """;
 
 	    // Act & Assert
-	    mockMvc.perform(put("/api/trips/1")
+	    mockMvc.perform(put("/api/v1/trips/1")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com")))
 	            .contentType(MediaType.APPLICATION_JSON)
@@ -294,7 +294,7 @@ class TripControllerHttpTest {
 	@Test
 	void shouldDeleteTripThroughHttpSuccessfully() throws Exception {
 	    // Act & Assert
-	    mockMvc.perform(delete("/api/trips/1")
+	    mockMvc.perform(delete("/api/v1/trips/1")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com"))))
 	            .andExpect(status().isNoContent());
@@ -305,7 +305,7 @@ class TripControllerHttpTest {
 	@Test
 	void shouldRejectGetTripsWithoutAuthentication() throws Exception {
 	    // Act & Assert
-	    mockMvc.perform(get("/api/trips"))
+	    mockMvc.perform(get("/api/v1/trips"))
 	            .andExpect(status().isUnauthorized());
 
 	    // The service must not be called
@@ -319,7 +319,7 @@ class TripControllerHttpTest {
 	            .thenThrow(new TripNotFoundException("Trip not found"));
 
 	    // Act & Assert
-	    mockMvc.perform(get("/api/trips/999")
+	    mockMvc.perform(get("/api/v1/trips/999")
 	            .with(jwt().jwt(jwt -> jwt
 	                    .subject("testuser@example.com"))))
 	            .andExpect(status().isNotFound());

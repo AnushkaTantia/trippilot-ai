@@ -1,14 +1,7 @@
 package com.trippilot.integration;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -25,33 +18,12 @@ import com.jayway.jsonpath.JsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers
-class TripIntegrationTest {
+class TripIntegrationTest extends MySqlTest {
 	
 	@Autowired
 	private MockMvc mockMvc;
 
-    @Container
-    static final MySQLContainer<?> mysql =
-            new MySQLContainer<>("mysql:8.4")
-                    .withDatabaseName("trippilot_test")
-                    .withUsername("testuser")
-                    .withPassword("testpassword");
 
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", mysql::getJdbcUrl);
-        registry.add("spring.datasource.username", mysql::getUsername);
-        registry.add("spring.datasource.password", mysql::getPassword);
-
-        registry.add("spring.flyway.enabled", () -> true);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-
-        registry.add("jwt.secret",
-                () -> "test-secret-key-for-trip-pilot-integration-tests-123456");
-    }
 
     @Test
     void contextLoads() {
@@ -73,7 +45,7 @@ class TripIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerRequest))
                 .andExpect(status().isCreated());
@@ -94,7 +66,7 @@ class TripIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/trips")
+        MvcResult created = mockMvc.perform(post("/api/v1/trips")
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(tripRequest))
@@ -102,10 +74,13 @@ class TripIntegrationTest {
                 .andExpect(jsonPath("$.title")
                         .value("Integration Test Vacation"))
                 .andExpect(jsonPath("$.destination")
-                        .value("Manali"));
+                        .value("Manali"))
+                .andReturn();
+
+        int tripId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
 
         // 3. Retrieve trips from the actual database
-        mockMvc.perform(get("/api/trips")
+        mockMvc.perform(get("/api/v1/trips")
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title")
@@ -128,7 +103,7 @@ class TripIntegrationTest {
                 }
                 """;
         
-        mockMvc.perform(put("/api/trips/1")
+        mockMvc.perform(put("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(email)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(updateRequest))
@@ -138,7 +113,7 @@ class TripIntegrationTest {
                 .andExpect(jsonPath("$.destination")
                         .value("Shimla"));
         
-        mockMvc.perform(get("/api/trips/1")
+        mockMvc.perform(get("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.destination").value("Shimla"))
@@ -155,35 +130,35 @@ class TripIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(secondUserRequest))
                 .andExpect(status().isCreated());
         
-        mockMvc.perform(get("/api/trips/1")
+        mockMvc.perform(get("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail))))
                 .andExpect(status().isNotFound());
         
-        mockMvc.perform(put("/api/trips/1")
+        mockMvc.perform(put("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(updateRequest))
                 .andExpect(status().isNotFound());
         
-        mockMvc.perform(delete("/api/trips/1")
+        mockMvc.perform(delete("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail))))
                 .andExpect(status().isNotFound());
         
-        mockMvc.perform(get("/api/trips/1")
+        mockMvc.perform(get("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.destination").value("Shimla"));
         
-        mockMvc.perform(delete("/api/trips/1")
+        mockMvc.perform(delete("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isNoContent());
         
-        mockMvc.perform(get("/api/trips/1")
+        mockMvc.perform(get("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isNotFound());
     }
@@ -204,7 +179,7 @@ class TripIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerRequest))
                 .andExpect(status().isCreated());
@@ -217,7 +192,7 @@ class TripIntegrationTest {
                 }
                 """;
 
-        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(loginRequest))
                 .andExpect(status().isOk())
@@ -239,7 +214,7 @@ class TripIntegrationTest {
         org.junit.jupiter.api.Assertions.assertEquals("Bearer", tokenType);
 
         // 5. Access protected endpoint using the real JWT
-        mockMvc.perform(get("/api/trips")
+        mockMvc.perform(get("/api/v1/trips")
                 .header(HttpHeaders.AUTHORIZATION,
                         tokenType + " " + accessToken))
                 .andExpect(status().isOk())
@@ -259,7 +234,7 @@ class TripIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(registerRequest))
                 .andExpect(status().isCreated());
@@ -273,7 +248,7 @@ class TripIntegrationTest {
                 """;
 
         // Assert
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(loginRequest))
                 .andExpect(status().isUnauthorized());
@@ -281,7 +256,7 @@ class TripIntegrationTest {
     
     @Test
     void shouldRejectRequestWithInvalidJwt() throws Exception {
-        mockMvc.perform(get("/api/trips")
+        mockMvc.perform(get("/api/v1/trips")
                 .header("Authorization", "Bearer invalid.jwt.token"))
             .andExpect(status().isUnauthorized());
     }

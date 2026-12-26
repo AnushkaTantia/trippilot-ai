@@ -1,0 +1,81 @@
+# Architecture
+
+## Services
+
+| Service | Port | Owns | Talks to |
+|---|---|---|---|
+| core-service (`backend`) | 8080 | Users, trips, plans, bookings, groups | Simulator, OpenAI, Geoapify or OpenStreetMap, Open-Meteo, Razorpay, Redis, Kafka |
+| notification-service | 8091 | Notifications, reminders | Kafka, mail server |
+| provider-simulator | 8090 | Offers and bookings of the travel providers | core-service, through webhooks |
+
+Each service has its own database. No service reads another one's tables. Why the split is here and not elsewhere:
+[ADR-0002](decisions/0002-hybrid-services.md).
+
+## Modules in core-service
+
+```mermaid
+flowchart TD
+    ai[ai<br/>agent, tools, reviewer, guides, MCP] --> planning
+    planning[planning<br/>conversations, plan assembly] --> places[places<br/>places, routes, weather]
+    planning --> travel[travel<br/>offers of the providers]
+    booking[booking<br/>checkout, payment, saga] --> travel
+    disruption[disruption<br/>delays] --> booking
+    group[group<br/>members, votes, costs]
+    planning --> trip[trip · itinerary]
+    booking --> trip
+    group --> trip
+    disruption --> trip
+    booking --> events[events<br/>outbox]
+    disruption --> events
+```
+
+Providers are behind interfaces (`PlaceProvider`, `PaymentGateway`, `BookingGateway` and one per kind of offer).
+Replacing the simulated flights with a real airline API means writing one class.
+
+## Data
+
+MySQL, with the schema managed by Flyway (`backend/src/main/resources/db/migration`).
+
+```mermaid
+erDiagram
+    users ||--o{ trip_members : ""
+    trips ||--|{ trip_members : "owner, editor, viewer"
+    planning_sessions ||--o{ planning_messages : ""
+    planning_sessions }o--o| trips : "approved as"
+    trips ||--o{ itineraries : "versions"
+    itineraries ||--|{ itinerary_days : ""
+    itinerary_days ||--o{ itinerary_items : ""
+    itinerary_items }o--o| travel_offers : ""
+    trips ||--o{ checkouts : ""
+    checkouts ||--|{ bookings : ""
+    bookings }o--|| travel_offers : ""
+    trips ||--o{ trip_disruptions : ""
+    trips ||--o{ trip_expenses : ""
+```
+
+- Changing an approved plan writes a new itinerary version; old ones stay.
+- Travel times are stored as local Indian times, points in time (created, expires) in UTC. The connection never converts
+  between time zones.
+- Kafka, Redis and the vector store hold nothing that cannot be rebuilt. MySQL is the only thing to back up.
+
+## Security
+
+| Risk | What is done |
+|---|---|
+| Stolen or guessed logins | BCrypt, signed tokens that expire after a day, the same answer for an unknown email and a wrong password, ten attempts per minute and address |
+| Reading someone else's trip | Every call checks the trip's members. Without access the answer is 404, so ids reveal nothing |
+| Changed prices | The server calculates every amount from stored offers. The browser never sends one |
+| Forged webhooks | HMAC signatures for payments and providers |
+| Prompt injection | The agent's tools can only read and draft. Saving, booking and changing need the user's click, outside the model |
+| AI costs | Limits on steps, time and message length, and a daily token budget per user |
+
+## When something is down
+
+| Down | What still works |
+|---|---|
+| OpenAI | Planning with the form, and everything after it |
+| Map services | Built-in well-known cities, sample hotels, and days without sights elsewhere |
+| Geoapify routing, weather | Planning, with estimated distances or without a forecast |
+| Kafka or the notification service | Everything. Events wait in the outbox table and are sent later |
+| Redis | Everything, without cached answers and rate limits |
+| A travel provider | Offers of the others. Bookings are retried, then undone and refunded |

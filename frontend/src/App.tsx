@@ -1,4 +1,4 @@
-
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
 import PublicLayout from './layouts/PublicLayout'
@@ -10,10 +10,15 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import DashboardPage from './pages/DashboardPage'
 import TripsPage from './pages/TripsPage'
-import TripDetailsPage from './pages/TripDetailsPage'
-import DestinationsPage from './pages/DestinationsPage'
 import CreateTripPage from './pages/CreateTripPage'
 import EditTripPage from './pages/EditTripPage'
+import JoinTripPage from './pages/JoinTripPage'
+import PreferencesPage from './pages/PreferencesPage'
+
+// Pages with a map are loaded when they are opened, which keeps the first load small.
+const DestinationsPage = lazy(() => import('./pages/DestinationsPage'))
+const PlanTripPage = lazy(() => import('./pages/PlanTripPage'))
+const TripDetailsPage = lazy(() => import('./pages/TripDetailsPage'))
 
 function App() {
   return (
@@ -29,6 +34,9 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/plan/:sessionId?" element={<PlanTripPage />} />
+          <Route path="/join/:invitation" element={<JoinTripPage />} />
+          <Route path="/preferences" element={<PreferencesPage />} />
           <Route path="/trips" element={<TripsPage />} />
           <Route path="/trips/new" element={<CreateTripPage />} />
           <Route path="/trips/:tripId/edit" element={<EditTripPage />} />

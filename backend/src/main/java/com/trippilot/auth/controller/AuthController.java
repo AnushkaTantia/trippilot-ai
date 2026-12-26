@@ -16,7 +16,7 @@ import com.trippilot.auth.dto.RegisterResponse;
 import com.trippilot.auth.service.AuthService;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 public class AuthController {
 
     private final AuthService authService;

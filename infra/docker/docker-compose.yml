@@ -1,27 +1,203 @@
+# From the repository root:
+#   docker compose -f infra/docker/docker-compose.yml up -d                      MySQL only
+#   docker compose -f infra/docker/docker-compose.yml --profile infra up -d      + Redis, Kafka, Mailpit
+#   docker compose --env-file .env -f infra/docker/docker-compose.yml --profile apps up -d --build
+#                                                                               everything
+x-java-service: &java-service
+  profiles: [apps]
+  restart: unless-stopped
+  mem_limit: 512m
+
+x-database: &database
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_USERNAME: trippilot
+  DB_PASSWORD: ${DB_PASSWORD:-dev_only_password}
 
 services:
   mysql:
     image: mysql:8.4
     container_name: trippilot-mysql
     restart: unless-stopped
-
     environment:
       MYSQL_DATABASE: trippilot
       MYSQL_USER: trippilot
-      MYSQL_PASSWORD: dev_only_password
-      MYSQL_ROOT_PASSWORD: root_dev_only_password
-
+      MYSQL_PASSWORD: ${DB_PASSWORD:-dev_only_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_only_password}
     ports:
-      - "3307:3306"
-
+      - "127.0.0.1:3307:3306"
     volumes:
       - trippilot_mysql_data:/var/lib/mysql
-
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      # Over TCP: the temporary server of the first start only listens on a socket.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
 
+  # Creates the databases of the other services, also when the volume already existed.
+  databases:
+    image: mysql:8.4
+    environment:
+      MYSQL_PWD: ${DB_ROOT_PASSWORD:-root_dev_only_password}
+    volumes:
+      - ./mysql/databases.sql:/databases.sql:ro
+    entrypoint: ["sh", "-c", "mysql -h mysql -uroot < /databases.sql"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  redis:
+    image: redis:8-alpine
+    profiles: [infra, apps]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+  kafka:
+    image: apache/kafka:4.1.0
+    profiles: [infra, apps]
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: HOST://:9092,CONTROLLER://:9093,CONTAINERS://:29092
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,CONTAINERS://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,CONTROLLER:PLAINTEXT,CONTAINERS:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINERS
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports:
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - trippilot_kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # Catches all emails: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [infra, apps]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  provider-simulator:
+    <<: *java-service
+    image: ${IMAGE_PREFIX:-trippilot}/provider-simulator:${IMAGE_TAG:-local}
+    build:
+      context: ../../provider-simulator
+      dockerfile: ../infra/docker/java.Dockerfile
+    mem_limit: 384m
+    environment:
+      <<: *database
+      CORE_WEBHOOK_URL: http://core-service:8080/api/v1/webhooks/providers
+      SIMULATOR_API_KEY: ${SIMULATOR_API_KEY:-dev-simulator-key}
+      SIMULATOR_ADMIN_KEY: ${SIMULATOR_ADMIN_KEY:-dev-admin-key}
+      SIMULATOR_WEBHOOK_SECRET: ${SIMULATOR_WEBHOOK_SECRET:-dev-webhook-secret}
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8090/actuator/health"]
+      interval: 15s
+      start_period: 60s
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+
+  core-service:
+    <<: *java-service
+    image: ${IMAGE_PREFIX:-trippilot}/core-service:${IMAGE_TAG:-local}
+    build:
+      context: ../../backend
+      dockerfile: ../infra/docker/java.Dockerfile
+    mem_limit: 768m
+    environment:
+      <<: *database
+      JWT_SECRET: ${JWT_SECRET:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      FORWARD_HEADERS: native
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      EVENTS_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SIMULATOR_BASE_URL: http://provider-simulator:8090
+      SIMULATOR_API_KEY: ${SIMULATOR_API_KEY:-dev-simulator-key}
+      SIMULATOR_WEBHOOK_SECRET: ${SIMULATOR_WEBHOOK_SECRET:-dev-webhook-secret}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      AI_DAILY_TOKEN_LIMIT: ${AI_DAILY_TOKEN_LIMIT:-200000}
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      start_period: 90s
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  notification-service:
+    <<: *java-service
+    image: ${IMAGE_PREFIX:-trippilot}/notification-service:${IMAGE_TAG:-local}
+    build:
+      context: ../../notification-service
+      dockerfile: ../infra/docker/java.Dockerfile
+    environment:
+      <<: *database
+      JWT_SECRET: ${JWT_SECRET:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+    ports:
+      - "127.0.0.1:8091:8091"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8091/actuator/health"]
+      interval: 15s
+      start_period: 60s
+    depends_on:
+      databases:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+
+  web:
+    image: ${IMAGE_PREFIX:-trippilot}/web:${IMAGE_TAG:-local}
+    profiles: [apps]
+    restart: unless-stopped
+    build:
+      context: ../../frontend
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      core-service:
+        condition: service_healthy
+
 volumes:
   trippilot_mysql_data:
+  trippilot_kafka_data:

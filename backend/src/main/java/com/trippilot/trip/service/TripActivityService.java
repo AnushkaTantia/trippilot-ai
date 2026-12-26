@@ -2,8 +2,10 @@
 package com.trippilot.trip.service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class TripActivityService {
 
-    private static final String GEOAPIFY_PROVIDER = "GEOAPIFY";
+    private static final Set<String> PROVIDERS = Set.of("GEOAPIFY", "OPENSTREETMAP", "TRIPPILOT");
 
     private final TripActivityRepository tripActivityRepository;
     private final TripRepository tripRepository;
@@ -54,7 +56,7 @@ public class TripActivityService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
-        Trip trip = tripRepository.findByIdAndUserId(
+        Trip trip = tripRepository.findEditable(
                 tripId, user.getId())
                 .orElseThrow(() ->
                         new TripNotFoundException("Trip not found"));
@@ -72,7 +74,7 @@ public class TripActivityService {
             String provider =
                     activityRequest.getProvider().trim().toUpperCase();
 
-            if (!GEOAPIFY_PROVIDER.equals(provider)) {
+            if (!PROVIDERS.contains(provider)) {
                 throw new IllegalArgumentException(
                         "Unsupported activity provider: " + provider);
             }
@@ -120,7 +122,7 @@ public class TripActivityService {
 
             activity.setSortOrder(nextSortOrder);
 
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
             activity.setCreatedAt(now);
             activity.setUpdatedAt(now);
 
@@ -144,7 +146,7 @@ public class TripActivityService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
-        tripRepository.findByIdAndUserId(tripId, user.getId())
+        tripRepository.findViewable(tripId, user.getId())
                 .orElseThrow(() ->
                         new TripNotFoundException("Trip not found"));
 
@@ -165,7 +167,7 @@ public class TripActivityService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
-        tripRepository.findByIdAndUserId(tripId, user.getId())
+        tripRepository.findEditable(tripId, user.getId())
                 .orElseThrow(() ->
                         new TripNotFoundException("Trip not found"));
 

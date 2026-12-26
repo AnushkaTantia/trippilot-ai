@@ -26,6 +26,11 @@ function formatDistance(distance: number | null): string {
   return `${distance} m`
 }
 
+function providerOf(placeId: string) {
+  if (placeId.startsWith('osm-')) return 'OPENSTREETMAP'
+  return placeId.startsWith('demo-') ? 'TRIPPILOT' : 'GEOAPIFY'
+}
+
 function getPlaceTitle(place: PlaceSearchResult): string {
   return (
     place.name ||
@@ -105,7 +110,7 @@ async function handleAddToExistingTrip() {
 
   const request: AddTripActivitiesRequest = {
     activities: selectedPlaces.map((place) => ({
-      provider: 'GEOAPIFY',
+      provider: providerOf(place.placeId),
       providerPlaceId: place.placeId,
       name: getPlaceTitle(place),
       formattedAddress: place.formattedAddress,

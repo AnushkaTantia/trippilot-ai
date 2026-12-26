@@ -32,15 +32,27 @@ public class GeoapifyPlacesClient {
 
     public List<PlaceSearchResult> searchPlaces(String placeId) {
 
-        if (properties.key() == null || properties.key().isBlank()) {
-            throw new GeoapifyProviderException(
-                    "Geoapify API key is not configured."
-            );
-        }
-
         if (placeId == null || placeId.isBlank()) {
             throw new IllegalArgumentException(
                     "Place ID cannot be empty."
+            );
+        }
+        return search(CATEGORY, "place:" + placeId, RESULT_LIMIT);
+    }
+
+    /** Finds places of the given categories around a point. */
+    public List<PlaceSearchResult> searchNearby(
+            double latitude, double longitude, int radiusMeters, String categories, int limit) {
+
+        return search(categories,
+                "circle:%s,%s,%d".formatted(longitude, latitude, radiusMeters), limit);
+    }
+
+    private List<PlaceSearchResult> search(String categories, String filter, int limit) {
+
+        if (properties.key() == null || properties.key().isBlank()) {
+            throw new GeoapifyProviderException(
+                    "Geoapify API key is not configured."
             );
         }
 
@@ -48,9 +60,9 @@ public class GeoapifyPlacesClient {
             Map<String, Object> response = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/v2/places")
-                            .queryParam("categories", CATEGORY)
-                            .queryParam("filter", "place:" + placeId)
-                            .queryParam("limit", RESULT_LIMIT)
+                            .queryParam("categories", categories)
+                            .queryParam("filter", filter)
+                            .queryParam("limit", limit)
                             .queryParam("apiKey", properties.key())
                             .build()
                     )

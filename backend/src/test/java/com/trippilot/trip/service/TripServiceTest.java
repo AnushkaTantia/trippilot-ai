@@ -42,6 +42,9 @@ public class TripServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.trippilot.trip.repository.TripMemberRepository tripMemberRepository;
+
     private TripService tripService;
 
     @BeforeEach
@@ -49,6 +52,7 @@ public class TripServiceTest {
         tripService = new TripService(
                 tripRepository,
                 userRepository,
+                tripMemberRepository,
                 JsonMapper.builder().build()
         );
     }
@@ -72,7 +76,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findAllByUserId(1L))
+        when(tripRepository.findAllForMember(1L))
                 .thenReturn(List.of(trip));
 
         // Act
@@ -84,7 +88,7 @@ public class TripServiceTest {
         assertEquals("Manali", result.get(0).getDestination());
         
         verify(userRepository).findByEmail(email);
-        verify(tripRepository).findAllByUserId(1L);
+        verify(tripRepository).findAllForMember(1L);
     }
     
     @Test
@@ -226,7 +230,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 1L))
+        when(tripRepository.findViewable(1L, 1L))
                 .thenReturn(Optional.of(trip));
 
         // Act
@@ -238,7 +242,7 @@ public class TripServiceTest {
         assertEquals("Manali", result.getDestination());
         assertEquals("India", result.getCountry());
 
-        verify(tripRepository).findByIdAndUserId(1L, 1L);
+        verify(tripRepository).findViewable(1L, 1L);
     }
     
     @Test
@@ -254,7 +258,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 1L))
+        when(tripRepository.findViewable(1L, 1L))
                 .thenReturn(Optional.empty());
 
         // Act & Assert
@@ -265,7 +269,7 @@ public class TripServiceTest {
 
         assertEquals("Trip not found", exception.getMessage());
 
-        verify(tripRepository).findByIdAndUserId(1L, 1L);
+        verify(tripRepository).findViewable(1L, 1L);
     }
     
     @Test
@@ -303,7 +307,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 1L))
+        when(tripRepository.findEditable(1L, 1L))
                 .thenReturn(Optional.of(existingTrip));
 
         when(tripRepository.save(any(Trip.class)))
@@ -323,7 +327,7 @@ public class TripServiceTest {
                 result.getPlanningRequirements().get("notes")
         );
 
-        verify(tripRepository).findByIdAndUserId(1L, 1L);
+        verify(tripRepository).findEditable(1L, 1L);
         verify(tripRepository).save(existingTrip);
     }
     
@@ -352,7 +356,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 2L))
+        when(tripRepository.findEditable(1L, 2L))
                 .thenReturn(Optional.empty());
 
         // Act & Assert
@@ -362,7 +366,7 @@ public class TripServiceTest {
         );
         
      // Verify ownership-scoped lookup was performed
-        verify(tripRepository).findByIdAndUserId(1L, 2L);
+        verify(tripRepository).findEditable(1L, 2L);
 
         // Verify the unauthorized trip was never saved
         verify(tripRepository, never()).save(any(Trip.class));
@@ -386,14 +390,14 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 1L))
+        when(tripRepository.findOwned(1L, 1L))
                 .thenReturn(Optional.of(trip));
 
         // Act
         tripService.deleteTrip(email, 1L);
 
         // Assert
-        verify(tripRepository).findByIdAndUserId(1L, 1L);
+        verify(tripRepository).findOwned(1L, 1L);
         verify(tripRepository).delete(trip);
     }
     
@@ -409,14 +413,14 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 2L))
+        when(tripRepository.findOwned(1L, 2L))
                 .thenReturn(Optional.empty());
 
         // Act & Assert
         assertThrows(TripNotFoundException.class,
                 () -> tripService.deleteTrip(email, 1L));
 
-        verify(tripRepository).findByIdAndUserId(1L, 2L);
+        verify(tripRepository).findOwned(1L, 2L);
 
         // Ensure the trip was never deleted
         verify(tripRepository, never()).delete(any(Trip.class));
@@ -451,7 +455,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findByIdAndUserId(1L, 1L))
+        when(tripRepository.findEditable(1L, 1L))
                 .thenReturn(Optional.of(existingTrip));
 
         // Act & Assert
@@ -474,7 +478,7 @@ public class TripServiceTest {
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        when(tripRepository.findAllByUserId(3L))
+        when(tripRepository.findAllForMember(3L))
                 .thenReturn(List.of());
 
         // Act
@@ -485,7 +489,7 @@ public class TripServiceTest {
         assertTrue(result.isEmpty());
 
         verify(userRepository).findByEmail(email);
-        verify(tripRepository).findAllByUserId(3L);
+        verify(tripRepository).findAllForMember(3L);
     }
     
     @Test
@@ -564,5 +568,28 @@ public class TripServiceTest {
 
         // No trip repository operation should happen
         verifyNoInteractions(tripRepository);
+    }
+
+    @Test
+    void shouldDefaultCurrencyWhenTripHasNoBudget() {
+        User user = new User();
+        user.setId(1L);
+        when(userRepository.findByEmail("testuser@example.com"))
+                .thenReturn(Optional.of(user));
+        when(tripRepository.save(any(Trip.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        CreateTripRequest request = new CreateTripRequest();
+        request.setTitle("No budget yet");
+        request.setDestination("Goa");
+        request.setStartDate(LocalDate.of(2027, 1, 10));
+        request.setEndDate(LocalDate.of(2027, 1, 12));
+        request.setTravelerCount(1);
+
+        TripResponse response =
+                tripService.createTrip("testuser@example.com", request);
+
+        assertEquals("INR", response.getCurrency());
+        assertNull(response.getPlanningRequirements());
     }
 }

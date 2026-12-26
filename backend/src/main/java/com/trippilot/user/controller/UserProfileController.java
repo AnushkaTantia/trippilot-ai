@@ -15,7 +15,7 @@ import com.trippilot.user.dto.UserProfileResponse;
 import com.trippilot.user.service.UserProfileService;
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/v1/users")
 public class UserProfileController {
 	
 	private final UserProfileService userProfileService;

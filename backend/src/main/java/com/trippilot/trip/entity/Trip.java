@@ -14,6 +14,12 @@ import jakarta.persistence.Column;
 @Entity
 @Table(name = "trips")
 public class Trip {
+
+    public static final String PLANNING = "PLANNING";
+    /** A checkout is open: it is being paid, booked or cancelled. */
+    public static final String BOOKING = "BOOKING";
+    public static final String BOOKED = "BOOKED";
+    public static final String CANCELLED = "CANCELLED";
 	
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

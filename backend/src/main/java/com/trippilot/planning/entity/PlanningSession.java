@@ -31,6 +31,17 @@ public class PlanningSession {
     @Column(name = "destination_preference", nullable = false, length = 40)
     private String destinationPreference = "OPEN_TO_SUGGESTIONS";
 
+    /** The latest proposed TripPlan, as JSON. */
+    @Column(columnDefinition = "json")
+    private String proposal;
+
+    @Column(name = "trip_id")
+    private Long tripId;
+
+    /** Set when this conversation changes an existing trip. */
+    @Column(name = "changes_trip_id")
+    private Long changesTripId;
+
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
 
@@ -121,5 +132,29 @@ public class PlanningSession {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getProposal() {
+        return proposal;
+    }
+
+    public void setProposal(String proposal) {
+        this.proposal = proposal;
+    }
+
+    public Long getChangesTripId() {
+        return changesTripId;
+    }
+
+    public void setChangesTripId(Long changesTripId) {
+        this.changesTripId = changesTripId;
+    }
+
+    public Long getTripId() {
+        return tripId;
+    }
+
+    public void setTripId(Long tripId) {
+        this.tripId = tripId;
     }
 }

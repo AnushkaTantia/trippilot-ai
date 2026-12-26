@@ -1,6 +1,6 @@
 package com.trippilot.destination.provider;
 
-public class GeoapifyProviderException extends RuntimeException {
+public class GeoapifyProviderException extends com.trippilot.common.provider.ProviderException {
 	
 	public GeoapifyProviderException(String message) {
         super(message);

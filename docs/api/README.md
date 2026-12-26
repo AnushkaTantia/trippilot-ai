@@ -1,0 +1,56 @@
+# API
+
+The complete, always current description is generated from the code: run core-service and open
+http://localhost:8080/swagger-ui.html.
+
+- All addresses start with `/api/v1`.
+- Log in with `POST /auth/login` and send the token as `Authorization: Bearer <token>`.
+- Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). Show `detail` to the user.
+- Send `X-Request-Id` to find a request in the logs again. Every response has one.
+
+| Status | Meaning |
+|---|---|
+| 400 | The request is not valid |
+| 401 | Not logged in, or wrong email or password |
+| 404 | Does not exist, or you have no access to it |
+| 409 | Not possible at the moment, for example because prices have expired |
+| 429 | Too many requests; `Retry-After` says how many seconds to wait |
+| 502 | An outside provider failed |
+
+## Main calls
+
+| Call | |
+|---|---|
+| `POST /planning/plans` | Plan from a form |
+| `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
+| `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
+| `GET /trips/{id}/itinerary` | The plan, day by day |
+| `POST /trips/{id}/checkouts` | Start to pay. Needs an `Idempotency-Key` header |
+| `POST /checkouts/{id}/payment` | Confirm the payment |
+| `GET /trips/{id}/booking` | Offers, prices and the progress of the bookings |
+| `POST /checkouts/{id}/cancel` | Cancel everything and refund |
+| `GET /trips/{id}/disruptions`, `POST .../{id}/approve` | Delays and suggested changes |
+| `POST /trips/{id}/invitations`, `POST /invitations/{token}/accept` | Travel together |
+| `GET /trips/{id}/expenses` | Shared costs and who owes whom |
+| `GET /notifications` | From notification-service |
+
+## Messages from the agent
+
+`POST /planning/sessions/{id}/messages` answers with server-sent events.
+
+| Event | Data |
+|---|---|
+| `status` | What the agent is doing, as text |
+| `plan` | The new plan, as JSON |
+| `message` | The agent's answer, as text |
+| `error` | What went wrong, as text |
+| `done` | Always last after a complete answer |
+
+## Webhooks
+
+`POST /webhooks/razorpay` and `POST /webhooks/providers` need no login. The request body is signed with HMAC-SHA256.
+
+## MCP
+
+`POST /mcp` is a stateless [Model Context Protocol](https://modelcontextprotocol.io) server with the planning tools. It
+uses the same login token.

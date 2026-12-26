@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripPilot simulation control panel</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #17233a; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  .row { display: flex; gap: 1rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid #dde3ec; }
+  .row > div { flex: 1; } small { color: #55637a; display: block; }
+  input, button { font: inherit; padding: .4rem .7rem; } button { cursor: pointer; }
+  [aria-pressed=true] { background: #b42318; color: #fff; border: 1px solid #b42318; }
+  #message { min-height: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Simulation control panel</h1>
+<p>Trigger provider problems and watch how TripPilot reacts. Nothing here touches a real company.</p>
+<form id="login"><label>Admin key <input id="key" type="password" autocomplete="off" required></label> <button>Connect</button></form>
+<p id="message" role="status"></p>
+<h2>Failures</h2><div id="scenarios"></div>
+<h2>Recent bookings</h2><div id="bookings"></div>
+<script>
+const $ = id => document.getElementById(id)
+const say = text => { $('message').textContent = text }
+async function call(path, method = 'GET', body) {
+  const response = await fetch('/admin' + path, {
+    method, headers: { 'X-Admin-Key': $('key').value, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body)
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new Error(response.status === 401 ? 'Wrong admin key' : problem?.detail ?? 'Request failed')
+  }
+  return response.status === 202 ? null : response.json()
+}
+function row(title, note, label, onClick, pressed) {
+  const line = document.createElement('div'), text = document.createElement('div')
+  const small = document.createElement('small'), button = document.createElement('button')
+  line.className = 'row'; text.textContent = title; small.textContent = note; button.textContent = label
+  if (pressed !== undefined) button.setAttribute('aria-pressed', pressed)
+  button.onclick = () => onClick().catch(error => say(error.message))
+  text.append(small); line.append(text, button); return line
+}
+async function refresh() {
+  const [scenarios, bookings] = await Promise.all([call('/scenarios'), call('/bookings')])
+  $('scenarios').replaceChildren(...scenarios.map(s => row(s.name.replaceAll('_', ' ').toLowerCase(), s.description,
+    s.enabled ? 'On' : 'Off', async () => { await call('/scenarios/' + s.name, 'PUT', { enabled: !s.enabled }); await refresh() }, s.enabled)))
+  $('bookings').replaceChildren(...bookings.map(b => row(b.title, `${b.reference} · ${b.status}`, 'Delay by 2 hours',
+    async () => { await call(`/bookings/${b.reference}/delay`, 'POST', { minutes: 120 }); say('Delay sent to TripPilot') })))
+  if (!bookings.length) $('bookings').textContent = 'No bookings yet.'
+}
+$('login').onsubmit = event => { event.preventDefault(); refresh().then(() => say('Connected'), error => say(error.message)) }
+</script>
+</body>
+</html>

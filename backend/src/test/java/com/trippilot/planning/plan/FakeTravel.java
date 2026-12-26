@@ -1,0 +1,117 @@
+package com.trippilot.planning.plan;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.trippilot.common.provider.ProviderCalls;
+import com.trippilot.destination.config.GeoapifyProperties;
+import com.trippilot.places.Place;
+import com.trippilot.places.PlaceKind;
+import com.trippilot.places.PlaceProvider;
+import com.trippilot.places.Point;
+import com.trippilot.places.RouteService;
+import com.trippilot.places.WeatherService;
+import com.trippilot.travel.Offer;
+import com.trippilot.travel.OfferType;
+
+/** In-memory travel world: home is Bhubaneswar, the destination is Kochi, about 1,500 km away. */
+public class FakeTravel implements PlaceProvider {
+
+    public static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2027-01-01T04:00:00Z"), ZoneId.of("Asia/Kolkata"));
+    static final Point HOME = new Point(20.29, 85.82);
+    static final Point KOCHI = new Point(9.96, 76.24);
+
+    int flightPrice = 6000;
+    int flightHour = 10;
+    int trainHours = 30;
+
+    public PlanAssembler assembler() {
+        ProviderCalls calls = new ProviderCalls();
+        RouteService routes = new RouteService(null, new GeoapifyProperties("", ""), calls, null);
+        WeatherService weather = new WeatherService(null, calls, null, CLOCK) {
+            @Override
+            public Map<LocalDate, DailyWeather> forecast(Point point, LocalDate from, LocalDate to) {
+                return Map.of();
+            }
+        };
+        JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::cabs, routes);
+        return new PlanAssembler(this, routes, weather, journeys, this::hotels, this::cabs, this::tables, CLOCK);
+    }
+
+    @Override
+    public List<Place> findLocations(String text) {
+        return switch (text) {
+            case "Bhubaneswar" -> List.of(place("home", text, HOME));
+            case "Kochi", "Cochin" -> List.of(place("kochi", "Kochi", KOCHI));
+            default -> List.of();
+        };
+    }
+
+    @Override
+    public List<Place> findNearby(Point center, PlaceKind kind, int limit) {
+        List<Place> places = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            places.add(place(kind + "-" + i, kind + " " + i,
+                    new Point(center.latitude() + i * 0.004, center.longitude() + (i % 3) * 0.004)));
+        }
+        return places;
+    }
+
+    private static Place place(String id, String name, Point point) {
+        return new Place(id, name, name + ", India", point.latitude(), point.longitude(), "test");
+    }
+
+    List<Offer> flights(Point from, Point to, LocalDate date, int travelers) {
+        return List.of(journey(OfferType.FLIGHT, "Economy", date.atTime(flightHour, 0), 3, flightPrice, from, to, travelers));
+    }
+
+    List<Offer> trains(Point from, Point to, LocalDate date, int travelers) {
+        return List.of(
+                journey(OfferType.TRAIN, "Sleeper (SL)", date.atTime(13, 0), trainHours, 900, from, to, travelers),
+                journey(OfferType.TRAIN, "AC 3 Tier (3A)", date.atTime(13, 0), trainHours, 2300, from, to, travelers));
+    }
+
+    private static Offer journey(OfferType type, String travelClass, LocalDateTime departure, int hours,
+            int price, Point from, Point to, int travelers) {
+        return offer(type, type + " " + travelClass, price * travelers, Map.of(
+                "number", "X1", "travelClass", travelClass, "fromCity", "A", "toCity", "B",
+                "fromLatitude", from.latitude() + 0.05, "fromLongitude", from.longitude(),
+                "toLatitude", to.latitude() + 0.05, "toLongitude", to.longitude(),
+                "departure", departure.toString(), "arrival", departure.plusHours(hours).toString()));
+    }
+
+    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int travelers) {
+        long nights = checkOut.toEpochDay() - checkIn.toEpochDay();
+        List<Offer> offers = new ArrayList<>();
+        String[] comforts = {"BUDGET", "STANDARD", "PREMIUM"};
+        for (int i = 0; i < 3; i++) {
+            offers.add(offer(OfferType.HOTEL, hotels.get(i).name(), (int) nights * 1500 * (i + 1), Map.of(
+                    "placeId", hotels.get(i).id(), "comfort", comforts[i], "nights", nights, "rooms", 1)));
+        }
+        return offers;
+    }
+
+    List<Offer> cabs(double km, int passengers, LocalDateTime pickup) {
+        return List.of(offer(OfferType.CAB, "Hatchback cab", (int) (80 + km * 12), Map.of()),
+                offer(OfferType.CAB, "Sedan cab", (int) (120 + km * 15), Map.of()),
+                offer(OfferType.CAB, "SUV cab", (int) (180 + km * 21), Map.of()));
+    }
+
+    List<Offer> tables(List<Place> restaurants, LocalDateTime time, int partySize) {
+        return restaurants.stream().map(restaurant -> offer(OfferType.RESTAURANT,
+                "Table at " + restaurant.name(), 0, Map.of("averageCostPerPerson", 400))).toList();
+    }
+
+    private static Offer offer(OfferType type, String title, int price, Map<String, Object> details) {
+        return new Offer(java.util.UUID.randomUUID().toString(), type, "Test", title,
+                BigDecimal.valueOf(price).setScale(2), "INR", CLOCK.instant().plusSeconds(3600), details);
+    }
+}

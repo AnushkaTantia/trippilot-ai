@@ -1,0 +1,28 @@
+# Added on top of docker-compose.yml on the server. Images come from the registry and only Caddy is public.
+services:
+  core-service:
+    environment:
+      API_DOCS_ENABLED: "false"
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+  notification-service:
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+  provider-simulator:
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+
+  # Gets and renews the HTTPS certificate by itself
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?Set DOMAIN}", "--to", "web:8080"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
