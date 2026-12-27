@@ -1,282 +1,152 @@
-
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+
+import { useAction } from '../../hooks/useAction'
 import type { CreateTripRequest } from '../../types/trip'
+import { inputClass, labelClass, primaryButton, Problem, secondaryButton } from '../ui/basics'
 import type { TripFormValues } from './tripFormValues'
 
 interface TripFormProps {
   initialValues: TripFormValues
   submitLabel: string
-  submittingLabel: string
-  isSubmitting: boolean
+  cancelTo: string
   onSubmit: (request: CreateTripRequest) => Promise<void>
 }
 
-function TripForm({
-  initialValues,
-  submitLabel,
-  submittingLabel,
-  isSubmitting,
-  onSubmit,
-}: TripFormProps) {
+const STYLES: Record<string, string> = {
+  Relaxed: 'Relaxed',
+  Adventure: 'Adventure',
+  Cultural: 'Culture',
+  Luxury: 'Luxury',
+  Budget: 'Low cost',
+  Family: 'Family',
+  // Written by the planner
+  BUDGET: 'Low cost',
+  STANDARD: 'Standard',
+  PREMIUM: 'Luxury',
+}
+
+const PLANNER_STYLES = ['BUDGET', 'STANDARD', 'PREMIUM']
+
+const field = `${inputClass} mt-1.5`
+
+function TripForm({ initialValues, submitLabel, cancelTo, onSubmit }: TripFormProps) {
   const [form, setForm] = useState(initialValues)
-  const [error, setError] = useState<string | null>(null)
+  const action = useAction()
 
-  function updateField(field: keyof TripFormValues, value: string) {
-    setForm((current) => ({ ...current, [field]: value }))
+  function bind(name: keyof TripFormValues) {
+    return {
+      className: field,
+      value: form[name],
+      onChange: (event: { target: { value: string } }) =>
+        setForm((old) => ({ ...old, [name]: event.target.value })),
+    }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent) {
     event.preventDefault()
-    setError(null)
-
-    if (form.endDate < form.startDate) {
-      setError('The return date cannot be before the departure date.')
-      return
-    }
-
-    const travelerCount = Number(form.travelerCount)
-    const budget =
-      form.estimatedBudget.trim() === ''
-        ? null
-        : Number(form.estimatedBudget)
-
-    if (!Number.isInteger(travelerCount) || travelerCount < 1) {
-      setError('Please enter a valid number of travellers.')
-      return
-    }
-
-    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) {
-      setError('Please enter a valid non-negative budget.')
-      return
-    }
-
-    const request: CreateTripRequest = {
-      title: form.title.trim(),
-      destination: form.destination.trim(),
-      country: form.country.trim() || null,
-      origin: form.origin.trim() || null,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      travelerCount,
-      estimatedBudget: budget,
-      currency: form.currency,
-      travelStyle: form.travelStyle || null,
-      planningRequirements: form.requirements.trim()
-        ? { notes: form.requirements.trim() }
-        : null,
-    }
-
-    try {
-      await onSubmit(request)
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save your trip. Please try again.',
-      )
-    }
+    void action.run(() =>
+      onSubmit({
+        title: form.title.trim(),
+        destination: form.destination.trim(),
+        country: form.country.trim() || null,
+        origin: form.origin.trim() || null,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        travelerCount: Number(form.travelerCount),
+        estimatedBudget: form.estimatedBudget ? Number(form.estimatedBudget) : null,
+        currency: form.currency,
+        travelStyle: form.travelStyle || null,
+        planningRequirements: form.requirements.trim()
+          ? { notes: form.requirements.trim() }
+          : null,
+      }),
+    )
   }
 
-  const inputClass =
-    'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-100'
-
-  const labelClass = 'text-sm font-medium text-slate-700'
+  // The planner's words are offered only when the trip already has one.
+  const styles = Object.entries(STYLES).filter(
+    ([value]) => !PLANNER_STYLES.includes(value) || value === initialValues.travelStyle,
+  )
 
   return (
     <form
-      onSubmit={handleSubmit}
-      className="space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+      onSubmit={submit}
+      className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-2 sm:p-8"
     >
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
+      <label className={`${labelClass} sm:col-span-2`}>
+        Name of the trip
+        <input required maxLength={150} placeholder="Summer in Kerala" {...bind('title')} />
+      </label>
+      <label className={labelClass}>
+        Start (optional)
+        <input maxLength={150} placeholder="Bhubaneswar" {...bind('origin')} />
+      </label>
+      <label className={labelClass}>
+        Destination
+        <input required maxLength={150} placeholder="Munnar" {...bind('destination')} />
+      </label>
+      <label className={labelClass}>
+        First day
+        <input required type="date" {...bind('startDate')} />
+      </label>
+      <label className={labelClass}>
+        Last day
+        <input required type="date" min={form.startDate || undefined} {...bind('endDate')} />
+      </label>
+      <label className={labelClass}>
+        How many people?
+        <input required type="number" min="1" step="1" inputMode="numeric" {...bind('travelerCount')} />
+      </label>
+      <label className={labelClass}>
+        Country (optional)
+        <input maxLength={100} {...bind('country')} />
+      </label>
+      <div className="grid grid-cols-[1fr_auto] gap-3">
+        <label className={labelClass}>
+          Budget (optional)
+          <input type="number" min="0" step="0.01" inputMode="decimal" {...bind('estimatedBudget')} />
+        </label>
+        <label className={labelClass}>
+          Currency
+          <select {...bind('currency')}>
+            <option value="INR">₹ INR</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+          </select>
+        </label>
+      </div>
+      <label className={labelClass}>
+        Style (optional)
+        <select {...bind('travelStyle')}>
+          <option value="">Not set</option>
+          {styles.map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={`${labelClass} sm:col-span-2`}>
+        Notes (optional)
+        <textarea
+          rows={4}
+          maxLength={3000}
+          placeholder="Food, walking, or anything else to remember"
+          {...bind('requirements')}
+        />
+      </label>
+      <div className="space-y-5 sm:col-span-2">
+        <Problem text={action.error} />
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={action.isBusy} className={primaryButton}>
+            {action.isBusy ? 'Saving...' : submitLabel}
+          </button>
+          <Link to={cancelTo} className={secondaryButton}>
+            Cancel
+          </Link>
         </div>
-      )}
-
-      <section>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Trip information
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Give your journey a name and choose where you are going.
-        </p>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <label className={`${labelClass} sm:col-span-2`}>
-            Trip name *
-            <input
-              required
-              maxLength={150}
-              value={form.title}
-              onChange={(e) => updateField('title', e.target.value)}
-              placeholder="e.g. Summer vacation in Kerala"
-              className={inputClass}
-            />
-          </label>
-
-          <label className={labelClass}>
-            Destination *
-            <input
-              required
-              maxLength={150}
-              value={form.destination}
-              onChange={(e) => updateField('destination', e.target.value)}
-              placeholder="e.g. Munnar"
-              className={inputClass}
-            />
-          </label>
-
-          <label className={labelClass}>
-            Country
-            <input
-              maxLength={100}
-              value={form.country}
-              onChange={(e) => updateField('country', e.target.value)}
-              placeholder="e.g. India"
-              className={inputClass}
-            />
-          </label>
-
-          <label className={`${labelClass} sm:col-span-2`}>
-            Starting location
-            <input
-              maxLength={150}
-              value={form.origin}
-              onChange={(e) => updateField('origin', e.target.value)}
-              placeholder="e.g. Bhubaneswar"
-              className={inputClass}
-            />
-          </label>
-        </div>
-      </section>
-
-      <div className="border-t border-slate-100" />
-
-      <section>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Dates and travellers
-        </h2>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <label className={labelClass}>
-            Departure date *
-            <input
-              required
-              type="date"
-              value={form.startDate}
-              onChange={(e) => updateField('startDate', e.target.value)}
-              className={inputClass}
-            />
-          </label>
-
-          <label className={labelClass}>
-            Return date *
-            <input
-              required
-              type="date"
-              min={form.startDate || undefined}
-              value={form.endDate}
-              onChange={(e) => updateField('endDate', e.target.value)}
-              className={inputClass}
-            />
-          </label>
-
-          <label className={labelClass}>
-            Number of travellers *
-            <input
-              required
-              type="number"
-              min="1"
-              step="1"
-              value={form.travelerCount}
-              onChange={(e) => updateField('travelerCount', e.target.value)}
-              className={inputClass}
-            />
-          </label>
-        </div>
-      </section>
-
-      <div className="border-t border-slate-100" />
-
-      <section>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Budget and travel preferences
-        </h2>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <label className={labelClass}>
-            Estimated budget
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.estimatedBudget}
-              onChange={(e) => updateField('estimatedBudget', e.target.value)}
-              placeholder="e.g. 50000"
-              className={inputClass}
-            />
-          </label>
-
-          <label className={labelClass}>
-            Currency
-            <select
-              value={form.currency}
-              onChange={(e) => updateField('currency', e.target.value)}
-              className={inputClass}
-              disabled={!form.estimatedBudget.trim()}
-            >
-              <option value="INR">INR – Indian Rupee</option>
-              <option value="USD">USD – US Dollar</option>
-              <option value="EUR">EUR – Euro</option>
-              <option value="GBP">GBP – British Pound</option>
-            </select>
-          </label>
-
-          <label className={`${labelClass} sm:col-span-2`}>
-            Travel style
-            <select
-              value={form.travelStyle}
-              onChange={(e) => updateField('travelStyle', e.target.value)}
-              className={inputClass}
-            >
-              <option value="">Select a travel style</option>
-              <option value="Relaxed">Relaxed</option>
-              <option value="Adventure">Adventure</option>
-              <option value="Cultural">Cultural</option>
-              <option value="Luxury">Luxury</option>
-              <option value="Budget">Budget</option>
-              <option value="Family">Family</option>
-            </select>
-          </label>
-
-          <label className={`${labelClass} sm:col-span-2`}>
-            Additional requirements
-            <textarea
-              rows={4}
-              maxLength={3000}
-              value={form.requirements}
-              onChange={(e) => updateField('requirements', e.target.value)}
-              placeholder="Tell us about your interests, preferences, dietary requirements, mobility considerations, or anything else relevant to your journey..."
-              className={inputClass}
-            />
-            <span className="mt-1 block text-right text-xs font-normal text-slate-400">
-              {form.requirements.length}/3000
-            </span>
-          </label>
-        </div>
-      </section>
-
-      <div className="flex justify-end border-t border-slate-100 pt-6">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSubmitting ? submittingLabel : submitLabel}
-        </button>
       </div>
     </form>
   )

@@ -1,3 +1,4 @@
+import { Send } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { PlanningMessage } from '../../types/planning'
@@ -34,7 +35,7 @@ function PlanChat({ messages, status, error, onSend }: PlanChatProps) {
     <div className="flex h-[32rem] flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 && (
-          <div className="space-y-3 text-sm text-slate-600">
+          <div className="space-y-3 text-slate-700">
             <p>
               Tell me about the trip you want: where from, when, how many people,
               and your budget. No destination yet? I can suggest one.
@@ -44,7 +45,7 @@ function PlanChat({ messages, status, error, onSend }: PlanChatProps) {
                 key={example}
                 type="button"
                 onClick={() => setText(example)}
-                className="block w-full rounded-xl border border-slate-200 p-3 text-left hover:border-sky-300 hover:bg-sky-50"
+                className="block w-full rounded-xl border border-slate-300 p-3 text-left hover:border-brand-600 hover:bg-brand-50"
               >
                 {example}
               </button>
@@ -54,9 +55,9 @@ function PlanChat({ messages, status, error, onSend }: PlanChatProps) {
         {messages.map((message, index) => (
           <p
             key={index}
-            className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${
+            className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 ${
               message.role === 'USER'
-                ? 'ml-auto bg-slate-900 text-white'
+                ? 'ml-auto bg-brand-700 text-white'
                 : 'bg-slate-100 text-slate-800'
             }`}
           >
@@ -64,7 +65,7 @@ function PlanChat({ messages, status, error, onSend }: PlanChatProps) {
           </p>
         ))}
         {status && (
-          <p className="animate-pulse text-sm text-slate-500">{status}...</p>
+          <p className="animate-pulse text-slate-600">{status}...</p>
         )}
         <Problem text={error} />
         <div ref={end} />
@@ -84,7 +85,8 @@ function PlanChat({ messages, status, error, onSend }: PlanChatProps) {
           disabled={!text.trim() || status !== null}
           className={primaryButton}
         >
-          Send
+          <Send aria-hidden className="size-5" />
+          <span className="sr-only">Send</span>
         </button>
       </form>
     </div>

@@ -1,0 +1,36 @@
+import { NavLink } from 'react-router-dom'
+
+import { EXPLORE, HOME, PLAN, TRIPS } from './navigation'
+
+/** On a phone the main pages are at the bottom, within reach of the thumb. */
+function MobileNavigation() {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {[HOME, PLAN, TRIPS, EXPLORE].map(({ label, path, icon: Icon }) => (
+        <NavLink
+          key={path}
+          to={path}
+          className={({ isActive }) =>
+            `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-sm font-medium ${
+              isActive ? 'text-brand-700' : 'text-slate-600'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span className={`rounded-full px-4 py-0.5 ${isActive ? 'bg-brand-100' : ''}`}>
+                <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+              </span>
+              {label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export default MobileNavigation

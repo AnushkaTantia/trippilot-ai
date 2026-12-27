@@ -1,313 +1,139 @@
-
-import { useCallback, useMemo, useState } from 'react'
+import { Luggage, Route, Search } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import TripCard from '../components/trips/TripCard'
+import { chipClass, chosenChipClass, EmptyState, inputClass, Loading, Page, primaryButton, Problem, secondaryButton } from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
 import { useLoad } from '../hooks/useLoad'
+import { phaseOf, type TripPhase } from '../lib/trips'
 import { getMyTrips } from '../services/tripService'
-import type { Trip } from '../types/trip'
 
-type TripFilter = 'all' | 'upcoming' | 'ongoing' | 'completed'
+const FILTERS: [TripPhase | 'all', string][] = [
+  ['all', 'All'],
+  ['upcoming', 'Coming up'],
+  ['ongoing', 'Happening now'],
+  ['finished', 'Finished'],
+]
 
-function getTodayKey() {
-  const today = new Date()
-
-  return [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
-}
-
-function getTripCategory(trip: Trip): Exclude<TripFilter, 'all'> {
-  const today = getTodayKey()
-
-  if (trip.endDate < today) return 'completed'
-  if (trip.startDate <= today && trip.endDate >= today) return 'ongoing'
-
-  return 'upcoming'
-}
-
-function formatDate(date: string) {
-  const [year, month, day] = date.split('-').map(Number)
-
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(year, month - 1, day))
-}
-
-function formatBudget(trip: Trip) {
-  if (trip.estimatedBudget == null) return 'Budget not set'
-
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: trip.currency || 'INR',
-    maximumFractionDigits: 0,
-  }).format(trip.estimatedBudget)
-}
+/** With only a few trips, a search box is in the way. */
+const MANY_TRIPS = 4
 
 function TripsPage() {
-  const { token } = useAuth()
-
-  const load = useCallback(() => getMyTrips(token ?? ''), [token])
-  const { data, error, reload: loadTrips } = useLoad(load)
-  const trips = useMemo(() => data ?? [], [data])
-  const isLoading = data === null && error === null
+  const token = useAuth().token ?? ''
+  const load = useCallback(() => getMyTrips(token), [token])
+  const { data, error, reload } = useLoad(load)
   const [search, setSearch] = useState('')
-  const [activeFilter, setActiveFilter] = useState<TripFilter>('all')
+  const [filter, setFilter] = useState<TripPhase | 'all'>('all')
 
-  const filteredTrips = useMemo(() => {
-    const query = search.trim().toLowerCase()
-
-    return trips
-      .filter((trip) => {
-        const matchesSearch =
-          !query ||
-          trip.title.toLowerCase().includes(query) ||
-          trip.destination.toLowerCase().includes(query) ||
-          (trip.country ?? '').toLowerCase().includes(query)
-
-        const matchesFilter =
-          activeFilter === 'all' ||
-          getTripCategory(trip) === activeFilter
-
-        return matchesSearch && matchesFilter
-      })
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-  }, [trips, search, activeFilter])
-
-  const filterOptions: { label: string; value: TripFilter }[] = [
-    { label: 'All trips', value: 'all' },
-    { label: 'Upcoming', value: 'upcoming' },
-    { label: 'Ongoing', value: 'ongoing' },
-    { label: 'Completed', value: 'completed' },
-  ]
+  const query = search.trim().toLowerCase()
+  const shown = (data ?? [])
+    .filter(
+      (trip) =>
+        (filter === 'all' || phaseOf(trip) === filter) &&
+        [trip.title, trip.destination, trip.country].some((text) =>
+          text?.toLowerCase().includes(query),
+        ),
+    )
+    // Trips that are over go to the end, the latest first.
+    .sort((a, b) => {
+      const isOver = [a, b].map((trip) => phaseOf(trip) === 'finished')
+      if (isOver[0] !== isOver[1]) return isOver[0] ? 1 : -1
+      const order = a.startDate.localeCompare(b.startDate)
+      return isOver[0] ? -order : order
+    })
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-medium text-sky-600">
-            YOUR JOURNEYS
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            My Trips
-          </h1>
-          <p className="mt-2 text-slate-500">
-            Manage your travel plans, explore your upcoming journeys, and
-            revisit past adventures.
-          </p>
-        </div>
+    <Page
+      title="My trips"
+      actions={
+        data &&
+        data.length > 0 && (
+          <>
+            <Link to="/trips/new" className={secondaryButton}>
+              Add one by hand
+            </Link>
+            <Link to="/plan" className={primaryButton}>
+              <Route aria-hidden className="size-5" />
+              Plan a trip
+            </Link>
+          </>
+        )
+      }
+    >
+      <div className="space-y-6">
+        <Problem text={error} onRetry={reload} />
+        {!data && !error && <Loading cards={3} columns />}
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={loadTrips}
-            disabled={isLoading}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+        {data?.length === 0 && (
+          <EmptyState
+            icon={Luggage}
+            title="No trips yet"
+            text="Every trip you plan or join is kept here, with its bookings and costs."
           >
-            Refresh
-          </button>
+            <Link to="/plan" className={primaryButton}>
+              Plan a trip
+            </Link>
+            <Link to="/trips/new" className={secondaryButton}>
+              Add one by hand
+            </Link>
+          </EmptyState>
+        )}
 
-          <Link
-            to="/trips/new"
-            className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
-          >
-            + Create Trip
-          </Link>
-        </div>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'Total trips', value: trips.length },
-          {
-            label: 'Upcoming',
-            value: trips.filter((trip) => getTripCategory(trip) === 'upcoming').length,
-          },
-          {
-            label: 'Ongoing',
-            value: trips.filter((trip) => getTripCategory(trip) === 'ongoing').length,
-          },
-          {
-            label: 'Completed',
-            value: trips.filter((trip) => getTripCategory(trip) === 'completed').length,
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
-              {isLoading ? '—' : stat.value}
-            </p>
-          </div>
-        ))}
-      </section>
-
-      <section className="space-y-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {filterOptions.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                onClick={() => setActiveFilter(filter.value)}
-                aria-pressed={activeFilter === filter.value}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                  activeFilter === filter.value
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {filter.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="w-full lg:max-w-sm">
-            <label htmlFor="trip-search" className="sr-only">
-              Search trips
-            </label>
-            <input
-              id="trip-search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by trip or destination..."
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
-          >
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={loadTrips}
-              className="mt-2 font-semibold underline"
-            >
-              Try again
-            </button>
+        {data && data.length >= MANY_TRIPS && (
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map(([value, name]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                  className={filter === value ? chosenChipClass : chipClass}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <div className="relative lg:w-80">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                type="search"
+                aria-label="Search your trips"
+                placeholder="Search your trips"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className={`${inputClass} pl-11`}
+              />
+            </div>
           </div>
         )}
 
-        {isLoading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white py-20 text-center">
-            <p className="text-sm text-slate-500">Loading your trips...</p>
-          </div>
-        ) : !error && trips.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-2xl">
-              ✈
-            </div>
-            <h2 className="mt-5 text-lg font-semibold text-slate-900">
-              Your journeys start here
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              You haven't created any trips yet. Your saved travel plans will
-              appear here once you start planning.
-            </p>
-          </div>
-        ) : !error && filteredTrips.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
-            <h2 className="font-semibold text-slate-900">
-              No matching trips found
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Try changing your search or selecting another filter.
-            </p>
+        {data && data.length > 0 && shown.length === 0 && (
+          <EmptyState icon={Search} title="Nothing found" text="No trip matches your search.">
             <button
               type="button"
+              className={secondaryButton}
               onClick={() => {
                 setSearch('')
-                setActiveFilter('all')
+                setFilter('all')
               }}
-              className="mt-4 text-sm font-semibold text-sky-700 hover:text-sky-900"
             >
-              Clear filters
+              Show all trips
             </button>
-          </div>
-        ) : !error ? (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredTrips.map((trip) => {
-              const category = getTripCategory(trip)
+          </EmptyState>
+        )}
 
-              const statusStyles = {
-                upcoming: 'bg-sky-50 text-sky-700',
-                ongoing: 'bg-emerald-50 text-emerald-700',
-                completed: 'bg-slate-100 text-slate-600',
-              }
-
-              return (
-                <article
-                  key={trip.id}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                      {trip.status}
-                    </span>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyles[category]}`}
-                    >
-                      {category}
-                    </span>
-                  </div>
-
-                  <div className="mt-5">
-                    <h2 className="text-xl font-semibold text-slate-900">
-                      {trip.title}
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {trip.destination}
-                      {trip.country ? `, ${trip.country}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="text-slate-500">Travel dates</span>
-                      <span className="text-right font-medium text-slate-800">
-                        {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="text-slate-500">Travellers</span>
-                      <span className="font-medium text-slate-800">
-                        {trip.travelerCount}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 text-sm">
-                      <span className="text-slate-500">Estimated budget</span>
-                      <span className="font-medium text-slate-800">
-                        {formatBudget(trip)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 border-t border-slate-100 pt-4">
-                    <Link
-                      to={`/trips/${trip.id}`}
-                      className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800"
-                    >
-                      View trip details →
-                    </Link>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        ) : null}
-      </section>
-    </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((trip) => (
+            <TripCard key={trip.id} trip={trip} />
+          ))}
+        </div>
+      </div>
+    </Page>
   )
 }
 

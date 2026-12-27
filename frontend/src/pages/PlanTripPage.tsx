@@ -1,13 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ClipboardList, Route } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import PlanChat from '../components/planning/PlanChat'
 import PlanForm from '../components/planning/PlanForm'
 import PlanView from '../components/planning/PlanView'
-import { Card, Hint, primaryButton, Problem } from '../components/ui/basics'
+import FullPageMessage from '../components/common/FullPageMessage'
+import {
+  accentButton,
+  Card,
+  EmptyState,
+  Hint,
+  Loading,
+  Notice,
+  Page,
+  primaryButton,
+  Problem,
+  textButton,
+} from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
+import { ApiError } from '../lib/api'
 import { errorText } from '../lib/format'
 import {
   approvePlan,
@@ -37,6 +51,7 @@ function Planner({ pageKey }: { pageKey: string }) {
   const [mode, setMode] = useState<'chat' | 'form' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const planning = useAction()
   const approving = useAction()
   const request = useRef<AbortController | null>(null)
@@ -49,7 +64,8 @@ function Planner({ pageKey }: { pageKey: string }) {
   const previous = useLoad(loadSessions)
 
   const aiEnabled = planner.data?.aiEnabled ?? false
-  const activeMode = mode ?? (planner.data && !aiEnabled ? 'form' : 'chat')
+  // The chat comes first when it works. The form is always there.
+  const activeMode = mode ?? (aiEnabled ? 'chat' : planner.data || planner.error ? 'form' : null)
 
   useEffect(() => {
     const id = Number(sessionId)
@@ -63,7 +79,11 @@ function Planner({ pageKey }: { pageKey: string }) {
         setSession(loaded)
       },
       (error: unknown) => {
-        if (!cancelled) setChatError(errorText(error))
+        if (cancelled) return
+        const isMissing = error instanceof ApiError && error.status === 404
+        setLoadError(
+          isMissing ? 'It may have been deleted, or it belongs to another account.' : errorText(error),
+        )
       },
     )
     return () => {
@@ -139,36 +159,44 @@ function Planner({ pageKey }: { pageKey: string }) {
 
   const { plan } = session
 
+  if (loadError) {
+    return (
+      <FullPageMessage icon={ClipboardList} title="We cannot open this plan" text={loadError}>
+        <Link to="/plan" className={primaryButton}>
+          Start a new plan
+        </Link>
+      </FullPageMessage>
+    )
+  }
+
+  const isOpening = Boolean(sessionId) && session.id === 0
+
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Plan a trip</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            From your front door and back. Nothing is booked until you book it yourself.
-          </p>
-        </div>
-        {session.id > 0 && (
-          <Link to="/plan" className="text-sm font-semibold text-sky-700">
+    <Page
+      title="Plan a trip"
+      text="From your front door and back. Nothing is booked until you book it yourself."
+      actions={
+        session.id > 0 && (
+          <Link to="/plan" className={textButton}>
             Start a new plan
           </Link>
-        )}
-      </div>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="space-y-6 xl:sticky xl:top-24">
-          <Card>
-            <div className="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1">
-              {(['chat', 'form'] as const).map((name) => (
+        )
+      }
+    >
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="space-y-6">
+          <Card title={plan ? 'Change this plan' : undefined}>
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+              {(['form', 'chat'] as const).map((name) => (
                 <button
                   key={name}
                   type="button"
                   aria-pressed={activeMode === name}
                   onClick={() => setMode(name)}
-                  className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${
+                  className={`min-h-11 rounded-lg px-3 text-base font-semibold ${
                     activeMode === name
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500'
+                      ? 'bg-white text-brand-800 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {name === 'chat' ? 'Chat with AI' : 'Fill in a form'}
@@ -187,8 +215,7 @@ function Planner({ pageKey }: { pageKey: string }) {
             )}
             {activeMode === 'chat' && planner.data && !aiEnabled && (
               <Hint>
-                AI chat is not set up on this server. The form plans the same
-                door-to-door trips.
+                The AI chat is switched off right now. The form plans the same trips.
               </Hint>
             )}
             {activeMode === 'chat' && aiEnabled && (
@@ -199,23 +226,22 @@ function Planner({ pageKey }: { pageKey: string }) {
                 onSend={(text) => void send(text)}
               />
             )}
-            {activeMode === 'chat' && !planner.data && (
-              <Hint>{planner.error ?? 'Loading...'}</Hint>
-            )}
+            {activeMode === 'chat' && <Problem text={planner.error} />}
+            {activeMode === null && <Hint>One moment...</Hint>}
           </Card>
 
           {!sessionId && previous.data && previous.data.length > 0 && (
             <Card title="Earlier plans">
-              <ul className="space-y-2 text-sm">
+              <ul className="divide-y divide-slate-100">
                 {previous.data.slice(0, 5).map((item) => (
                   <li key={item.id}>
                     <Link
                       to={item.tripId ? `/trips/${item.tripId}` : `/plan/${item.id}`}
-                      className="text-slate-700 hover:text-sky-700"
+                      className="flex justify-between gap-3 py-2.5 text-slate-800 hover:text-brand-700 hover:underline"
                     >
                       {item.title}
+                      {item.tripId && <span className="shrink-0 text-slate-600">Saved</span>}
                     </Link>
-                    {item.tripId && <span className="text-slate-400"> · saved</span>}
                   </li>
                 ))}
               </ul>
@@ -223,23 +249,35 @@ function Planner({ pageKey }: { pageKey: string }) {
           )}
         </div>
 
-        <div ref={planArea} className="scroll-mt-24 space-y-5">
-          {!plan && (
-            <Card>
-              <Hint>
-                {planning.isBusy
-                  ? 'Comparing trains, flights, hotels and routes...'
-                  : 'Your plan will appear here.'}
-              </Hint>
-            </Card>
+        {/* On a phone a finished plan is more important than the form. */}
+        <div
+          ref={planArea}
+          className={`scroll-mt-24 space-y-5 ${plan ? 'order-first lg:order-none' : ''}`}
+        >
+          {(planning.isBusy || isOpening) && (
+            <>
+              <p role="status" className="text-lg text-slate-700">
+                {isOpening
+                  ? 'Opening your plan...'
+                  : 'Comparing trains, flights, hotels and routes. This can take a minute.'}
+              </p>
+              <Loading cards={2} />
+            </>
           )}
-          {plan && !session.tripId && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4">
-              <p className="text-sm text-sky-900">Happy with this plan?</p>
+          {!plan && !planning.isBusy && !isOpening && (
+            <EmptyState
+              icon={Route}
+              title="Your plan appears here"
+              text="Every day with times, places and costs. You can change it as often as you like."
+            />
+          )}
+          {plan && !planning.isBusy && !session.tripId && (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-900 p-5 text-white">
+              <p className="text-lg font-medium">Happy with this plan?</p>
               <button
                 type="button"
-                className={primaryButton}
-                disabled={approving.isBusy || status !== null || planning.isBusy}
+                className={accentButton}
+                disabled={approving.isBusy || status !== null}
                 onClick={approve}
               >
                 {approving.isBusy ? 'Saving...' : 'Approve and save'}
@@ -247,18 +285,18 @@ function Planner({ pageKey }: { pageKey: string }) {
             </div>
           )}
           {plan && session.tripId && (
-            <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
+            <Notice tone="success">
               This plan is saved.{' '}
               <Link className="font-semibold underline" to={`/trips/${session.tripId}`}>
                 Open the trip
               </Link>
-            </p>
+            </Notice>
           )}
           <Problem text={approving.error} />
-          {plan && <PlanView plan={plan} />}
+          {plan && !planning.isBusy && <PlanView plan={plan} />}
         </div>
       </div>
-    </div>
+    </Page>
   )
 }
 

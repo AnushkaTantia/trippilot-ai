@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiRequest, toApiError } from '../lib/api'
+import { API_BASE_URL, apiRequest, reachServer, toApiError } from '../lib/api'
 import type {
   PlanningSession,
   PlanningSummary,
@@ -74,7 +74,7 @@ export async function sendMessage(
   handlers: ReplyHandlers,
   signal: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(
+  const response = await reachServer(
     `${API_BASE_URL}${BASE}/sessions/${sessionId}/messages`,
     {
       method: 'POST',
@@ -89,7 +89,7 @@ export async function sendMessage(
   )
 
   if (!response.ok || !response.body) {
-    throw await toApiError(response)
+    throw await toApiError(response, true)
   }
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

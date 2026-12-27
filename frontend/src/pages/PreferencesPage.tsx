@@ -2,8 +2,10 @@ import { useCallback, useState, type FormEvent } from 'react'
 
 import {
   Card,
-  Hint,
   inputClass,
+  labelClass,
+  Loading,
+  Page,
   primaryButton,
   Problem,
 } from '../components/ui/basics'
@@ -50,24 +52,22 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
     })
   }
 
-  const label = 'block text-sm font-medium text-slate-700'
-
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <label className={label}>
+    <form onSubmit={submit} className="space-y-5">
+      <label className={labelClass}>
         How do you like to travel?
         <input
-          className={`${inputClass} mt-1`}
+          className={`${inputClass} mt-1.5`}
           maxLength={50}
           placeholder="Slow and relaxed"
           value={form.travelStyle}
           onChange={(event) => change('travelStyle', event.target.value)}
         />
       </label>
-      <label className={label}>
+      <label className={labelClass}>
         Preferred transport
         <select
-          className={`${inputClass} mt-1`}
+          className={`${inputClass} mt-1.5`}
           value={form.preferredTransport}
           onChange={(event) => change('preferredTransport', event.target.value)}
         >
@@ -77,32 +77,32 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
           <option value="ROAD">Road</option>
         </select>
       </label>
-      <label className={label}>
+      <label className={labelClass}>
         Usual comfort
         <select
-          className={`${inputClass} mt-1`}
+          className={`${inputClass} mt-1.5`}
           value={form.preferredBudgetLevel}
           onChange={(event) => change('preferredBudgetLevel', event.target.value)}
         >
           <option value="">No preference</option>
-          <option value="BUDGET">Budget</option>
+          <option value="BUDGET">Low cost</option>
           <option value="STANDARD">Standard</option>
-          <option value="PREMIUM">Premium</option>
+          <option value="PREMIUM">Luxury</option>
         </select>
       </label>
-      <label className={label}>
+      <label className={labelClass}>
         Food needs, separated by commas
         <input
-          className={`${inputClass} mt-1`}
+          className={`${inputClass} mt-1.5`}
           placeholder="Vegetarian, no nuts"
           value={form.dietary}
           onChange={(event) => change('dietary', event.target.value)}
         />
       </label>
-      <label className={label}>
+      <label className={labelClass}>
         Accessibility needs, separated by commas
         <input
-          className={`${inputClass} mt-1`}
+          className={`${inputClass} mt-1.5`}
           placeholder="Step-free access"
           value={form.accessibility}
           onChange={(event) => change('accessibility', event.target.value)}
@@ -119,18 +119,22 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
 function PreferencesPage() {
   const token = useAuth().token ?? ''
   const load = useCallback(() => getPreferences(token), [token])
-  const { data, error } = useLoad(load)
+  const { data, error, reload } = useLoad(load)
 
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="text-2xl font-bold text-slate-900">Travel preferences</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-500">
-        The AI planner uses these unless you tell it otherwise.
-      </p>
-      <Card>
-        {data ? <PreferencesForm saved={data} /> : <Hint>{error ?? 'Loading...'}</Hint>}
-      </Card>
-    </div>
+    <Page
+      title="Travel preferences"
+      text="The AI planner uses these unless you tell it otherwise."
+      isNarrow
+    >
+      <Problem text={error} onRetry={reload} />
+      {!data && !error && <Loading />}
+      {data && (
+        <Card>
+          <PreferencesForm saved={data} />
+        </Card>
+      )}
+    </Page>
   )
 }
 

@@ -10,7 +10,7 @@ import {
   getExpenses,
   getMembers,
 } from '../../services/tripDetailsService'
-import { Card, Hint, inputClass, primaryButton, Problem } from '../ui/basics'
+import { Card, Hint, Loading, inputClass, labelClass, primaryButton, Problem } from '../ui/basics'
 
 function ExpensesPanel({ tripId }: { tripId: number }) {
   const token = useAuth().token ?? ''
@@ -27,7 +27,7 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
   const [amount, setAmount] = useState('')
   const [excluded, setExcluded] = useState<number[]>([])
 
-  if (!data) return <Hint>{error ?? 'Loading costs...'}</Hint>
+  if (!data) return error ? <Problem text={error} onRetry={reload} /> : <Loading cards={2} />
 
   const { costs, members } = data
   const me = members.find((member) => member.you)
@@ -60,22 +60,22 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
           <>
             <div className="mt-3 h-2 rounded-full bg-slate-100">
               <div
-                className={`h-2 rounded-full ${costs.total > costs.budget ? 'bg-red-500' : 'bg-sky-500'}`}
+                className={`h-2 rounded-full ${costs.total > costs.budget ? 'bg-red-500' : 'bg-brand-600'}`}
                 style={{
                   width: `${Math.min(100, (costs.total / costs.budget) * 100)}%`,
                 }}
               />
             </div>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-600">
               of {money(costs.budget)} budget
             </p>
           </>
         )}
         {members.length > 1 && (
-          <div className="mt-5 border-t border-slate-100 pt-4 text-sm">
+          <div className="mt-5 border-t border-slate-100 pt-4">
             <h3 className="font-semibold text-slate-900">To settle up</h3>
             {costs.settlement.length === 0 && (
-              <p className="mt-2 text-slate-500">Nobody owes anything.</p>
+              <p className="mt-2 text-slate-600">Nobody owes anything.</p>
             )}
             <ul className="mt-2 space-y-1 text-slate-700">
               {costs.settlement.map((payment) => (
@@ -89,29 +89,33 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
       </Card>
 
       <Card title="Add a cost you paid">
-        <form onSubmit={submit} className="space-y-3">
-          <input
-            aria-label="What was it for?"
-            className={inputClass}
-            required
-            maxLength={150}
-            placeholder="Boat ride"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          <input
-            aria-label="Amount in rupees"
-            type="number"
-            className={inputClass}
-            required
-            min={0.01}
-            step={0.01}
-            placeholder="Amount in ₹"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-          />
+        <form onSubmit={submit} className="space-y-4">
+          <label className={labelClass}>
+            What was it for?
+            <input
+              className={`${inputClass} mt-1.5`}
+              required
+              maxLength={150}
+              placeholder="Boat ride"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          <label className={labelClass}>
+            Amount in ₹
+            <input
+              type="number"
+              inputMode="decimal"
+              className={`${inputClass} mt-1.5`}
+              required
+              min={0.01}
+              step={0.01}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          </label>
           {members.length > 1 && (
-            <fieldset className="text-sm text-slate-700">
+            <fieldset className="text-slate-700">
               <legend className="mb-1 font-medium">Shared by</legend>
               {members.map((member) => (
                 <label key={member.userId} className="mr-4 inline-flex items-center gap-2">
@@ -144,13 +148,13 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
 
       <div className="lg:col-span-2">
         <Card title="All costs">
-          {costs.expenses.length === 0 && <Hint>No costs yet.</Hint>}
+          {costs.expenses.length === 0 && <Hint>No costs yet. Add what you pay, and see who owes whom.</Hint>}
           <ul className="divide-y divide-slate-100">
             {costs.expenses.map((expense) => (
-              <li key={expense.id} className="flex items-center gap-3 py-3 text-sm">
+              <li key={expense.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900">{expense.title}</p>
-                  <p className="text-slate-500">Paid by {expense.paidByName}</p>
+                  <p className="text-slate-600">Paid by {expense.paidByName}</p>
                 </div>
                 <span className="text-slate-900">{money(expense.amount)}</span>
                 {!expense.fromBooking &&
@@ -160,7 +164,7 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
                       disabled={action.isBusy}
                       onClick={() => remove(expense.id)}
                       aria-label={`Delete ${expense.title}`}
-                      className="font-medium text-red-600 hover:underline"
+                      className="rounded px-2 font-medium text-red-700 hover:underline"
                     >
                       Delete
                     </button>
