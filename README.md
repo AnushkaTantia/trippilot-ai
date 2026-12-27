@@ -11,7 +11,10 @@ each part, and keeps your bookings and costs together.
 <sub>Photo of Munnar by Joydeep Chakraborty, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from
 Wikimedia Commons</sub>
 
-![A planned trip with costs and map](docs/images/plan.jpg)
+![One day of a trip with photos, map and price](docs/images/plan.jpg)
+
+<sub>Photo of Amber Fort by Jakub Hałun, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from Wikimedia
+Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors</sub>
 
 ## What it does
 
@@ -19,6 +22,7 @@ Wikimedia Commons</sub>
   weather, travel guides and prices. A second model call reviews the plan against what you asked for. The same planner
   works from a form, without any AI.
 - **Works without an account.** Visitors plan a whole trip first. Signing up takes the plan with it.
+- **Easy to follow.** One page for each day with photos, a map with the same numbers, and the price always in view.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.
 - **Takes you to the real sites to book.** A checklist of what to book, with links to IRCTC, Google Flights, Booking.com

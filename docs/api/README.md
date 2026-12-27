@@ -22,7 +22,7 @@ http://localhost:8080/swagger-ui.html.
 | Call | |
 |---|---|
 | `GET /destinations/towns?text=` | Towns while somebody is typing. No login needed |
-| `GET /destinations/places`, `GET /destinations/photos` | Sights in a town, and free photos of them with their credits. No login needed |
+| `GET /destinations/places`, `POST /destinations/photos` | Sights in a town, and free photos of sights with their credits. No login needed |
 | `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
 | `POST /planning/guest-plans/{key}/claim` | Move such a plan into the account of whoever is logged in |
 | `POST /planning/plans` | Plan from a form |
@@ -39,6 +39,17 @@ http://localhost:8080/swagger-ui.html.
 | `POST /trips/{id}/invitations`, `POST /invitations/{token}/accept` | Travel together |
 | `GET /trips/{id}/expenses` | Shared costs and who owes whom |
 | `GET /notifications` | From notification-service |
+
+## Progress of a plan
+
+The first plan for a town can take a while. With `Accept: text/event-stream`, `POST /planning/plans` and
+`POST /planning/guest-plans` answer with server-sent events instead of waiting until the plan is ready.
+
+| Event | Data |
+|---|---|
+| `step` | What is starting: `TOWNS`, `HOTELS`, `SIGHTS`, `TRAVEL` or `COSTS` |
+| `done` | The same answer as without events |
+| `error` | Why there is no plan, as a text for the user |
 
 ## Messages from the agent
 
