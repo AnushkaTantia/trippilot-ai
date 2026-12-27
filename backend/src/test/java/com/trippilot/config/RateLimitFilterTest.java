@@ -37,7 +37,7 @@ class RateLimitFilterTest {
             return counts.merge(key, 1L, Long::sum);
         }
     };
-    private final RateLimitFilter filter = new RateLimitFilter(store, new RateLimits(2, 1, 1),
+    private final RateLimitFilter filter = new RateLimitFilter(store, new RateLimits(2, 1, 1, 2),
             Clock.fixed(Instant.parse("2027-01-10T06:00:15Z"), ZoneOffset.UTC), JsonMapper.builder().build());
 
     private MockHttpServletResponse send(String method, String path, String address, String user) throws Exception {
@@ -69,6 +69,21 @@ class RateLimitFilterTest {
         assertThat(send("POST", "/api/v1/planning/plans", "10.0.0.1", "a@example.com").getStatus()).isEqualTo(200);
         assertThat(send("POST", "/api/v1/planning/plans", "10.0.0.1", "b@example.com").getStatus()).isEqualTo(200);
         assertThat(send("POST", "/api/v1/planning/plans", "10.0.0.3", "a@example.com").getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void plansOfVisitorsAreLimitedPerAddressAndHour() throws Exception {
+        String path = "/api/v1/planning/guest-plans";
+        assertThat(send("POST", path, "10.0.0.1", null).getStatus()).isEqualTo(200);
+        assertThat(send("POST", path, "10.0.0.1", null).getStatus()).isEqualTo(200);
+
+        MockHttpServletResponse refused = send("POST", path, "10.0.0.1", null);
+        assertThat(refused.getStatus()).isEqualTo(429);
+        assertThat(refused.getHeader("Retry-After")).isEqualTo("3585");
+        assertThat(refused.getContentAsString()).contains("Create a free account");
+
+        assertThat(send("POST", path, "10.0.0.2", null).getStatus()).isEqualTo(200);
+        assertThat(send("POST", path + "/some-key/claim", "10.0.0.1", "a@example.com").getStatus()).isEqualTo(200);
     }
 
     @Test

@@ -56,8 +56,10 @@ public class SecurityConfig {
                             "/actuator/health/**",
                             "/api/v1/webhooks/**",
                             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                    // Visitors get help with typing on the home page. Limited per address.
-                    .requestMatchers(HttpMethod.GET, "/api/v1/destinations/towns").permitAll()
+                    // Visitors can look around and plan. Only saving needs an account. Limited per address.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/destinations/**",
+                            "/api/v1/planning/status", "/api/v1/planning/guest-plans/*").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/planning/guest-plans").permitAll()
                     .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
