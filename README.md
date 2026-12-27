@@ -6,6 +6,11 @@ A personal travel manager. Describe a trip in plain words, and TripPilot plans i
 train or flight, hotel, sightseeing, meals and the way home. It keeps the plan within your budget, shows you where to book
 each part, and keeps your bookings and costs together.
 
+![The home page with a search box](docs/images/home.jpg)
+
+<sub>Photo of Munnar by Joydeep Chakraborty, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from
+Wikimedia Commons</sub>
+
 ![A planned trip with costs and map](docs/images/plan.jpg)
 
 ## What it does
@@ -32,7 +37,7 @@ each part, and keeps your bookings and costs together.
 | Real | Simulated |
 |---|---|
 | Any town or village in India, with its sights and hotels (OpenStreetMap, or Geoapify with a key) | Trains, flights, rooms, cabs and tables, and their prices |
-| Weather (Open-Meteo) | Demo bookings and provider delays |
+| Weather (Open-Meteo), photos of sights (Wikimedia Commons) | Demo bookings and provider delays |
 | AI planning (OpenAI) | |
 | Links to the websites where you book | Demo payments, or Razorpay in **test mode**: no money moves |
 
@@ -56,7 +61,7 @@ flowchart LR
     end
 
     core <-->|REST, signed webhooks| sim[provider-simulator]
-    core --> ext[OpenAI · Geoapify<br/>Open-Meteo · Razorpay]
+    core --> ext[OpenAI · Geoapify · Open-Meteo<br/>Wikipedia · Razorpay]
     core --> mysql[(MySQL)]
     core --> redis[(Redis)]
     notify --> mysql

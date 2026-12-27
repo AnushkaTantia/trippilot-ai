@@ -2,16 +2,16 @@ import { Check, Compass, Map as MapIcon, MapPin, Plus, Search } from 'lucide-rea
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import DestinationCard from '../components/destinations/DestinationCard'
 import DestinationMap from '../components/destinations/DestinationMap'
-import { chipClass, EmptyState, inputClass, Loading, Page, primaryButton, Problem, secondaryButton, textButton } from '../components/ui/basics'
+import { EmptyState, inputClass, Loading, Page, primaryButton, Problem, secondaryButton, textButton } from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
 import { useAction } from '../hooks/useAction'
+import { DESTINATIONS } from '../lib/destinations'
 import { placeName, toActivity } from '../lib/places'
-import { searchDestinations, searchPlaces } from '../services/destinationService'
+import { getSightPhotos, searchDestinations, searchPlaces } from '../services/destinationService'
 import { addTripActivities } from '../services/tripActivityService'
-import type { DestinationSearchResult, PlaceSearchResult } from '../types/destination'
-
-const POPULAR = ['Puri', 'Jaipur', 'Goa', 'Varanasi', 'Manali', 'Kochi', 'Udaipur', 'Darjeeling']
+import type { DestinationSearchResult, PlaceSearchResult, SightPhoto } from '../types/destination'
 
 /** "tourism.attraction.viewpoint" becomes "viewpoint". Words that fit every place are left out. */
 function kindsOf(place: PlaceSearchResult): string[] {
@@ -34,58 +34,115 @@ const townArea = (town: DestinationSearchResult) =>
     .filter((part) => part && part !== town.name)
     .join(', ')
 
+function SightImage({ photo, isLoading }: { photo?: SightPhoto; isLoading: boolean }) {
+  if (!photo) {
+    return (
+      <div
+        className={`flex h-44 items-center justify-center bg-brand-50 text-brand-600 ${isLoading ? 'animate-pulse' : ''}`}
+      >
+        <MapPin aria-hidden className="size-9" strokeWidth={1.5} />
+      </div>
+    )
+  }
+  return (
+    <figure>
+      <img
+        src={photo.url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className="h-44 w-full object-cover"
+      />
+      <figcaption className="truncate px-5 pt-2 text-xs text-slate-600">
+        Photo:{' '}
+        <a
+          href={photo.page ?? undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:underline"
+        >
+          {photo.author}
+        </a>
+        ,{' '}
+        <a
+          href={photo.licenseUrl ?? undefined}
+          target="_blank"
+          rel="license noopener noreferrer"
+          className="hover:underline"
+        >
+          {photo.license}
+        </a>
+      </figcaption>
+    </figure>
+  )
+}
+
 interface PlaceCardProps {
   place: PlaceSearchResult
+  photo?: SightPhoto
+  isLoadingPhotos: boolean
   isChosen: boolean
   isOnMap: boolean
   onToggle: () => void
   onShow: () => void
 }
 
-function PlaceCard({ place, isChosen, isOnMap, onToggle, onShow }: PlaceCardProps) {
+function PlaceCard({
+  place,
+  photo,
+  isLoadingPhotos,
+  isChosen,
+  isOnMap,
+  onToggle,
+  onShow,
+}: PlaceCardProps) {
   const facts = [
     ...kindsOf(place),
     ...(place.distanceMeters === null ? [] : [distance(place.distanceMeters)]),
   ]
   return (
     <li
-      className={`flex flex-col rounded-2xl border bg-white p-5 transition ${
+      className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
         isChosen || isOnMap ? 'border-brand-700' : 'border-slate-200'
       }`}
     >
-      <h3 className="text-lg font-semibold text-slate-900">{placeName(place)}</h3>
-      {facts.length > 0 && (
-        <p className="mt-0.5 text-sm text-slate-600 first-letter:uppercase">{facts.join(', ')}</p>
-      )}
-      {place.formattedAddress && (
-        <p className="mt-2 line-clamp-2 text-sm text-slate-600">{place.formattedAddress}</p>
-      )}
-      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-4">
-        <button
-          type="button"
-          aria-pressed={isChosen}
-          aria-label={`${isChosen ? 'Chosen' : 'Choose'}: ${placeName(place)}`}
-          onClick={onToggle}
-          className={isChosen ? primaryButton : secondaryButton}
-        >
-          {isChosen ? (
-            <Check aria-hidden className="size-5" />
-          ) : (
-            <Plus aria-hidden className="size-5" />
-          )}
-          {isChosen ? 'Chosen' : 'Choose'}
-        </button>
-        {place.latitude !== null && place.longitude !== null && (
+      <SightImage photo={photo} isLoading={isLoadingPhotos} />
+      <div className="flex flex-1 flex-col p-5 pt-3">
+        <h3 className="text-lg font-semibold text-slate-900">{placeName(place)}</h3>
+        {facts.length > 0 && (
+          <p className="mt-0.5 text-sm text-slate-600 first-letter:uppercase">{facts.join(', ')}</p>
+        )}
+        {place.formattedAddress && (
+          <p className="mt-2 line-clamp-2 text-sm text-slate-600">{place.formattedAddress}</p>
+        )}
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-4">
           <button
             type="button"
-            aria-label={`Show ${placeName(place)} on the map`}
-            onClick={onShow}
-            className={textButton}
+            aria-pressed={isChosen}
+            aria-label={`${isChosen ? 'Chosen' : 'Choose'}: ${placeName(place)}`}
+            onClick={onToggle}
+            className={isChosen ? primaryButton : secondaryButton}
           >
-            <MapIcon aria-hidden className="size-4.5" />
-            Map
+            {isChosen ? (
+              <Check aria-hidden className="size-5" />
+            ) : (
+              <Plus aria-hidden className="size-5" />
+            )}
+            {isChosen ? 'Chosen' : 'Choose'}
           </button>
-        )}
+          {place.latitude !== null && place.longitude !== null && (
+            <button
+              type="button"
+              aria-label={`Show ${placeName(place)} on the map`}
+              onClick={onShow}
+              className={textButton}
+            >
+              <MapIcon aria-hidden className="size-4.5" />
+              Map
+            </button>
+          )}
+        </div>
       </div>
     </li>
   )
@@ -101,19 +158,29 @@ function DestinationsPage() {
   const [towns, setTowns] = useState<DestinationSearchResult[] | null>(null)
   const [town, setTown] = useState<DestinationSearchResult | null>(null)
   const [places, setPlaces] = useState<PlaceSearchResult[] | null>(null)
+  // null while they are being found
+  const [photos, setPhotos] = useState<Record<string, SightPhoto> | null>(null)
   const [chosen, setChosen] = useState<string[]>([])
   const [onMap, setOnMap] = useState<string | null>(null)
   const searching = useAction()
   const loading = useAction()
   const adding = useAction()
   const map = useRef<HTMLDivElement>(null)
+  const openTown = useRef('')
 
   function open(next: DestinationSearchResult) {
     setTown(next)
     setPlaces(null)
     setChosen([])
     setOnMap(null)
-    void loading.run(async () => setPlaces(await searchPlaces(next.placeId, token)))
+    setPhotos(null)
+    openTown.current = next.placeId
+    void loading.run(async () => {
+      setPlaces(await searchPlaces(next.placeId, token))
+      const found = await getSightPhotos(next.placeId, townName(next), token).catch(() => ({}))
+      // Somebody may have opened another town in the meantime.
+      if (openTown.current === next.placeId) setPhotos(found)
+    })
   }
 
   function search(text: string) {
@@ -195,11 +262,13 @@ function DestinationsPage() {
         {!towns && !searching.isBusy && !searching.error && (
           <section>
             <h2 className="text-xl font-semibold">Popular places</h2>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {POPULAR.map((name) => (
-                <button key={name} type="button" onClick={() => search(name)} className={chipClass}>
-                  {name}
-                </button>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {DESTINATIONS.map((destination) => (
+                <DestinationCard
+                  key={destination.id}
+                  destination={destination}
+                  onChoose={() => search(destination.name)}
+                />
               ))}
             </div>
           </section>
@@ -251,7 +320,7 @@ function DestinationsPage() {
               )}
             </div>
             <Problem text={loading.error} onRetry={() => open(town)} />
-            {loading.isBusy && <Loading cards={6} columns />}
+            {loading.isBusy && !places && <Loading cards={6} columns />}
 
             {places?.length === 0 && (
               <EmptyState
@@ -271,6 +340,8 @@ function DestinationsPage() {
                     <PlaceCard
                       key={place.placeId}
                       place={place}
+                      photo={photos?.[place.placeId]}
+                      isLoadingPhotos={photos === null}
                       isChosen={chosen.includes(place.placeId)}
                       isOnMap={onMap === place.placeId}
                       onToggle={() =>

@@ -36,8 +36,9 @@ cost records and the review step are the interesting part of it.
 | `build_plan` | Makes the complete plan |
 
 **The model never does arithmetic.** `build_plan` hands the choices to `PlanAssembler`, plain code that finds offers,
-orders the sights to keep drives short, builds a timetable and adds up the costs. If the plan is over budget, it tries
-the next cheaper comfort level. The planning form uses the same code, so it works without AI and is easy to test.
+starts each day with a well-known sight and goes on to the nearest ones, builds a timetable and adds up the costs. If the
+plan is over budget, it tries the next cheaper comfort level. The planning form uses the same code, so it works without AI
+and is easy to test.
 
 The planning tools are also offered through the Model Context Protocol at `/mcp`, so another assistant can plan with
 TripPilot. Saving and booking are not.

@@ -25,4 +25,7 @@ npm run build
 - Buttons, fields, cards and messages come from `components/ui/basics.tsx`. Use them instead of new styles.
 - Icons are from [Lucide](https://lucide.dev), and the font is [Anek Latin](https://fonts.google.com/specimen/Anek+Latin).
   Both are part of the build, so nothing is loaded from another website.
+- Photos of destinations are in `src/assets/photos`, 640 and 1280 pixels wide. What they show, when to go and whom to
+  credit is in `src/lib/destinations.ts`. They come from Wikimedia Commons under CC BY and CC BY-SA licences, which apply
+  to the photos and not to the code. A new photo needs its photographer, licence and source page there.
 - Every page has a loading, an empty and an error state: `Loading`, `EmptyState`, `Problem` and `FullPageMessage`.

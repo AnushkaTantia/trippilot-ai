@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
 
+import { findDestination } from '../../lib/destinations'
 import { dateRange, money, people } from '../../lib/format'
 import type { Comfort, TripPlan } from '../../types/planning'
+import DestinationPhoto from '../destinations/DestinationPhoto'
 import DayCard from '../trip/DayCard'
 import TripMap from '../trip/TripMap'
 import { Card, Notice } from '../ui/basics'
@@ -21,6 +23,7 @@ const COMFORT: Record<Comfort, string> = {
 }
 
 function PlanView({ plan }: { plan: TripPlan }) {
+  const destination = findDestination(plan.destination.name)
   const budget = plan.request.budget
   const left = budget == null ? null : budget - plan.total
 
@@ -40,6 +43,14 @@ function PlanView({ plan }: { plan: TripPlan }) {
   return (
     <div className="space-y-5">
       <Card>
+        {destination && (
+          <DestinationPhoto
+            destination={destination}
+            sizes="(min-width: 1024px) 640px, 100vw"
+            hasDescription
+            className="-mx-5 -mt-5 mb-5 h-48 w-[calc(100%+2.5rem)] max-w-none rounded-t-2xl sm:-mx-6 sm:-mt-6 sm:h-60 sm:w-[calc(100%+3rem)]"
+          />
+        )}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">{plan.title}</h2>

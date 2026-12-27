@@ -14,6 +14,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -33,6 +36,7 @@ class PlaceSearchTest {
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private String overpass = "{\"elements\":[]}";
     private boolean down;
+    private int problem = 503;
     private HttpServer server;
     private PlaceProvider places;
 
@@ -63,7 +67,7 @@ class PlaceSearchTest {
         requests.add(exchange.getRequestURI().getPath() + " " + text);
         byte[] body = answers.getOrDefault(text, otherwise).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().add("Content-Type", "application/json");
-        exchange.sendResponseHeaders(down ? 503 : 200, body.length);
+        exchange.sendResponseHeaders(down ? problem : 200, body.length);
         exchange.getResponseBody().write(body);
         exchange.close();
     }
@@ -167,5 +171,37 @@ class PlaceSearchTest {
         assertThat(places.findNearby(ROURKELA, PlaceKind.SIGHTS, 5)).isEmpty();
         assertThat(places.suggest("ko")).isNotEmpty();
         assertThat(first("Goa")).isEqualTo("Goa, India");
+    }
+
+    @Test
+    void planningGoesOnWhenTheMapServiceIsAskedTooOften() {
+        down = true;
+        problem = 429;
+        assertThat(places.findNearby(ROURKELA, PlaceKind.HOTEL, 5)).hasSize(5);
+        assertThat(requests).filteredOn(request -> request.startsWith("/api/interpreter")).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Durgiana Temple, Shri Durgiana Mandir, true", "Tea Museum, KDHP Tea Museum, true",
+            "Tomb of Itimad-ud-Daulah, I'timād-ud-Daulah's Tomb, true", "Batasia Loop, Batasia Loop and War Memorial, true",
+            "Spituk Monastery, Spituk Gompa, true", "Golden Temple (Harmandir Sahib), Shri Harmandir Sahib, true",
+            "Lotus Mahal, Khas Mahal, false", "Agra Fort, Taj Mahal, false", "Jama Masjid, Moti Masjid, false"})
+    void knowsTheSameSightUnderAnotherName(String one, String other, boolean same) {
+        Place first = new Place("1", one, "", 27.18, 78.02, "test");
+        assertThat(first.isSameSightAs(new Place("2", other, "", 27.181, 78.02, "test"))).isEqualTo(same);
+        assertThat(first.isSameSightAs(new Place("3", other, "", 27.28, 78.02, "test"))).isFalse();
+    }
+
+    /** The home page suggests these places, so a trip there always needs something to see. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Goa", "Jaipur", "Munnar", "Varanasi", "Puri", "Udaipur", "Manali", "Agra", "Kochi",
+            "Srinagar", "Rishikesh", "Darjeeling", "Amritsar", "Hampi", "Mysuru", "Leh"})
+    void placesOnTheHomePageHaveSightsEvenWhenTheMapServicesAreDown(String town) {
+        down = true;
+        Place place = places.findLocations(town).getFirst();
+        assertThat(place.name()).isEqualTo(town);
+        assertThat(places.findNearby(place.point(), PlaceKind.SIGHTS, 20)).hasSizeGreaterThanOrEqualTo(6)
+                .allMatch(sight -> sight.point().distanceTo(place.point()) < 60)
+                .extracting(Place::id).doesNotHaveDuplicates();
     }
 }

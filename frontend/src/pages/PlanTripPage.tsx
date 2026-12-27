@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ClipboardList, Route } from 'lucide-react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import PlanChat from '../components/planning/PlanChat'
 import PlanForm from '../components/planning/PlanForm'
@@ -23,6 +23,7 @@ import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
 import { ApiError } from '../lib/api'
 import { errorText } from '../lib/format'
+import { isComplete, readPlanLink } from '../lib/planLink'
 import {
   approvePlan,
   getPlannerStatus,
@@ -48,7 +49,10 @@ function Planner({ pageKey }: { pageKey: string }) {
   const navigate = useNavigate()
 
   const [session, setSession] = useState<PlanningSession>(EMPTY)
-  const [mode, setMode] = useState<'chat' | 'form' | null>(null)
+  const [params] = useSearchParams()
+  // The answers from the home page, if the visitor comes from there
+  const [wanted] = useState(() => (sessionId ? null : readPlanLink(params)))
+  const [mode, setMode] = useState<'chat' | 'form' | null>(wanted ? 'form' : null)
   const [status, setStatus] = useState<string | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -57,6 +61,7 @@ function Planner({ pageKey }: { pageKey: string }) {
   const request = useRef<AbortController | null>(null)
   const shown = useRef(0)
   const planArea = useRef<HTMLDivElement>(null)
+  const hasStarted = useRef(false)
 
   const loadStatus = useCallback(() => getPlannerStatus(token), [token])
   const loadSessions = useCallback(() => getSessions(token), [token])
@@ -145,6 +150,13 @@ function Planner({ pageKey }: { pageKey: string }) {
     })
   }
 
+  const planWanted = useEffectEvent(() => {
+    if (hasStarted.current || !wanted || !isComplete(wanted)) return
+    hasStarted.current = true
+    submitForm(wanted)
+  })
+  useEffect(() => planWanted(), [])
+
   function approve() {
     void approving.run(async () => {
       const { tripId } = await approvePlan(session.id, token)
@@ -207,7 +219,7 @@ function Planner({ pageKey }: { pageKey: string }) {
             {activeMode === 'form' && (
               <PlanForm
                 key={session.id}
-                initial={plan?.request}
+                initial={plan?.request ?? wanted ?? undefined}
                 isBusy={planning.isBusy}
                 error={planning.error}
                 onSubmit={submitForm}

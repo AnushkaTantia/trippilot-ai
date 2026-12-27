@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, type Location } from 'react-router-dom'
 
+import NextStepNotice from '../components/common/NextStepNotice'
 import { inputClass, labelClass, Notice, Page, primaryButton, Problem, textButton } from '../components/ui/basics'
 import PasswordInput from '../components/ui/PasswordInput'
 import { useAuth } from '../context/AuthContext'
@@ -34,6 +35,7 @@ function LoginPage() {
           onSubmit={submit}
           className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
         >
+          <NextStepNotice from={state?.from} />
           {hasExpired && !action.error && (
             <Notice tone="info">You were signed out after a while. Please sign in again.</Notice>
           )}

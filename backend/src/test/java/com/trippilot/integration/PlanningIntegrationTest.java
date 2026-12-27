@@ -1,10 +1,12 @@
 package com.trippilot.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -77,5 +79,27 @@ class PlanningIntegrationTest extends MySqlTest {
         mvc.perform(json(put("/api/v1/users/me/preferences"), "{\"preferredTransport\":\"ROCKET\"}")
                 .with(user(owner)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void visitorsGetTownSuggestionsButNothingElse() throws Exception {
+        assertThat(body(mvc.perform(get("/api/v1/destinations/towns").param("text", "Pur"))
+                .andExpect(status().isOk()))).contains("Puri, Odisha");
+        mvc.perform(get("/api/v1/destinations/search").param("query", "Puri")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/destinations/photos").param("placeId", "at:19.8,85.8").param("town", "Puri"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sightsAreShownEvenWithoutPhotos() throws Exception {
+        String email = register();
+        String town = JsonPath.read(body(mvc.perform(get("/api/v1/destinations/search").param("query", "Puri")
+                .with(user(email))).andExpect(status().isOk())), "$[0].placeId");
+        assertThat(body(mvc.perform(get("/api/v1/destinations/places").param("placeId", town).with(user(email)))
+                .andExpect(status().isOk()))).contains("Konark Sun Temple");
+        mvc.perform(get("/api/v1/destinations/photos").param("placeId", town).param("town", "Puri")
+                .with(user(email))).andExpect(status().isOk()).andExpect(content().json("{}"));
+        mvc.perform(get("/api/v1/destinations/photos").param("placeId", town).param("town", "")
+                .with(user(email))).andExpect(status().isBadRequest());
     }
 }

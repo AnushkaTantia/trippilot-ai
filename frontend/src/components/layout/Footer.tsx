@@ -26,6 +26,11 @@ function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link to="/credits" className="hover:text-white hover:underline">
+                Photo credits
+              </Link>
+            </li>
           </ul>
         </nav>
         <div className="space-y-3 text-sm">

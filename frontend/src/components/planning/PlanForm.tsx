@@ -1,6 +1,8 @@
 import { Minus, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
+import { DESTINATIONS } from '../../lib/destinations'
+import { EMPTY_REQUEST } from '../../lib/planLink'
 import { today } from '../../lib/trips'
 import type {
   Comfort,
@@ -20,7 +22,7 @@ const INTERESTS: [Interest, string][] = [
   ['FUN', 'Fun'],
 ]
 
-const POPULAR = ['Goa', 'Puri', 'Jaipur', 'Varanasi', 'Manali', 'Kochi']
+const POPULAR = DESTINATIONS.slice(0, 6).map(({ name }) => name)
 
 const stepButton =
   'flex size-12 items-center justify-center rounded-full border border-slate-300 text-slate-800 hover:border-brand-600 hover:text-brand-700 disabled:opacity-40'
@@ -35,20 +37,7 @@ interface PlanFormProps {
 }
 
 function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
-  const [form, setForm] = useState<PlanRequest>(
-    initial ?? {
-      origin: '',
-      destination: '',
-      startDate: '',
-      endDate: '',
-      travelers: 2,
-      budget: null,
-      transport: 'ANY',
-      comfort: 'STANDARD',
-      pace: 'MODERATE',
-      interests: [],
-    },
-  )
+  const [form, setForm] = useState<PlanRequest>(initial ?? EMPTY_REQUEST)
 
   function change<K extends keyof PlanRequest>(key: K, value: PlanRequest[K]) {
     setForm((old) => ({ ...old, [key]: value }))

@@ -14,6 +14,7 @@ import EditTripPage from './pages/EditTripPage'
 import JoinTripPage from './pages/JoinTripPage'
 import PreferencesPage from './pages/PreferencesPage'
 import NotFoundPage from './pages/NotFoundPage'
+import CreditsPage from './pages/CreditsPage'
 
 // Pages with a map are loaded when they are opened, which keeps the first load small.
 const DestinationsPage = lazy(() => import('./pages/DestinationsPage'))
@@ -27,6 +28,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/credits" element={<CreditsPage />} />
 
         {/* Only for people who are signed in */}
         <Route element={<ProtectedRoute />}>

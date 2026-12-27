@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, type Location } from 'react-router-dom'
 
+import NextStepNotice from '../components/common/NextStepNotice'
 import { inputClass, labelClass, Page, primaryButton, Problem, textButton } from '../components/ui/basics'
 import PasswordInput from '../components/ui/PasswordInput'
 import { useAuth } from '../context/AuthContext'
@@ -47,6 +48,7 @@ function RegisterPage() {
           onSubmit={submit}
           className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
         >
+          <NextStepNotice from={state?.from} />
           <div className="grid gap-5 sm:grid-cols-2">
             <label className={labelClass}>
               First name

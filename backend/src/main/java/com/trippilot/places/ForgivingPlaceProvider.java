@@ -1,5 +1,6 @@
 package com.trippilot.places;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -76,10 +77,9 @@ class ForgivingPlaceProvider implements PlaceProvider {
             return found.isEmpty() ? builtIn.findNearby(center, kind, limit) : found;
         }
         // The built-in sights were chosen by hand, so they come first.
-        Map<String, Place> unique = new LinkedHashMap<>();
-        builtIn.findNearby(center, kind, limit).forEach(place -> unique.put(place.name().toLowerCase(), place));
-        found.forEach(place -> unique.putIfAbsent(place.name().toLowerCase(), place));
-        return unique.values().stream().limit(limit).toList();
+        List<Place> sights = new ArrayList<>(builtIn.findNearby(center, kind, limit));
+        found.stream().filter(place -> sights.stream().noneMatch(place::isSameSightAs)).forEach(sights::add);
+        return sights.stream().limit(limit).toList();
     }
 
     private static List<Place> orNothing(Supplier<List<Place>> search) {

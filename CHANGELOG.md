@@ -2,6 +2,18 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-27: Home page with photos
+
+- A search box on the home page: from, to, dates and travellers. Planning starts straight away.
+- New visitors can create an account in between, and their answers are kept.
+- Photos of 16 places people love, from Goa to Leh. Find one by month, by what you enjoy, or by low cost.
+- Photos on your trips, plans and the page after signing in.
+- Explore shows photos of the sights in a town, where a free one exists.
+- All 16 places have sights to plan with, even when the free map service is not answering.
+- Each day of a plan starts with the best known sight that is left, so that a trip to Agra does not miss the Taj Mahal.
+- The same sight under two names is shown once, and a busy map service no longer stops a plan.
+- Every photo names its photographer and licence, and there is a page with all photo credits.
+
 ## 2026-12-27: A travel website look
 
 - A new design in peacock and marigold, with larger text, clear icons and its own logo.

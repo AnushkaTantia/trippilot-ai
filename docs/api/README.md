@@ -21,6 +21,8 @@ http://localhost:8080/swagger-ui.html.
 
 | Call | |
 |---|---|
+| `GET /destinations/towns?text=` | Towns while somebody is typing. The only call here that works without a login |
+| `GET /destinations/places`, `GET /destinations/photos` | Sights in a town, and free photos of them with their credits |
 | `POST /planning/plans` | Plan from a form |
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
