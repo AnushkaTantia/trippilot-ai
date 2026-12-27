@@ -2,6 +2,14 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-27: Try it without an account
+
+- Plan a whole trip without an account: every day, all costs and the map.
+- Save it when you like it. Creating a free account takes the plan with it, so nothing is typed twice.
+- Without an account, a plan is kept for 7 days. You can close the page and come back to it in the same browser.
+- Explore towns and sights without an account. Places you choose are kept while you sign in.
+- Visitors on phones have the menu at the bottom of the screen too.
+
 ## 2026-12-27: Home page with photos
 
 - A search box on the home page: from, to, dates and travellers. Planning starts straight away.

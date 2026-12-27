@@ -65,10 +65,12 @@ erDiagram
 |---|---|
 | Stolen or guessed logins | BCrypt, signed tokens that expire after a day, the same answer for an unknown email and a wrong password, ten attempts per minute and address |
 | Reading someone else's trip | Every call checks the trip's members. Without access the answer is 404, so ids reveal nothing |
+| Reading a visitor's plan | Plans made without an account have a long random key instead of a number. They are deleted after 7 days, and the key stops working once the plan is in an account |
 | Changed prices | The server calculates every amount from stored offers. The browser never sends one |
 | Forged webhooks | HMAC signatures for payments and providers |
 | Prompt injection | The agent's tools can only read and draft. Saving, booking and changing need the user's click, outside the model |
-| AI costs | Limits on steps, time and message length, and a daily token budget per user |
+| AI costs | Limits on steps, time and message length, and a daily token budget per user. The AI chat needs an account |
+| Visitors who plan without end | 60 plans per hour and address |
 
 ## When something is down
 
