@@ -1,9 +1,11 @@
-import { CalendarDays, IndianRupee, Users } from 'lucide-react'
+import { CalendarDays, IndianRupee, MapPin, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { findDestination } from '../../lib/destinations'
 import { dateRange, money, people } from '../../lib/format'
 import { phaseOf, statusOf } from '../../lib/trips'
 import type { Trip } from '../../types/trip'
+import DestinationPhoto from '../destinations/DestinationPhoto'
 
 const COLORS = {
   upcoming: 'bg-brand-50 text-brand-800',
@@ -43,20 +45,35 @@ export function TripFacts({ trip }: { trip: Trip }) {
 }
 
 function TripCard({ trip }: { trip: Trip }) {
+  const destination = findDestination(trip.destination)
+
   return (
-    <article className="relative flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-600 hover:shadow-md sm:p-6">
-      <div>
+    <article className="relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-brand-600 hover:shadow-md">
+      {destination ? (
+        <DestinationPhoto
+          destination={destination}
+          sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+          className="h-40 w-full"
+        />
+      ) : (
+        <div className="flex h-40 items-center justify-center bg-brand-100 text-brand-700">
+          <MapPin aria-hidden className="size-10" strokeWidth={1.5} />
+        </div>
+      )}
+      <div className="absolute left-4 top-4">
         <TripBadge trip={trip} />
       </div>
-      <h2 className="mt-4 text-xl font-semibold text-slate-900">
-        {/* The link covers the whole card. */}
-        <Link to={`/trips/${trip.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
-          {trip.title}
-        </Link>
-      </h2>
-      <p className="mt-0.5 text-slate-600">{trip.destination}</p>
-      <div className="mt-5 text-sm text-slate-700">
-        <TripFacts trip={trip} />
+      <div className="p-5 sm:p-6">
+        <h2 className="text-xl font-semibold text-slate-900">
+          {/* The link covers the whole card. */}
+          <Link to={`/trips/${trip.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
+            {trip.title}
+          </Link>
+        </h2>
+        <p className="mt-0.5 text-slate-600">{trip.destination}</p>
+        <div className="mt-5 text-sm text-slate-700">
+          <TripFacts trip={trip} />
+        </div>
       </div>
     </article>
   )

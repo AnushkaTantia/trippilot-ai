@@ -6,6 +6,7 @@ import TripProblem from '../components/trips/TripProblem'
 import { TripBadge, TripFacts } from '../components/trips/TripCard'
 import BookingPanel from '../components/trip/BookingPanel'
 import DetailsPanel from '../components/trip/DetailsPanel'
+import PhotoBackdrop from '../components/destinations/PhotoBackdrop'
 import DisruptionPanel from '../components/trip/DisruptionPanel'
 import ExpensesPanel from '../components/trip/ExpensesPanel'
 import GroupPanel from '../components/trip/GroupPanel'
@@ -18,6 +19,7 @@ import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { getMembers } from '../services/tripDetailsService'
+import { findDestination } from '../lib/destinations'
 import { deleteTrip, getTripById } from '../services/tripService'
 
 const TABS = [
@@ -65,6 +67,8 @@ function TripPage({ tripId }: { tripId: number }) {
     )
   }
 
+  const destination = findDestination(trip.destination)
+
   function remove() {
     void deleting.run(async () => {
       await deleteTrip(tripId, token)
@@ -74,8 +78,11 @@ function TripPage({ tripId }: { tripId: number }) {
 
   return (
     <>
-      <header className="bg-brand-900 text-white">
-        <div className="mx-auto max-w-6xl border-t border-brand-800 px-4 pb-9 pt-6 sm:px-6">
+      <header className="relative bg-brand-900 text-white">
+        {destination && <PhotoBackdrop destination={destination} />}
+        <div
+          className={`relative mx-auto max-w-6xl px-4 pb-9 pt-6 sm:px-6 ${destination ? 'lg:pt-10' : ''}`}
+        >
           <Link
             to="/trips"
             className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-brand-100 hover:text-white hover:underline"

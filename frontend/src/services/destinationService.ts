@@ -3,6 +3,7 @@ import { apiRequest } from '../lib/api'
 import type {
   DestinationSearchResult,
   PlaceSearchResult,
+  SightPhoto,
   TownSuggestion,
 } from '../types/destination'
 
@@ -29,6 +30,14 @@ export async function searchPlaces(
       method: 'GET',
       token,
     },
+  )
+}
+
+/** Free photos of the sights in a town, by place ID. Finding them can take a few seconds. */
+export function getSightPhotos(placeId: string, town: string, token: string) {
+  return apiRequest<Record<string, SightPhoto>>(
+    `/api/v1/destinations/photos?${new URLSearchParams({ placeId, town })}`,
+    { token },
   )
 }
 

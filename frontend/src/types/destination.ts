@@ -30,3 +30,12 @@ export interface TownSuggestion {
   name: string
   fullName: string
 }
+
+/** A free photo of a sight, and what its licence asks us to show with it */
+export interface SightPhoto {
+  url: string
+  page: string | null
+  author: string
+  license: string
+  licenseUrl: string | null
+}

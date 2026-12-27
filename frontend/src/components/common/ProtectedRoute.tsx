@@ -31,7 +31,11 @@ function ProtectedRoute() {
     )
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace state={{ from: location }} />
+  if (isAuthenticated) return <Outlet />
+
+  // Someone who comes from the search on the home page is most likely new here.
+  const isNew = location.pathname === '/plan' && location.search !== ''
+  return <Navigate to={isNew ? '/register' : '/login'} replace state={{ from: location }} />
 }
 
 export default ProtectedRoute
