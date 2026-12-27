@@ -23,7 +23,7 @@ function DestinationPhoto({
       alt={hasDescription ? photo.alt : ''}
       loading="lazy"
       decoding="async"
-      className={`object-cover ${className}`}
+      className={`bg-brand-50 object-cover ${className}`}
     />
   )
 }

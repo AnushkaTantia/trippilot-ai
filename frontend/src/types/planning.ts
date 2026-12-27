@@ -17,6 +17,9 @@ export interface PlanRequest {
   interests: Interest[]
 }
 
+/** What the server is doing while it makes a plan, in this order */
+export type PlanStep = 'TOWNS' | 'HOTELS' | 'SIGHTS' | 'TRAVEL' | 'COSTS'
+
 export interface Place {
   id: string
   name: string

@@ -3,6 +3,7 @@ import { apiRequest } from '../lib/api'
 import type {
   DestinationSearchResult,
   PlaceSearchResult,
+  Sight,
   SightPhoto,
   TownSuggestion,
 } from '../types/destination'
@@ -33,12 +34,17 @@ export async function searchPlaces(
   )
 }
 
-/** Free photos of the sights in a town, by place ID. Finding them can take a few seconds. */
-export function getSightPhotos(placeId: string, town: string, token: string) {
-  return apiRequest<Record<string, SightPhoto>>(
-    `/api/v1/destinations/photos?${new URLSearchParams({ placeId, town })}`,
-    { token },
-  )
+/** The server looks up at most this many photos at once. */
+const MAX_SIGHTS = 100
+
+/** Free photos of sights in or near a town, by the id of the sight. Can take a few seconds. */
+export async function getSightPhotos(town: string, sights: Sight[], token: string) {
+  if (sights.length === 0) return {}
+  return apiRequest<Record<string, SightPhoto>>('/api/v1/destinations/photos', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ town, sights: sights.slice(0, MAX_SIGHTS) }),
+  })
 }
 
 /** Towns to offer while somebody is typing. */

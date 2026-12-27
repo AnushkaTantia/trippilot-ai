@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
-import { useRef, type KeyboardEvent } from 'react'
+
+import { useTabKeys } from '../../hooks/useTabKeys'
 
 export interface TabItem<T extends string> {
   id: T
@@ -14,25 +15,19 @@ interface TabsProps<T extends string> {
   onChange: (id: T) => void
 }
 
-/** The arrow keys move between tabs, as screen reader users expect. */
 function Tabs<T extends string>({ label, items, active, onChange }: TabsProps<T>) {
-  const list = useRef<HTMLDivElement>(null)
-
-  function handleKey(event: KeyboardEvent) {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    if (!step) return
-    const index = items.findIndex((item) => item.id === active)
-    const next = (index + step + items.length) % items.length
-    onChange(items[next].id)
-    list.current?.querySelectorAll('button')[next].focus()
-  }
+  const { list, onKeyDown } = useTabKeys(
+    items.map(({ id }) => id),
+    active,
+    onChange,
+  )
 
   return (
     <div
       ref={list}
       role="tablist"
       aria-label={label}
-      onKeyDown={handleKey}
+      onKeyDown={onKeyDown}
       className="grid auto-cols-fr grid-flow-col border-b border-slate-300"
     >
       {items.map(({ id, label: name, icon: Icon }) => (

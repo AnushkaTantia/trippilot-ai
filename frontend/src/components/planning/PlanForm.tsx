@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { DESTINATIONS } from '../../lib/destinations'
 import { EMPTY_REQUEST } from '../../lib/planLink'
@@ -38,6 +38,13 @@ interface PlanFormProps {
 
 function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
   const [form, setForm] = useState<PlanRequest>(initial ?? EMPTY_REQUEST)
+
+  const problem = useRef<HTMLDivElement>(null)
+
+  // The form is longer than the screen, and the page has moved to its top.
+  useEffect(() => {
+    if (error) problem.current?.scrollIntoView({ block: 'center' })
+  }, [error])
 
   function change<K extends keyof PlanRequest>(key: K, value: PlanRequest[K]) {
     setForm((old) => ({ ...old, [key]: value }))
@@ -215,7 +222,9 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
         </div>
       </details>
 
-      <Problem text={error} />
+      <div ref={problem}>
+        <Problem text={error} />
+      </div>
       <button type="submit" disabled={isBusy} className={`${primaryButton} min-h-14 w-full text-lg`}>
         {isBusy ? 'Planning your trip...' : 'Plan my trip'}
       </button>

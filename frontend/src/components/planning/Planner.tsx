@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ClipboardList } from 'lucide-react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import GuestPlanOffer from './GuestPlanOffer'
 import ModeSwitch, { type PlanMode } from './ModeSwitch'
-import PlanArea from './PlanArea'
 import PlanChat from './PlanChat'
 import PlanForm from './PlanForm'
+import PlannerLayout from './PlannerLayout'
 import FullPageMessage from '../common/FullPageMessage'
 import {
   accentButton,
   Card,
   Hint,
-  Notice,
   Page,
   primaryButton,
   Problem,
@@ -21,6 +20,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
+import { usePlanning } from '../../hooks/usePlanning'
 import { ApiError } from '../../lib/api'
 import { errorText } from '../../lib/format'
 import { isComplete, readPlanLink } from '../../lib/planLink'
@@ -57,11 +57,10 @@ function Planner({ pageKey }: { pageKey: string }) {
   const [status, setStatus] = useState<string | null>(null)
   const [chatError, setChatError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const planning = useAction()
+  const planning = usePlanning()
   const approving = useAction()
   const request = useRef<AbortController | null>(null)
   const shown = useRef(0)
-  const planArea = useRef<HTMLDivElement>(null)
   const hasStarted = useRef(false)
 
   const loadStatus = useCallback(() => getPlannerStatus(token), [token])
@@ -141,14 +140,15 @@ function Planner({ pageKey }: { pageKey: string }) {
   }
 
   function submitForm(details: PlanRequest) {
-    void planning.run(async () => {
-      const created = await planFromForm(details, token)
-      shown.current = created.id
-      setSession(created)
-      navigate(`/plan/${created.id}`, { replace: true, state: { pageKey } })
-      // On small screens the plan is below the form.
-      planArea.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
+    planning.start(
+      details,
+      (onStep) => planFromForm(details, token, onStep),
+      (created) => {
+        shown.current = created.id
+        setSession(created)
+        navigate(`/plan/${created.id}`, { replace: true, state: { pageKey } })
+      },
+    )
   }
 
   const planWanted = useEffectEvent(() => {
@@ -187,7 +187,7 @@ function Planner({ pageKey }: { pageKey: string }) {
   return (
     <Page
       title="Plan a trip"
-      text="From your front door and back. Nothing is booked until you book it yourself."
+      text={plan ? undefined : 'From your front door and back. Nothing is booked until you book it yourself.'}
       actions={
         session.id > 0 && (
           <Link to="/plan" className={textButton}>
@@ -196,25 +196,25 @@ function Planner({ pageKey }: { pageKey: string }) {
         )
       }
     >
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="space-y-6">
-          {!sessionId && <GuestPlanOffer />}
-          <Card title={plan ? 'Change this plan' : undefined}>
+      <PlannerLayout
+        plan={plan}
+        isOpening={isOpening}
+        inProgress={planning.inProgress}
+        isChatting={activeMode === 'chat' && aiEnabled}
+        editor={
+          <>
             <ModeSwitch mode={activeMode} onChange={setMode} />
-
             {activeMode === 'form' && (
               <PlanForm
                 key={session.id}
                 initial={plan?.request ?? wanted ?? undefined}
-                isBusy={planning.isBusy}
+                isBusy={planning.inProgress !== null}
                 error={planning.error}
                 onSubmit={submitForm}
               />
             )}
             {activeMode === 'chat' && planner.data && !aiEnabled && (
-              <Hint>
-                The AI chat is switched off right now. The form plans the same trips.
-              </Hint>
+              <Hint>The AI chat is switched off right now. The form plans the same trips.</Hint>
             )}
             {activeMode === 'chat' && aiEnabled && (
               <PlanChat
@@ -226,57 +226,53 @@ function Planner({ pageKey }: { pageKey: string }) {
             )}
             {activeMode === 'chat' && <Problem text={planner.error} />}
             {activeMode === null && <Hint>One moment...</Hint>}
-          </Card>
-
-          {!sessionId && previous.data && previous.data.length > 0 && (
-            <Card title="Earlier plans">
-              <ul className="divide-y divide-slate-100">
-                {previous.data.slice(0, 5).map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      to={item.tripId ? `/trips/${item.tripId}` : `/plan/${item.id}`}
-                      className="flex justify-between gap-3 py-2.5 text-slate-800 hover:text-brand-700 hover:underline"
-                    >
-                      {item.title}
-                      {item.tripId && <span className="shrink-0 text-slate-600">Saved</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </div>
-
-        <PlanArea
-          ref={planArea}
-          plan={plan}
-          isOpening={isOpening}
-          isPlanning={planning.isBusy}
-        >
-          {plan && !planning.isBusy && !session.tripId && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-900 p-5 text-white">
-              <p className="text-lg font-medium">Happy with this plan?</p>
-              <button
-                type="button"
-                className={accentButton}
-                disabled={approving.isBusy || status !== null}
-                onClick={approve}
-              >
-                {approving.isBusy ? 'Saving...' : 'Approve and save'}
-              </button>
-            </div>
-          )}
-          {plan && session.tripId && (
-            <Notice tone="success">
-              This plan is saved.{' '}
-              <Link className="font-semibold underline" to={`/trips/${session.tripId}`}>
-                Open the trip
-              </Link>
-            </Notice>
-          )}
-          <Problem text={approving.error} />
-        </PlanArea>
-      </div>
+          </>
+        }
+        aside={
+          <>
+            <GuestPlanOffer />
+            {previous.data && previous.data.length > 0 && (
+              <Card title="Earlier plans">
+                <ul className="divide-y divide-slate-100">
+                  {previous.data.slice(0, 5).map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        to={item.tripId ? `/trips/${item.tripId}` : `/plan/${item.id}`}
+                        className="flex justify-between gap-3 py-2.5 text-slate-800 hover:text-brand-700 hover:underline"
+                      >
+                        {item.title}
+                        {item.tripId && <span className="shrink-0 text-slate-600">Saved</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </>
+        }
+        action={
+          session.tripId ? (
+            <Link to={`/trips/${session.tripId}`} className={accentButton}>
+              Open the trip
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={accentButton}
+              disabled={approving.isBusy || status !== null}
+              onClick={approve}
+            >
+              {approving.isBusy ? 'Saving...' : 'Save this trip'}
+            </button>
+          )
+        }
+        actionNote={
+          session.tripId
+            ? 'This plan is saved.'
+            : 'Saving books nothing. You can still change everything.'
+        }
+        problem={approving.error && <Problem text={approving.error} />}
+      />
     </Page>
   )
 }

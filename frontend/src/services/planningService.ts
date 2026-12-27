@@ -1,9 +1,11 @@
-import { API_BASE_URL, apiRequest, reachServer, toApiError } from '../lib/api'
+import { apiRequest } from '../lib/api'
+import { postForEvents } from '../lib/eventStream'
 import type {
   GuestPlan,
   PlanningSession,
   PlanningSummary,
   PlanRequest,
+  PlanStep,
   TripPlan,
 } from '../types/planning'
 
@@ -29,20 +31,29 @@ export function startSession(content: string, token: string) {
   })
 }
 
-export function planFromForm(request: PlanRequest, token: string) {
-  return apiRequest<PlanningSession>(`${BASE}/plans`, {
-    method: 'POST',
+type OnStep = (step: PlanStep) => void
+
+/** Making a plan can take a while, so the server says what it is doing. */
+async function makePlan<T>(path: string, body: PlanRequest, onStep: OnStep, token?: string) {
+  let made: T | undefined
+  await postForEvents(path, {
     token,
-    body: JSON.stringify(request),
+    body,
+    onEvent: (name, data) => {
+      if (name === 'step') onStep(data as PlanStep)
+      if (name === 'done') made = JSON.parse(data) as T
+    },
   })
+  return made as T
+}
+
+export function planFromForm(request: PlanRequest, token: string, onStep: OnStep) {
+  return makePlan<PlanningSession>(`${BASE}/plans`, request, onStep, token)
 }
 
 /** Plans without an account. */
-export function planAsGuest(request: PlanRequest) {
-  return apiRequest<GuestPlan>(`${BASE}/guest-plans`, {
-    method: 'POST',
-    body: JSON.stringify(request),
-  })
+export function planAsGuest(request: PlanRequest, onStep: OnStep) {
+  return makePlan<GuestPlan>(`${BASE}/guest-plans`, request, onStep)
 }
 
 export function getGuestPlan(key: string) {
@@ -84,65 +95,22 @@ interface ReplyHandlers {
   onMessage: (text: string) => void
 }
 
-/**
- * Sends a message and reads the reply as it is produced. EventSource cannot send a login token or a
- * body, so the server-sent events are read from a normal request.
- */
-export async function sendMessage(
+/** Sends a message and reads the reply as it is produced. */
+export function sendMessage(
   sessionId: number,
   content: string,
   token: string,
   handlers: ReplyHandlers,
   signal: AbortSignal,
 ): Promise<void> {
-  const response = await reachServer(
-    `${API_BASE_URL}${BASE}/sessions/${sessionId}/messages`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream, application/problem+json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ content }),
-      signal,
-    },
-  )
-
-  if (!response.ok || !response.body) {
-    throw await toApiError(response, true)
-  }
-
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
-  let finished = false
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += value
-
-    // Events are separated by an empty line; the last piece may be incomplete.
-    const events = buffer.split('\n\n')
-    buffer = events.pop() ?? ''
-
-    for (const event of events) {
-      const lines = event.split('\n')
-      const name = lines.find((line) => line.startsWith('event:'))?.slice(6).trim()
-      const data = lines
-        .filter((line) => line.startsWith('data:'))
-        .map((line) => line.slice(5))
-        .join('\n')
-
+  return postForEvents(`${BASE}/sessions/${sessionId}/messages`, {
+    token,
+    body: { content },
+    signal,
+    onEvent: (name, data) => {
       if (name === 'status') handlers.onStatus(data)
       if (name === 'plan') handlers.onPlan(JSON.parse(data) as TripPlan)
       if (name === 'message') handlers.onMessage(data)
-      if (name === 'error') throw new Error(data)
-      if (name === 'done') finished = true
-    }
-  }
-
-  if (!finished) {
-    throw new Error('The connection was lost. Reload the page to see the reply.')
-  }
+    },
+  })
 }
