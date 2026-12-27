@@ -68,7 +68,8 @@ public abstract class MySqlTest {
     @BeforeEach
     void planWithFakeTravel() {
         PlanAssembler fake = new FakeTravel().assembler();
-        doAnswer(call -> fake.assemble(call.getArgument(0))).when(assembler).assemble(any());
+        doAnswer(call -> fake.assemble(call.getArgument(0), call.getArgument(1)))
+                .when(assembler).assemble(any(), any());
         when(providers.book(any(), any())).thenAnswer(call -> "REF-" + call.getArgument(1));
     }
 

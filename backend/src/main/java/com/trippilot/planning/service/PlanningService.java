@@ -32,6 +32,7 @@ import com.trippilot.planning.entity.PlanningMessage;
 import com.trippilot.planning.entity.PlanningSession;
 import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
+import com.trippilot.planning.plan.PlanStep;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.plan.TripPlan.Day;
 import com.trippilot.planning.plan.TripPlan.Item;
@@ -119,9 +120,9 @@ public class PlanningService {
     }
 
     /** Builds a plan from a filled-in form. No AI involved. */
-    public SessionView planFromForm(String email, PlanRequest request) {
+    public SessionView planFromForm(String email, PlanRequest request, Consumer<PlanStep> progress) {
         currentUser.require(email);
-        TripPlan plan = assembler.assemble(request);
+        TripPlan plan = assembler.assemble(request, progress);
         return keep(email, plan.title(), json.writeValueAsString(plan));
     }
 

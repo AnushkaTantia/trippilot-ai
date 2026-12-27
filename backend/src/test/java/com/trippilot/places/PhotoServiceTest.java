@@ -79,7 +79,7 @@ class PhotoServiceTest {
     }
 
     private Map<String, Photo> find() {
-        return photos.find("puri", "Puri", List.of(TEMPLE));
+        return photos.find("Puri", List.of(TEMPLE));
     }
 
     @Test
@@ -100,7 +100,7 @@ class PhotoServiceTest {
     @Test
     void looksForTheNameWithoutBrackets() {
         wikipedia = pages("", article("Jagannath Temple, Puri", "Big_temple.jpg", 19.805, 85.818));
-        assertThat(photos.find("key", "Puri", List.of(new Subject("temple", "Jagannath Temple (Shri Mandir)",
+        assertThat(photos.find("Puri", List.of(new Subject("temple", "Jagannath Temple (Shri Mandir)",
                 TEMPLE.point())))).containsKey("temple");
     }
 
@@ -122,7 +122,7 @@ class PhotoServiceTest {
         commons = commons("", "Asha");
         assertThat(find()).isEmpty();
         commons = commons("CC BY 4.0", "");
-        assertThat(photos.find("other key", "Puri", List.of(TEMPLE))).isEmpty();
+        assertThat(photos.find("Puri", List.of(TEMPLE))).isEmpty();
     }
 
     @Test
@@ -145,7 +145,7 @@ class PhotoServiceTest {
 
     @Test
     void asksForAtMostFiftyTitlesAtOnce() {
-        photos.find("many", "Puri", IntStream.range(0, 40)
+        photos.find("Puri", IntStream.range(0, 40)
                 .mapToObj(i -> new Subject("s" + i, "Sight | " + i, TEMPLE.point())).toList());
         assertThat(requests).hasSize(2).allSatisfy(form ->
                 assertThat(form.replaceAll(".*titles=([^&]*).*", "$1").split("\\|").length).isLessThanOrEqualTo(50));

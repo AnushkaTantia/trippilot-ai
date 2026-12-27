@@ -59,7 +59,8 @@ public class SecurityConfig {
                     // Visitors can look around and plan. Only saving needs an account. Limited per address.
                     .requestMatchers(HttpMethod.GET, "/api/v1/destinations/**",
                             "/api/v1/planning/status", "/api/v1/planning/guest-plans/*").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/planning/guest-plans").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/planning/guest-plans",
+                            "/api/v1/destinations/photos").permitAll()
                     .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

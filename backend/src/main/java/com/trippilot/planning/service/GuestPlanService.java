@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.planning.entity.GuestPlan;
 import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
+import com.trippilot.planning.plan.PlanStep;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.repository.GuestPlanRepository;
 import com.trippilot.planning.service.PlanningService.SessionView;
@@ -49,8 +51,8 @@ public class GuestPlanService {
         this.clock = clock;
     }
 
-    public GuestPlanView create(PlanRequest request) {
-        TripPlan plan = assembler.assemble(request);
+    public GuestPlanView create(PlanRequest request, Consumer<PlanStep> progress) {
+        TripPlan plan = assembler.assemble(request, progress);
         String key = UUID.randomUUID().toString();
         plans.save(new GuestPlan(key, plan.title(), json.writeValueAsString(plan), now().plus(KEEP)));
         return new GuestPlanView(key, plan);

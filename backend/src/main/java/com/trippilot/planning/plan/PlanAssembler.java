@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.springframework.stereotype.Service;
 
@@ -94,12 +95,22 @@ public class PlanAssembler {
      * does. If nothing fits, returns the cheapest plan and says so.
      */
     public TripPlan assemble(PlanRequest request) {
+        return assemble(request, step -> { });
+    }
+
+    /** Says which step it is starting, because the first plan for a town can take a while. */
+    public TripPlan assemble(PlanRequest request, Consumer<PlanStep> progress) {
         validate(request);
-        Ingredients ingredients = gather(request);
+        Ingredients ingredients = gather(request, progress);
 
         Map<Comfort, TripPlan> plans = new EnumMap<>(Comfort.class);
+        progress.accept(PlanStep.TRAVEL);
         for (Comfort comfort : Comfort.values()) {
             plans.put(comfort, build(request.withComfort(comfort), ingredients));
+            if (plans.size() == 1) {
+                // The journeys are found. The other levels compare the prices of the same ones.
+                progress.accept(PlanStep.COSTS);
+            }
         }
 
         TripPlan chosen = plans.get(request.comfort());
@@ -147,17 +158,20 @@ public class PlanAssembler {
         }
     }
 
-    private Ingredients gather(PlanRequest request) {
+    private Ingredients gather(PlanRequest request, Consumer<PlanStep> progress) {
+        progress.accept(PlanStep.TOWNS);
         Place home = locate(request.origin());
         Place destination = locate(request.destination());
         if (home.point().distanceTo(destination.point()) < 15) {
             throw new IllegalArgumentException("%s and %s are too close for a trip. Choose a place farther away."
                     .formatted(home.name(), destination.name()));
         }
+        progress.accept(PlanStep.HOTELS);
         List<Place> hotelPlaces = places.findNearby(destination.point(), PlaceKind.HOTEL, 20);
         if (hotelPlaces.isEmpty()) {
             throw new IllegalArgumentException("No hotels were found near " + destination.name());
         }
+        progress.accept(PlanStep.SIGHTS);
         List<Place> sights = sights(request, destination);
         List<String> notes = new ArrayList<>();
         understood(request.origin(), home).ifPresent(notes::add);

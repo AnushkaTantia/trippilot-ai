@@ -8,12 +8,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -98,15 +102,47 @@ class PlanningIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void aPlanTellsItsStepsWhileItIsMade() throws Exception {
+        String events = events(PLAN, owner);
+        assertThat(events.lines().filter(line -> line.startsWith("event:"))).containsExactly(
+                "event:step", "event:step", "event:step", "event:step", "event:step", "event:done");
+        assertThat(events).containsSubsequence("data:TOWNS", "data:HOTELS", "data:SIGHTS", "data:TRAVEL",
+                "data:COSTS", "\"title\":\"Bhubaneswar to Kochi, 6 days\"");
+        // The plan is kept, exactly as without the steps.
+        int id = JsonPath.read(events.substring(events.lastIndexOf("data:") + 5), "$.id");
+        mvc.perform(get("/api/v1/planning/sessions/{id}", id).with(user(owner))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aPlanThatCannotBeMadeSaysWhy() throws Exception {
+        assertThat(events(PLAN.replace("Kochi", "Nowhere"), owner))
+                .contains("event:error", "We could not find \"Nowhere\" in India").doesNotContain("event:done");
+    }
+
+    private String events(String plan, String email) throws Exception {
+        MvcResult started = mvc.perform(json(post("/api/v1/planning/plans"), plan)
+                .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_PROBLEM_JSON).with(user(email)))
+                .andExpect(request().asyncStarted()).andReturn();
+        started.getAsyncResult(20_000);
+        return started.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
     void sightsAreShownEvenWithoutPhotos() throws Exception {
         String email = register();
         String town = JsonPath.read(body(mvc.perform(get("/api/v1/destinations/search").param("query", "Puri")
                 .with(user(email))).andExpect(status().isOk())), "$[0].placeId");
         assertThat(body(mvc.perform(get("/api/v1/destinations/places").param("placeId", town).with(user(email)))
                 .andExpect(status().isOk()))).contains("Konark Sun Temple");
-        mvc.perform(get("/api/v1/destinations/photos").param("placeId", town).param("town", "Puri")
-                .with(user(email))).andExpect(status().isOk()).andExpect(content().json("{}"));
-        mvc.perform(get("/api/v1/destinations/photos").param("placeId", town).param("town", "")
-                .with(user(email))).andExpect(status().isBadRequest());
+        // Visitors see the photos in their plans too.
+        String sights = "[{\"id\":\"1\",\"name\":\"Konark Sun Temple\",\"latitude\":%s,\"longitude\":86.09}]";
+        String question = "{\"town\":\"%s\",\"sights\":%s}";
+        mvc.perform(json(post("/api/v1/destinations/photos"), question.formatted("Puri", sights.formatted(19.88))))
+                .andExpect(status().isOk()).andExpect(content().json("{}"));
+        for (String wrong : List.of(question.formatted("", sights.formatted(19.88)),
+                question.formatted("Puri", "[]"), question.formatted("Puri", "[null]"),
+                question.formatted("Puri", sights.formatted(120)))) {
+            mvc.perform(json(post("/api/v1/destinations/photos"), wrong)).andExpect(status().isBadRequest());
+        }
     }
 }
