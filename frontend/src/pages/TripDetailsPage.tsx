@@ -36,7 +36,7 @@ interface TripPageState {
 }
 
 const headerButton =
-  'inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-500 px-4 py-2 font-semibold hover:bg-white/10'
+  'inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-500 px-4 py-2 font-semibold bg-brand-900/80 hover:bg-brand-800'
 
 function TripPage({ tripId }: { tripId: number }) {
   const token = useAuth().token ?? ''

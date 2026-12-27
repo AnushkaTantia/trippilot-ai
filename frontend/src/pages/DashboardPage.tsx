@@ -6,6 +6,7 @@ import Ideas from '../components/destinations/Ideas'
 import PhotoBackdrop from '../components/destinations/PhotoBackdrop'
 import TripCard, { TripBadge, TripFacts } from '../components/trips/TripCard'
 import { accentButton, EmptyState, Loading, Page, primaryButton, Problem, secondaryButton, textButton } from '../components/ui/basics'
+import GuestPlanOffer from '../components/planning/GuestPlanOffer'
 import { useAuth } from '../context/AuthContext'
 import { useLoad } from '../hooks/useLoad'
 import { findDestination } from '../lib/destinations'
@@ -70,6 +71,7 @@ function DashboardPage() {
       }
     >
       <div className="space-y-10">
+        <GuestPlanOffer />
         <Problem text={error} onRetry={reload} />
         {!data && !error && <Loading cards={2} />}
 

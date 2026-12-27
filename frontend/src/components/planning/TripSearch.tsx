@@ -78,7 +78,7 @@ function TripSearch() {
         </select>
       </label>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:col-span-2 lg:col-span-5">
-        <p className="text-slate-600">Free. Nothing is booked until you book it yourself.</p>
+        <p className="text-slate-600">Free, and no account needed. Nothing is booked until you book it yourself.</p>
         <button
           type="submit"
           className={`${accentButton} min-h-14 w-full px-10 text-lg sm:ml-auto sm:w-auto`}

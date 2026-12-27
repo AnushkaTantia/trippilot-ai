@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext'
 
 /** Header, page and footer. The same for visitors and for people who are signed in. */
 function SiteLayout() {
-  const { isAuthenticated } = useAuth()
+  const { isLoading } = useAuth()
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
 
@@ -21,7 +21,7 @@ function SiteLayout() {
   }, [pathname, navigationType])
 
   return (
-    <div className={`flex min-h-screen flex-col ${isAuthenticated ? 'pb-16 md:pb-0' : ''}`}>
+    <div className={`flex min-h-screen flex-col ${isLoading ? '' : 'pb-16 md:pb-0'}`}>
       <a
         href="#content"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-brand-900 focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
@@ -44,7 +44,7 @@ function SiteLayout() {
         </ErrorBoundary>
       </main>
       <Footer />
-      {isAuthenticated && <MobileNavigation />}
+      {!isLoading && <MobileNavigation />}
     </div>
   )
 }
