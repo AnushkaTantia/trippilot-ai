@@ -177,6 +177,10 @@ public class BookingProcess {
     private void finish(Checkout checkout, CheckoutStatus end, String tripStatus, String event) {
         checkout.moveTo(end);
         checkout.setNextRunAt(null);
+        if (checkout.getTripId() == null) {
+            // A late payment was refunded after the trip had been deleted. There is nobody left to tell.
+            return;
+        }
         // A payment that came too late must not change a trip that has been booked since.
         boolean replaced = checkouts.findFirstByTripIdOrderByIdDesc(checkout.getTripId())
                 .filter(latest -> !latest.getId().equals(checkout.getId())).isPresent();

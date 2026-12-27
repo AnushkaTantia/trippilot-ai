@@ -25,7 +25,9 @@ http://localhost:8080/swagger-ui.html.
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
 | `GET /trips/{id}/itinerary` | The plan, day by day |
-| `POST /trips/{id}/checkouts` | Start to pay. Needs an `Idempotency-Key` header |
+| `GET /trips/{id}/own-bookings` | What to book on which website, and what is booked |
+| `PUT /trips/{id}/own-bookings/offers/{offerId}` | Tick something off, with booking number and price |
+| `POST /trips/{id}/checkouts` | Demo booking only: start to pay. Needs an `Idempotency-Key` header |
 | `POST /checkouts/{id}/payment` | Confirm the payment |
 | `GET /trips/{id}/booking` | Offers, prices and the progress of the bookings |
 | `POST /checkouts/{id}/cancel` | Cancel everything and refund |

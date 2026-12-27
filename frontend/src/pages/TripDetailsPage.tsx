@@ -374,6 +374,7 @@ function TripDetailsPage() {
         <BookingPanel
           key={planVersion}
           tripId={trip.id}
+          canEdit={canEdit}
           onStatusChange={refreshTrip}
         />
       )}
@@ -607,7 +608,7 @@ function TripDetailsPage() {
       <ConfirmDialog
         isOpen={isDeleteDialogOpen}
         title="Delete this trip?"
-        description={`You are about to permanently delete "${trip.title}". This action cannot be undone.`}
+        description={`You are about to permanently delete "${trip.title}". This action cannot be undone. Tickets and rooms you booked on other websites stay booked.`}
         confirmLabel="Delete trip"
         busyLabel="Deleting..."
         isLoading={isDeleting}

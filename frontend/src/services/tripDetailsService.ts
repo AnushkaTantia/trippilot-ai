@@ -8,6 +8,7 @@ import type {
   Itinerary,
   Member,
   Notification,
+  OwnBookingList,
   Preferences,
   Votes,
 } from '../types/trip-details'
@@ -36,7 +37,21 @@ const remove = (path: string, token: string) =>
 export const getItinerary = (id: number, token: string) =>
   apiRequest<Itinerary | undefined>(`${trip(id)}/itinerary`, { token })
 
-// Booking
+// Booking on the real websites
+export const getOwnBookings = (id: number, token: string) =>
+  apiRequest<OwnBookingList>(`${trip(id)}/own-bookings`, { token })
+
+export const saveOwnBooking = (
+  id: number,
+  offerId: number,
+  booking: { reference: string | null; amount: number | null },
+  token: string,
+) => put(`${trip(id)}/own-bookings/offers/${offerId}`, token, booking)
+
+export const removeOwnBooking = (id: number, bookingId: number, token: string) =>
+  remove(`${trip(id)}/own-bookings/${bookingId}`, token)
+
+// Demo booking
 export const getBooking = (id: number, token: string) =>
   apiRequest<BookingOverview>(`${trip(id)}/booking`, { token })
 

@@ -44,6 +44,13 @@ TripPilot. Saving and booking are not.
 
 ## Booking
 
+Travellers book on the real websites ([ADR-0005](decisions/0005-book-on-the-real-sites.md)). `OwnBookingService` turns the
+plan into a checklist with links and keeps what was booked. A booking is stored with its own copy of the title and time,
+not as a link to the plan. If the plan changes, a booking that still fits stays ticked, and one that does not is shown
+separately instead of disappearing.
+
+## Demo booking
+
 One payment pays for many bookings with different providers, and there is no transaction across them. A saga takes its
 place: each step is saved before the next begins, and there is a way back from every step.
 
@@ -67,7 +74,8 @@ What can go wrong, and what happens:
   booking that exists. If we give up, we cancel by that key, whether or not we know that the booking was made.
 - **The server stops half-way.** Whoever works on a checkout holds a lease that runs out. Another run then continues from
   the last saved step.
-- **The payment arrives after the checkout expired.** It is refunded.
+- **The payment arrives after the checkout expired.** It is refunded, even if the trip has been deleted since. Payment
+  records are never deleted with a trip.
 - **The browser closes after paying.** Razorpay's webhook confirms the payment as well. Whichever comes first counts.
 - **Cancelling fails.** Booking gives up after a few tries; undoing never does.
 

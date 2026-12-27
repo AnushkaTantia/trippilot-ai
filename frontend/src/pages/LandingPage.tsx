@@ -18,7 +18,7 @@ function LandingPage() {
         <p className="mx-auto mt-6 max-w-xl text-lg leading-8 text-slate-300">
           Say where you want to go, or just what you feel like. TripPilot plans
           the whole journey from your front door and back, keeps it within your
-          budget, and books it once you approve.
+          budget, and shows you where to book each part.
         </p>
 
         <div className="mt-9 flex flex-wrap justify-center gap-4">

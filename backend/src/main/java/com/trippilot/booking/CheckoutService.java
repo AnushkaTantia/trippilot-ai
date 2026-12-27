@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -42,7 +43,7 @@ public class CheckoutService {
             LocalDateTime startsAt) { }
 
     /** What can be booked for a trip, and the current or last checkout if there is one. */
-    public record BookingOverview(List<OfferView> offers, BigDecimal total, String currency,
+    public record BookingOverview(boolean demoBooking, List<OfferView> offers, BigDecimal total, String currency,
             boolean pricesExpired, CheckoutView checkout) { }
 
     private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
@@ -58,11 +59,12 @@ public class CheckoutService {
     private final Outbox outbox;
     private final TransactionTemplate transaction;
     private final Clock clock;
+    private final boolean demoBooking;
 
     public CheckoutService(CheckoutRepository checkouts, BookingRepository bookings,
             TravelOfferRepository offers, ItineraryRepository itineraries, TripRepository trips,
             CurrentUser currentUser, PaymentGateway payments, Outbox outbox, TransactionTemplate transaction,
-            Clock clock) {
+            Clock clock, @Value("${trippilot.demo-booking}") boolean demoBooking) {
         this.checkouts = checkouts;
         this.bookings = bookings;
         this.offers = offers;
@@ -73,6 +75,7 @@ public class CheckoutService {
         this.outbox = outbox;
         this.transaction = transaction;
         this.clock = clock;
+        this.demoBooking = demoBooking;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +83,7 @@ public class CheckoutService {
         trips.findViewable(tripId, currentUser.require(email).getId())
                 .orElseThrow(() -> new TripNotFoundException("Trip not found"));
         List<TravelOffer> bookable = currentOffers(tripId);
-        return new BookingOverview(
+        return new BookingOverview(demoBooking,
                 bookable.stream().map(offer -> new OfferView(offer.getId(), offer.getType().name(),
                         offer.getProvider(), offer.getTitle(), offer.getPrice(), offer.getStartsAt())).toList(),
                 total(bookable), "INR", expired(bookable),
@@ -89,6 +92,9 @@ public class CheckoutService {
 
     /** Only the owner pays. Repeating the request returns the same checkout. */
     public CheckoutView start(String email, Long tripId, String idempotencyKey) {
+        if (!demoBooking) {
+            throw new ConflictException("Demo booking is switched off. Book on the real websites instead.");
+        }
         Long userId = currentUser.require(email).getId();
         Checkout checkout = transaction.execute(status -> findOrCreate(userId, tripId, idempotencyKey));
         if (checkout.getOrderId() == null) {
@@ -117,7 +123,7 @@ public class CheckoutService {
 
         Optional<Checkout> repeated = checkouts.findByUserIdAndIdempotencyKey(userId, key);
         if (repeated.isPresent()) {
-            if (!repeated.get().getTripId().equals(tripId)) {
+            if (!tripId.equals(repeated.get().getTripId())) {
                 throw new ConflictException("This request was already used for another trip.");
             }
             return repeated.get();
@@ -146,6 +152,7 @@ public class CheckoutService {
 
         Checkout checkout = new Checkout();
         checkout.setTripId(tripId);
+        checkout.setTripTitle(trip.getTitle());
         checkout.setUserId(userId);
         checkout.setTotal(total(bookable));
         checkout.setCurrency("INR");
@@ -199,8 +206,10 @@ public class CheckoutService {
                 checkout.moveTo(CheckoutStatus.PAID);
             }
             checkout.setNextRunAt(now());
-            outbox.add(Outbox.BOOKING_TOPIC, "PaymentCaptured", checkout.getTripId(),
-                    Map.of("amount", checkout.getTotal()));
+            if (checkout.getTripId() != null) {
+                outbox.add(Outbox.BOOKING_TOPIC, "PaymentCaptured", checkout.getTripId(),
+                        Map.of("amount", checkout.getTotal()));
+            }
         });
     }
 

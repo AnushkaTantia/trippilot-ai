@@ -186,6 +186,36 @@ class BookingIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void paymentRecordsOutliveTheTrip() throws Exception {
+        Long id = startCheckout("key");
+        pay(id);
+        process.run(id);
+        mvc.perform(post("/api/v1/checkouts/{id}/cancel", id).with(user(owner)));
+        process.run(id);
+        mvc.perform(delete("/api/v1/trips/{id}", trip).with(user(owner))).andExpect(status().isNoContent());
+
+        Checkout kept = checkout(id);
+        assertThat(kept.getTripId()).isNull();
+        assertThat(kept.getTripTitle()).contains("Kochi");
+        assertThat(kept.getPaymentId()).isNotNull();
+        assertThat(kept.getRefundId()).isNotNull();
+        assertThat(statuses(id)).isNotEmpty();
+    }
+
+    @Test
+    void aLatePaymentIsRefundedEvenIfTheTripIsGone() throws Exception {
+        Long id = startCheckout("key");
+        makeDue(id);
+        process.run(id);
+        mvc.perform(delete("/api/v1/trips/{id}", trip).with(user(owner))).andExpect(status().isNoContent());
+
+        pay(id).andExpectStatus(200);
+        process.run(id);
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.REFUNDED);
+        assertThat(checkout(id).getRefundId()).isNotNull();
+    }
+
+    @Test
     void theRazorpayWebhookMustBeSigned() throws Exception {
         Long id = startCheckout("key");
         String event = """
