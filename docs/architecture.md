@@ -4,7 +4,7 @@
 
 | Service | Port | Owns | Talks to |
 |---|---|---|---|
-| core-service (`backend`) | 8080 | Users, trips, plans, bookings, groups | Simulator, OpenAI, Geoapify or OpenStreetMap, Open-Meteo, Razorpay, Redis, Kafka |
+| core-service (`backend`) | 8080 | Users, trips, plans, bookings, groups | Simulator, OpenAI, Geoapify or OpenStreetMap, Open-Meteo, Wikipedia and Wikimedia Commons, Razorpay, Redis, Kafka |
 | notification-service | 8091 | Notifications, reminders | Kafka, mail server |
 | provider-simulator | 8090 | Offers and bookings of the travel providers | core-service, through webhooks |
 
