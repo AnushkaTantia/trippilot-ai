@@ -55,7 +55,52 @@ export interface Checkout {
   }[]
 }
 
+export interface BookingSite {
+  name: string
+  url: string
+}
+
+export interface OwnBooking {
+  id: number
+  type: string
+  title: string
+  startsAt: string
+  reference: string | null
+  amount: number | null
+}
+
+export interface ToBook {
+  offerId: number
+  type: 'FLIGHT' | 'TRAIN' | 'HOTEL' | 'CAB' | 'RESTAURANT'
+  title: string
+  startsAt: string
+  /** Book it before the trip, not on the day. */
+  ahead: boolean
+  estimate: number
+  details: {
+    from: string | null
+    to: string | null
+    departure: string
+    arrival: string | null
+    travelClass: string | null
+    checkIn: string | null
+    checkOut: string | null
+    rooms: number | null
+    travelers: number
+  }
+  /** Set while it is too early to book. */
+  opensOn: string | null
+  sites: BookingSite[]
+  booking: OwnBooking | null
+}
+
+export interface OwnBookingList {
+  toBook: ToBook[]
+  notInPlan: OwnBooking[]
+}
+
 export interface BookingOverview {
+  demoBooking: boolean
   offers: {
     id: number
     type: string

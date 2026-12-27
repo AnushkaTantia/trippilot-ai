@@ -144,9 +144,6 @@ function ItineraryPanel({ tripId }: { tripId: number }) {
                     {item.estimatedCost != null && item.estimatedCost > 0 && (
                       <span className="shrink-0 text-right text-slate-700">
                         {money(item.estimatedCost)}
-                        {item.costSource === 'ESTIMATE' && (
-                          <span className="block text-xs text-slate-400">estimate</span>
-                        )}
                       </span>
                     )}
                   </li>
@@ -155,6 +152,11 @@ function ItineraryPanel({ tripId }: { tripId: number }) {
           </ol>
         </Card>
       ))}
+
+      <p className="text-xs text-slate-500">
+        All times and prices are estimates, not live offers. You see the real ones on the
+        website where you book.
+      </p>
     </div>
   )
 }

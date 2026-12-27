@@ -47,6 +47,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
             </p>
           </div>
           <div className="sm:text-right">
+            <p className="text-sm text-slate-500">Estimated cost</p>
             <p className="text-2xl font-bold text-slate-900">{money(plan.total)}</p>
             {left != null && (
               <p
@@ -127,9 +128,6 @@ function PlanView({ plan }: { plan: TripPlan }) {
                 {item.cost > 0 && (
                   <span className="shrink-0 text-right text-slate-700">
                     {money(item.cost)}
-                    {item.costSource === 'ESTIMATE' && (
-                      <span className="block text-xs text-slate-400">estimate</span>
-                    )}
                   </span>
                 )}
               </li>
@@ -139,8 +137,8 @@ function PlanView({ plan }: { plan: TripPlan }) {
       ))}
 
       <p className="text-xs text-slate-500">
-        Trains, flights, rooms, cabs and tables come from a simulated travel
-        provider. No real booking is made.
+        All times and prices are estimates, not live offers. You see the real ones
+        on the website where you book.
       </p>
     </div>
   )

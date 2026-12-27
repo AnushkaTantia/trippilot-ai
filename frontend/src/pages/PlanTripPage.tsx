@@ -131,7 +131,7 @@ function Planner({ pageKey }: { pageKey: string }) {
       navigate(`/trips/${tripId}`, {
         state: {
           successMessage:
-            'Your trip is saved. Open the Booking tab to book everything with one payment.',
+            'Your trip is saved. The Booking tab shows what to book, and where.',
         },
       })
     })
@@ -145,7 +145,7 @@ function Planner({ pageKey }: { pageKey: string }) {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Plan a trip</h1>
           <p className="mt-1 text-sm text-slate-500">
-            From your front door and back. Nothing is booked until you approve it.
+            From your front door and back. Nothing is booked until you book it yourself.
           </p>
         </div>
         {session.id > 0 && (
