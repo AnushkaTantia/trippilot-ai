@@ -86,6 +86,19 @@ class NotificationServiceTest {
     }
 
     @Test
+    void remindersFollowWhatTravellersBookThemselves() throws Exception {
+        String there = "{\"title\":\"Train to Puri\",\"startsAt\":\"" + LocalDateTime.now().plusDays(5).withNano(0) + "\"}";
+        String back = "{\"title\":\"Train home\",\"startsAt\":\"" + LocalDateTime.now().plusDays(9).withNano(0) + "\"}";
+        kafka.send("booking.events", event("OwnTravelChanged", "{\"departures\":[" + there + "]}")).get();
+        kafka.send("booking.events", event("OwnTravelChanged", "{\"departures\":[" + there + "," + back + "]}")).get();
+        waitUntil(() -> count("message LIKE 'Train home is tomorrow. Check the exact time%'") == 1);
+        assertThat(count("is_reminder")).as("the first train is not reminded of twice").isEqualTo(2);
+
+        kafka.send("booking.events", event("TripDeleted", "{}")).get();
+        waitUntil(() -> count("is_reminder") == 0);
+    }
+
+    @Test
     void emailIsTriedAgainAfterAFailure() throws Exception {
         kafka.send("booking.events", event("PaymentCaptured", "{\"amount\":5}")).get();
         waitUntil(() -> count("email_status = 'PENDING'") == 1);

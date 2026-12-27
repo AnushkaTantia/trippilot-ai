@@ -101,6 +101,7 @@ public abstract class MySqlTest {
         registry.add("geoapify.api.key", () -> "");
         registry.add("trippilot.open-maps.enabled", () -> "false");
         registry.add("spring.ai.openai.api-key", () -> "not-configured");
+        registry.add("trippilot.demo-booking", () -> true);
         registry.add("razorpay.key-id", () -> "");
         registry.add("razorpay.webhook-secret", () -> WEBHOOK_SECRET);
         // Tests run the background jobs themselves, at a known moment.

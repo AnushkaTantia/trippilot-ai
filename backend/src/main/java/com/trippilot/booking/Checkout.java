@@ -26,8 +26,12 @@ public class Checkout {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "trip_id", nullable = false)
+    /** Null once the trip is deleted. The payment stays on record. */
+    @Column(name = "trip_id")
     private Long tripId;
+
+    @Column(name = "trip_title", nullable = false, length = 200)
+    private String tripTitle;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;

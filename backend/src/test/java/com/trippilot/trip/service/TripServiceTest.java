@@ -53,7 +53,8 @@ public class TripServiceTest {
                 tripRepository,
                 userRepository,
                 tripMemberRepository,
-                JsonMapper.builder().build()
+                JsonMapper.builder().build(),
+                org.mockito.Mockito.mock(com.trippilot.events.Outbox.class)
         );
     }
     

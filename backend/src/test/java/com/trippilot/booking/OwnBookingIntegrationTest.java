@@ -1,0 +1,117 @@
+package com.trippilot.booking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import com.jayway.jsonpath.JsonPath;
+import com.trippilot.integration.MySqlTest;
+
+class OwnBookingIntegrationTest extends MySqlTest {
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    private String owner;
+    private int trip;
+
+    @BeforeEach
+    void planATrip() throws Exception {
+        owner = register();
+        trip = approveTrip(owner);
+    }
+
+    @Test
+    void tellsWhatToBookWhere() throws Exception {
+        String list = list(owner);
+
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.ahead == true)].type"))
+                .containsExactly("FLIGHT", "HOTEL", "FLIGHT");
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'FLIGHT')].sites[0].url").getFirst())
+                .startsWith("https://www.google.com/travel/flights?q=").contains("2027-02-10", "2+adults");
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'HOTEL')].sites[0].url").getFirst())
+                .startsWith("https://www.booking.com/").contains("Kochi", "checkin=2027-02-10", "group_adults=2");
+        assertThat(JsonPath.<List<Object>>read(list, "$.toBook[*].booking.id")).isEmpty();
+    }
+
+    @Test
+    void recordsABookingAndSharesItsCost() throws Exception {
+        int flight = offer("FLIGHT");
+        save(owner, flight, "{\"reference\":\" PNR123 \",\"amount\":8400.50}", 204);
+        save(owner, flight, "{\"reference\":\"PNR124\",\"amount\":8500}", 204);
+
+        String list = list(owner);
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[*].booking.reference")).containsExactly("PNR124");
+        mvc.perform(get("/api/v1/trips/{id}/expenses", trip).with(user(owner)))
+                .andExpect(jsonPath("$.total").value(8500)).andExpect(jsonPath("$.expenses", hasSize(1)))
+                .andExpect(jsonPath("$.expenses[0].fromBooking").value(true));
+
+        Integer booking = JsonPath.<List<Integer>>read(list, "$.toBook[*].booking.id").getFirst();
+        mvc.perform(delete("/api/v1/trips/{id}/own-bookings/{booking}", trip, booking).with(user(owner)))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/trips/{id}/expenses", trip).with(user(owner)))
+                .andExpect(jsonPath("$.expenses", hasSize(0)));
+        assertThat(jdbc.sql("""
+                SELECT JSON_LENGTH(payload, '$.data.departures') FROM outbox_events
+                WHERE event_key = ? ORDER BY id""").param("trip-" + trip).query(Integer.class).list())
+                .as("reminders").containsExactly(1, 1, 0);
+    }
+
+    @Test
+    void keepsBookingsThatAreNoLongerInThePlan() throws Exception {
+        save(owner, offer("HOTEL"), "{\"reference\":\"H1\"}", 204);
+        save(owner, offer("FLIGHT"), "{}", 204);
+        jdbc.sql("UPDATE travel_offers SET title = 'Check in at another hotel' WHERE trip_id = ? AND type = 'HOTEL'")
+                .param(trip).update();
+
+        String list = list(owner);
+        assertThat(JsonPath.<List<String>>read(list, "$.notInPlan[*].reference")).containsExactly("H1");
+        assertThat(JsonPath.<List<Integer>>read(list, "$.toBook[*].booking.id")).hasSize(1);
+    }
+
+    @Test
+    void onlyEditorsRecordBookings() throws Exception {
+        int flight = offer("FLIGHT");
+        String viewer = register();
+        String invitation = JsonPath.read(body(mvc.perform(json(post("/api/v1/trips/{id}/invitations", trip),
+                "{\"role\":\"VIEWER\"}").with(user(owner)))), "$.token");
+        mvc.perform(post("/api/v1/invitations/{token}/accept", invitation).with(user(viewer)));
+
+        assertThat(list(viewer)).contains("FLIGHT");
+        save(viewer, flight, "{}", 404);
+        save(register(), flight, "{}", 404);
+        mvc.perform(get("/api/v1/trips/{id}/own-bookings", trip).with(user(register())))
+                .andExpect(status().isNotFound());
+
+        int otherTrip = approveTrip(owner);
+        mvc.perform(json(put("/api/v1/trips/{id}/own-bookings/offers/{offer}", otherTrip, flight), "{}")
+                .with(user(owner))).andExpect(status().isNotFound());
+        save(owner, flight, "{\"amount\":-5}", 400);
+    }
+
+    private String list(String email) throws Exception {
+        return body(mvc.perform(get("/api/v1/trips/{id}/own-bookings", trip).with(user(email)))
+                .andExpect(status().isOk()));
+    }
+
+    private int offer(String type) throws Exception {
+        return JsonPath.<List<Integer>>read(list(owner), "$.toBook[?(@.type == '" + type + "')].offerId").getFirst();
+    }
+
+    private void save(String email, int offer, String request, int expected) throws Exception {
+        mvc.perform(json(put("/api/v1/trips/{id}/own-bookings/offers/{offer}", trip, offer), request)
+                .with(user(email))).andExpect(status().is(expected));
+    }
+}

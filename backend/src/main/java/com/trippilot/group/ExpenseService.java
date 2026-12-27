@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.trippilot.booking.CheckoutFinished;
+import com.trippilot.booking.OwnBookingChanged;
 import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.group.Split.Transfer;
 import com.trippilot.trip.entity.TripMember;
@@ -32,6 +33,8 @@ public class ExpenseService {
     public record Payment(String from, String to, BigDecimal amount) { }
 
     public record Expenses(List<Expense> expenses, BigDecimal total, BigDecimal budget, List<Payment> settlement) { }
+
+    private static final int MAX_TITLE = 150;
 
     private record Amount(Long userId, BigDecimal amount) { }
 
@@ -54,7 +57,7 @@ public class ExpenseService {
         access.requireMember(email, tripId);
         List<Expense> expenses = jdbc.sql("""
                 SELECT e.id, e.title, e.amount, e.paid_by, COALESCE(p.first_name, u.email) AS paid_by_name,
-                    e.checkout_id IS NOT NULL AS from_booking
+                    e.checkout_id IS NOT NULL OR e.own_booking_id IS NOT NULL AS from_booking
                 FROM trip_expenses e JOIN users u ON u.id = e.paid_by
                 LEFT JOIN user_profiles p ON p.user_id = u.id WHERE e.trip_id = ? ORDER BY e.id DESC
                 """).param(tripId).query(Expense.class).list();
@@ -99,7 +102,7 @@ public class ExpenseService {
         if (!new HashSet<>(everyone).containsAll(people)) {
             throw new IllegalArgumentException("Costs can only be shared between members of the trip");
         }
-        save(tripId, userId, title.trim(), amount, null, people);
+        save(tripId, userId, title.trim(), amount, null, null, people);
     }
 
     /** You can remove what you added; the owner can remove anything except the bookings. */
@@ -107,7 +110,8 @@ public class ExpenseService {
     public void delete(String email, Long tripId, Long expenseId) {
         Long userId = access.requireMember(email, tripId);
         Long paidBy = jdbc.sql("""
-                SELECT paid_by FROM trip_expenses WHERE id = ? AND trip_id = ? AND checkout_id IS NULL
+                SELECT paid_by FROM trip_expenses
+                WHERE id = ? AND trip_id = ? AND checkout_id IS NULL AND own_booking_id IS NULL
                 """).params(expenseId, tripId).query(Long.class).optional()
                 .orElseThrow(() -> new TripNotFoundException("Expense not found"));
         if (!paidBy.equals(userId)) {
@@ -122,9 +126,21 @@ public class ExpenseService {
     public void checkoutFinished(CheckoutFinished checkout) {
         if (checkout.confirmed()) {
             save(checkout.tripId(), checkout.paidBy(), "Travel and hotel bookings", checkout.total(),
-                    checkout.checkoutId(), memberIds(checkout.tripId()));
+                    checkout.checkoutId(), null, memberIds(checkout.tripId()));
         } else {
             jdbc.sql("DELETE FROM trip_expenses WHERE checkout_id = ?").param(checkout.checkoutId()).update();
+        }
+    }
+
+    @EventListener
+    @Transactional
+    public void ownBookingChanged(OwnBookingChanged booking) {
+        jdbc.sql("DELETE FROM trip_expenses WHERE own_booking_id = ?").param(booking.bookingId()).update();
+        if (booking.amount() != null) {
+            String title = booking.title().length() <= MAX_TITLE ? booking.title()
+                    : booking.title().substring(0, MAX_TITLE);
+            save(booking.tripId(), booking.paidBy(), title, booking.amount(), null, booking.bookingId(),
+                    memberIds(booking.tripId()));
         }
     }
 
@@ -133,12 +149,12 @@ public class ExpenseService {
     }
 
     private void save(Long tripId, Long paidBy, String title, BigDecimal amount, Long checkoutId,
-            List<Long> people) {
+            Long ownBookingId, List<Long> people) {
         GeneratedKeyHolder key = new GeneratedKeyHolder();
         jdbc.sql("""
-                INSERT INTO trip_expenses (trip_id, paid_by, title, amount, checkout_id, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """).params(tripId, paidBy, title, amount, checkoutId,
+                INSERT INTO trip_expenses (trip_id, paid_by, title, amount, checkout_id, own_booking_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """).params(tripId, paidBy, title, amount, checkoutId, ownBookingId,
                         LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).update(key);
         Split.equally(amount, people).forEach((person, share) ->
                 jdbc.sql("INSERT INTO expense_shares (expense_id, user_id, amount) VALUES (?, ?, ?)")

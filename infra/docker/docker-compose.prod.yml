@@ -3,6 +3,8 @@ services:
   core-service:
     environment:
       API_DOCS_ENABLED: "false"
+      # The public must never see simulated bookings
+      DEMO_BOOKING: "false"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
   notification-service:
     environment:

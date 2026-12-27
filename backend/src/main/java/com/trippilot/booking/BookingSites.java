@@ -1,0 +1,51 @@
+package com.trippilot.booking;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import com.trippilot.booking.OwnBookingService.Details;
+import com.trippilot.booking.OwnBookingService.Site;
+import com.trippilot.travel.OfferType;
+
+/** The websites where a part of the trip can really be booked, filled in as far as each site allows. */
+final class BookingSites {
+
+    /** Longer rides are booked as outstation cabs, ahead of the trip. */
+    static final double OUTSTATION_KM = 100;
+
+    private BookingSites() { }
+
+    static List<Site> forBooking(OfferType type, Details details, String city) {
+        return switch (type) {
+            // IRCTC has no links to a filled-in search.
+            case TRAIN -> List.of(new Site("IRCTC", "https://www.irctc.co.in/nget/train-search"));
+            case FLIGHT -> List.of(new Site("Google Flights", "https://www.google.com/travel/flights?q="
+                    + encode("One way flights from %s to %s on %s for %d adults".formatted(details.from(),
+                            details.to(), details.departure().toLocalDate(), details.travelers()))));
+            case HOTEL -> List.of(
+                    new Site("Booking.com", ("https://www.booking.com/searchresults.html?ss=%s&checkin=%s&checkout=%s"
+                            + "&group_adults=%d&no_rooms=%d&group_children=0").formatted(
+                                    encode(details.place() + ", " + city), details.checkIn(), details.checkOut(),
+                                    details.travelers(), details.rooms())),
+                    map(details.place(), city));
+            case CAB -> isOutstation(details)
+                    ? List.of(new Site("Savaari", "https://www.savaari.com/"))
+                    : List.of(new Site("Uber", "https://www.uber.com/in/en/"),
+                            new Site("Ola", "https://www.olacabs.com/"));
+            case RESTAURANT -> List.of(map(details.place(), city));
+        };
+    }
+
+    static boolean isOutstation(Details details) {
+        return details.distanceKm() != null && details.distanceKm() >= OUTSTATION_KM;
+    }
+
+    private static Site map(String place, String city) {
+        return new Site("Google Maps", "https://www.google.com/maps/search/?api=1&query=" + encode(place + ", " + city));
+    }
+
+    private static String encode(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+}

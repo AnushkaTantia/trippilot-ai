@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -24,6 +25,10 @@ class NotificationStore {
     static final int MAX_EMAIL_ATTEMPTS = 5;
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     private static final int REMINDER_HOURS = 24;
+    /** Travel that people booked elsewhere replaces its older reminders. */
+    private static final String OWN_TRAVEL = "OwnTravelChanged";
+    private static final Set<String> REMINDERS_END = Set.of("BookingCancelled", "TripDeleted", OWN_TRAVEL);
+    private static final Set<String> REMINDERS_START = Set.of("BookingConfirmed", OWN_TRAVEL);
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -45,11 +50,11 @@ class NotificationStore {
         Messages.describe(event).ifPresent(message -> event.recipients().forEach(recipient ->
                 add(recipient, event.tripId(), message.title(), message.text(), now, false)));
 
-        if (event.type().equals("BookingCancelled")) {
+        if (REMINDERS_END.contains(event.type())) {
             jdbc.sql("DELETE FROM notifications WHERE trip_id = ? AND is_reminder AND visible_at > ?")
                     .params(event.tripId(), now).update();
         }
-        if (event.type().equals("BookingConfirmed")
+        if (REMINDERS_START.contains(event.type())
                 && event.data().get("departures") instanceof List<?> departures) {
             departures.forEach(departure -> addReminder(event, (Map<?, ?>) departure, now));
         }
@@ -59,10 +64,13 @@ class NotificationStore {
         LocalDateTime startsAt = LocalDateTime.parse(departure.get("startsAt").toString());
         LocalDateTime remindAt = startsAt.minusHours(REMINDER_HOURS).atZone(INDIA)
                 .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        // Only the ticket knows when a train or flight that was booked elsewhere really leaves.
+        String text = event.type().equals(OWN_TRAVEL)
+                ? departure.get("title") + " is tomorrow. Check the exact time and place on your ticket."
+                : departure.get("title") + " leaves at " + startsAt.toLocalTime() + " tomorrow.";
         if (remindAt.isAfter(now)) {
             event.recipients().forEach(recipient -> add(recipient, event.tripId(), "You travel tomorrow",
-                    departure.get("title") + " leaves at " + startsAt.toLocalTime() + " tomorrow.",
-                    remindAt, true));
+                    text, remindAt, true));
         }
     }
 

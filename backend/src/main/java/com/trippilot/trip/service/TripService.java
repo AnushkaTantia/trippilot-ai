@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.trippilot.events.Outbox;
 import com.trippilot.trip.dto.CreateTripRequest;
 import com.trippilot.trip.dto.TripResponse;
 import com.trippilot.trip.entity.Trip;
@@ -21,6 +22,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
+import java.util.Map;
 import com.trippilot.common.exception.ConflictException;
 import com.trippilot.common.exception.TripNotFoundException;
 
@@ -33,17 +35,20 @@ public class TripService {
     private final UserRepository userRepository;
     private final TripMemberRepository tripMemberRepository;
     private final JsonMapper objectMapper;
+    private final Outbox outbox;
 
     public TripService(
             TripRepository tripRepository,
             UserRepository userRepository,
             TripMemberRepository tripMemberRepository,
-            JsonMapper objectMapper) {
+            JsonMapper objectMapper,
+            Outbox outbox) {
 
         this.tripRepository = tripRepository;
         this.userRepository = userRepository;
         this.tripMemberRepository = tripMemberRepository;
         this.objectMapper = objectMapper;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -218,6 +223,8 @@ public class TripService {
             throw new ConflictException("Cancel the bookings before deleting this trip.");
         }
 
+        // The same topic as bookings, so that it arrives after them.
+        outbox.add(Outbox.BOOKING_TOPIC, "TripDeleted", tripId, Map.of());
         tripRepository.delete(trip);
     }
 

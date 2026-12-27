@@ -337,9 +337,9 @@ public class PlanAssembler {
     private static Item mainLeg(Journey journey, String from, String to) {
         Offer offer = journey.offer();
         String title = journey.byRoad() ? "Drive from " + from + " to " + to : offer.title();
-        String note = (journey.byRoad() ? offer.title()
-                : offer.provider() + " " + offer.text("number") + ", " + offer.text("travelClass"))
-                + ". Arrives " + ARRIVAL.format(journey.arrival());
+        // Times are examples until they come from a real timetable, so no train or flight number is shown.
+        String note = (journey.byRoad() ? offer.title() : offer.text("travelClass"))
+                + ". Arrives about " + ARRIVAL.format(journey.arrival());
         return new Item(ItemType.TRAVEL, Category.TRANSPORT, title, note, journey.departure(),
                 journey.arrival(), null, offer.price(), CostSource.PROVIDER, offer);
     }
