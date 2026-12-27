@@ -2,6 +2,7 @@
 package com.trippilot.destination.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,6 +18,7 @@ import com.trippilot.destination.dto.PlaceSearchResult;
 import com.trippilot.destination.dto.TownSuggestion;
 import com.trippilot.destination.service.DestinationService;
 import com.trippilot.destination.service.PlaceSearchService;
+import com.trippilot.places.Photo;
 
 @RestController
 @RequestMapping("/api/v1/destinations")
@@ -64,5 +66,12 @@ public class DestinationController {
             String placeId
     ) {
         return placeSearchService.searchPlaces(placeId);
+    }
+
+    /** Separate from the places, so that people can read the list while photos are still being found. */
+    @GetMapping("/photos")
+    public Map<String, Photo> findPhotos(@RequestParam @NotBlank @Size(max = 256) String placeId,
+            @RequestParam @NotBlank @Size(max = 120) String town) {
+        return placeSearchService.findPhotos(placeId, town);
     }
 }

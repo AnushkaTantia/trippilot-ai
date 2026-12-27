@@ -19,7 +19,7 @@ import com.trippilot.destination.provider.GeoapifyPlacesClient;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
-@EnableConfigurationProperties(OpenMapProperties.class)
+@EnableConfigurationProperties({OpenMapProperties.class, PhotoProperties.class})
 class PlacesConfig {
 
     @Bean

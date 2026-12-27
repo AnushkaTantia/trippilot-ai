@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.trippilot.places.PlaceKind;
+import com.trippilot.places.Point;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.planning.plan.PlanRequest.Pace;
 import com.trippilot.planning.plan.PlanRequest.Transport;
@@ -95,6 +96,15 @@ class PlanAssemblerTest {
                 .filter(item -> item.type() == ItemType.VISIT).map(Item::title).toList();
 
         assertThat(visits).contains("TEMPLES 12").doesNotContain("SIGHTS 1").doesNotHaveDuplicates();
+    }
+
+    @Test
+    void seesTheBestKnownSightFirstEvenIfOthersAreNearer() {
+        world.famousSight = new Point(FakeTravel.KOCHI.latitude() + 0.2, FakeTravel.KOCHI.longitude());
+
+        TripPlan plan = world.assembler().assemble(request(Transport.FLIGHT, Comfort.STANDARD, Pace.RELAXED, null, List.of()));
+
+        assertThat(items(plan)).extracting(Item::title).contains("Famous Palace");
     }
 
     @Test

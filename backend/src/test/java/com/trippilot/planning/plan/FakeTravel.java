@@ -32,6 +32,7 @@ public class FakeTravel implements PlaceProvider {
     int flightPrice = 6000;
     int flightHour = 10;
     int trainHours = 30;
+    Point famousSight;
 
     public PlanAssembler assembler() {
         ProviderCalls calls = new ProviderCalls();
@@ -58,6 +59,9 @@ public class FakeTravel implements PlaceProvider {
     @Override
     public List<Place> findNearby(Point center, PlaceKind kind, int limit) {
         List<Place> places = new ArrayList<>();
+        if (famousSight != null && kind == PlaceKind.SIGHTS) {
+            places.add(place("famous", "Famous Palace", famousSight));
+        }
         for (int i = 1; i <= 12; i++) {
             places.add(place(kind + "-" + i, kind + " " + i,
                     new Point(center.latitude() + i * 0.004, center.longitude() + (i % 3) * 0.004)));

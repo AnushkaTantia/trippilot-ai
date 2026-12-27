@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -55,6 +56,8 @@ public class SecurityConfig {
                             "/actuator/health/**",
                             "/api/v1/webhooks/**",
                             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                    // Visitors get help with typing on the home page. Limited per address.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/destinations/towns").permitAll()
                     .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

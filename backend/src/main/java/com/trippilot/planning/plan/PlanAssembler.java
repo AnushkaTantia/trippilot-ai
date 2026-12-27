@@ -11,13 +11,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
@@ -197,25 +194,24 @@ public class PlanAssembler {
         List<List<Place>> byKind = kinds.stream()
                 .map(kind -> places.findNearby(destination.point(), kind, 40)).toList();
 
-        Map<String, Place> unique = new LinkedHashMap<>();
-        Set<String> names = new HashSet<>();
+        List<Place> unique = new ArrayList<>();
         byKind.stream().flatMap(List::stream)
                 .filter(place -> request.includePlaceIds().contains(place.id()))
-                .forEach(place -> addOnce(place, unique, names));
+                .forEach(place -> addOnce(place, unique));
         int longest = byKind.stream().mapToInt(List::size).max().orElse(0);
         for (int i = 0; i < longest; i++) {
             for (List<Place> list : byKind) {
                 if (i < list.size() && !request.excludePlaceIds().contains(list.get(i).id())) {
-                    addOnce(list.get(i), unique, names);
+                    addOnce(list.get(i), unique);
                 }
             }
         }
-        return List.copyOf(unique.values());
+        return List.copyOf(unique);
     }
 
-    private static void addOnce(Place place, Map<String, Place> unique, Set<String> names) {
-        if (names.add(place.name().toLowerCase(Locale.ROOT))) {
-            unique.putIfAbsent(place.id(), place);
+    private static void addOnce(Place place, List<Place> unique) {
+        if (unique.stream().noneMatch(known -> known.id().equals(place.id()) || known.isSameSightAs(place))) {
+            unique.add(place);
         }
     }
 
@@ -377,7 +373,10 @@ public class PlanAssembler {
         }
     }
 
-    /** Walks from place to nearest next place until the day's limit or closing time. */
+    /**
+     * Starts each day with the best known sight that is left, so that nobody goes home without having
+     * seen it. Goes on to the nearest next place until the day's limit or closing time.
+     */
     private void visits(PlanRequest request, Place hotel, LocalDateTime start, LocalDateTime end,
             List<Place> remaining, List<Item> items) {
         Point here = hotel.point();
@@ -388,6 +387,10 @@ public class PlanAssembler {
 
         for (int visit = 0; visit < request.pace().visitsPerDay && !remaining.isEmpty(); visit++) {
             Place next = nextPlace(remaining, here, request);
+            Place best = remaining.getFirst();
+            if (visit == 0 && canVisit(best, hotel, start, end)) {
+                next = best;
+            }
             Route route = RouteService.estimate(here, next.point());
             LocalDateTime arrive = time.plusMinutes(route.minutes());
             if (!lunchDone && !arrive.toLocalTime().isBefore(LUNCH)) {
@@ -423,6 +426,11 @@ public class PlanAssembler {
                 "%s, about %.0f km".formatted(dayCab.title(), total), start, null, hotel,
                 dayCab.price(), CostSource.PROVIDER, dayCab));
         items.addAll(visits);
+    }
+
+    private static boolean canVisit(Place place, Place hotel, LocalDateTime start, LocalDateTime end) {
+        long drive = RouteService.estimate(hotel.point(), place.point()).minutes();
+        return !start.plusMinutes(2 * drive + VISIT_MINUTES + MEAL_MINUTES).isAfter(end);
     }
 
     private static Place nextPlace(List<Place> remaining, Point here, PlanRequest request) {

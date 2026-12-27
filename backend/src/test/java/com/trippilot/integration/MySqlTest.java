@@ -100,6 +100,7 @@ public abstract class MySqlTest {
         registry.add("jwt.secret", () -> "test-secret-key-for-trip-pilot-integration-tests-123456");
         registry.add("geoapify.api.key", () -> "");
         registry.add("trippilot.open-maps.enabled", () -> "false");
+        registry.add("trippilot.photos.enabled", () -> "false");
         registry.add("spring.ai.openai.api-key", () -> "not-configured");
         registry.add("trippilot.demo-booking", () -> true);
         registry.add("razorpay.key-id", () -> "");

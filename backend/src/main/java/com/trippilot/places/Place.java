@@ -1,11 +1,20 @@
 package com.trippilot.places;
 
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 public record Place(String id, String name, String address, double latitude, double longitude,
         String source) {
 
     private static final String AT = "at:";
+    private static final double SAME_SIGHT_KM = 1;
+    private static final Set<String> COMMON_WORDS = Set.of("the", "of", "and", "sri", "shri", "shree",
+            "temple", "mandir", "church", "cathedral",
+            "monastery", "gompa", "shrine", "dargah");
 
     public Point point() {
         return new Point(latitude, longitude);
@@ -16,6 +25,28 @@ public record Place(String id, String name, String address, double latitude, dou
         String[] parts = text.strip().split("\\s*,\\s*");
         return parts.length > 0 && name.equalsIgnoreCase(parts[0])
                 && (parts.length == 1 || address.toLowerCase().contains(parts[1].toLowerCase()));
+    }
+
+    /** "Durgiana Temple" and "Shri Durgiana Mandir" next to each other are one sight. */
+    public boolean isSameSightAs(Place other) {
+        if (point().distanceTo(other.point()) > SAME_SIGHT_KM) {
+            return false;
+        }
+        List<String> mine = words(name);
+        List<String> others = words(other.name);
+        return contains(mine, others) || contains(others, mine);
+    }
+
+    private static boolean contains(List<String> words, List<String> wanted) {
+        return !wanted.isEmpty() && wanted.stream().allMatch(one -> words.stream().anyMatch(word ->
+                word.equals(one) || word.length() > 2 && one.length() > 2
+                        && (word.startsWith(one) || one.startsWith(word))));
+    }
+
+    private static List<String> words(String name) {
+        String plain = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("[\\p{M}'’`]", "");
+        return Arrays.stream(plain.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
+                .filter(word -> !word.isBlank() && !COMMON_WORDS.contains(word)).toList();
     }
 
     /** An id for a town that says where it is, so nothing has to be stored. */

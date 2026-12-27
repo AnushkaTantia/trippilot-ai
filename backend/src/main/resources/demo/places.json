@@ -832,6 +832,578 @@
    ]
   },
   {
+   "name": "Agra",
+   "state": "Uttar Pradesh",
+   "lat": 27.18,
+   "lon": 78.02,
+   "sights": [
+    {
+     "name": "Taj Mahal",
+     "lat": 27.175,
+     "lon": 78.0419,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Agra Fort",
+     "lat": 27.1795,
+     "lon": 78.0211,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Mehtab Bagh",
+     "lat": 27.1797,
+     "lon": 78.0419,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Tomb of Itimad-ud-Daulah",
+     "lat": 27.1925,
+     "lon": 78.0319,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Fatehpur Sikri",
+     "lat": 27.0972,
+     "lon": 77.6652,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Akbar's Tomb",
+     "lat": 27.2204,
+     "lon": 77.9503,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jama Masjid",
+     "lat": 27.1821,
+     "lon": 78.0162,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Munnar",
+   "state": "Kerala",
+   "lat": 10.0892,
+   "lon": 77.0597,
+   "sights": [
+    {
+     "name": "Eravikulam National Park",
+     "lat": 10.1374,
+     "lon": 77.0586,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Mattupetty Dam",
+     "lat": 10.106,
+     "lon": 77.124,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Top Station",
+     "lat": 10.1183,
+     "lon": 77.2447,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Tea Museum",
+     "lat": 10.0942,
+     "lon": 77.0507,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Attukad Waterfalls",
+     "lat": 10.0535,
+     "lon": 77.0586,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Pothamedu View Point",
+     "lat": 10.0596,
+     "lon": 77.0641,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Kundala Dam",
+     "lat": 10.1436,
+     "lon": 77.1987,
+     "kinds": [
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Srinagar",
+   "state": "Jammu and Kashmir",
+   "lat": 34.09,
+   "lon": 74.79,
+   "sights": [
+    {
+     "name": "Dal Lake",
+     "lat": 34.12,
+     "lon": 74.87,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Shalimar Bagh",
+     "lat": 34.1497,
+     "lon": 74.8732,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Nishat Bagh",
+     "lat": 34.125,
+     "lon": 74.881,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Shankaracharya Temple",
+     "lat": 34.0789,
+     "lon": 74.8436,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Pari Mahal",
+     "lat": 34.081,
+     "lon": 74.8771,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Hazratbal Shrine",
+     "lat": 34.1292,
+     "lon": 74.8422,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Jamia Masjid",
+     "lat": 34.0984,
+     "lon": 74.8092,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Chashme Shahi",
+     "lat": 34.0862,
+     "lon": 74.8872,
+     "kinds": [
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Darjeeling",
+   "state": "West Bengal",
+   "lat": 27.0375,
+   "lon": 88.2631,
+   "sights": [
+    {
+     "name": "Tiger Hill",
+     "lat": 26.9948,
+     "lon": 88.2854,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Batasia Loop",
+     "lat": 27.0167,
+     "lon": 88.2471,
+     "kinds": [
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Himalayan Mountaineering Institute",
+     "lat": 27.0588,
+     "lon": 88.2533,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Padmaja Naidu Himalayan Zoo",
+     "lat": 27.0586,
+     "lon": 88.2544,
+     "kinds": [
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Ghum Monastery",
+     "lat": 27.0117,
+     "lon": 88.2503,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Peace Pagoda",
+     "lat": 27.0276,
+     "lon": 88.259,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Mahakal Temple",
+     "lat": 27.0477,
+     "lon": 88.2679,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Darjeeling Ropeway",
+     "lat": 27.0714,
+     "lon": 88.2548,
+     "kinds": [
+      "FUN"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Amritsar",
+   "state": "Punjab",
+   "lat": 31.64,
+   "lon": 74.86,
+   "sights": [
+    {
+     "name": "Golden Temple (Harmandir Sahib)",
+     "lat": 31.62,
+     "lon": 74.8764,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jallianwala Bagh",
+     "lat": 31.6205,
+     "lon": 74.8806,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Partition Museum",
+     "lat": 31.6257,
+     "lon": 74.8791,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Wagah Border Ceremony",
+     "lat": 31.6046,
+     "lon": 74.5731,
+     "kinds": [
+      "FUN",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Gobindgarh Fort",
+     "lat": 31.6271,
+     "lon": 74.8604,
+     "kinds": [
+      "HISTORY",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Durgiana Temple",
+     "lat": 31.6272,
+     "lon": 74.8674,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Maharaja Ranjit Singh Panorama",
+     "lat": 31.6406,
+     "lon": 74.8764,
+     "kinds": [
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Hampi",
+   "state": "Karnataka",
+   "lat": 15.3344,
+   "lon": 76.4622,
+   "sights": [
+    {
+     "name": "Virupaksha Temple",
+     "lat": 15.3352,
+     "lon": 76.4587,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Vijaya Vitthala Temple",
+     "lat": 15.3423,
+     "lon": 76.4755,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Lotus Mahal",
+     "lat": 15.3203,
+     "lon": 76.4713,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Hazara Rama Temple",
+     "lat": 15.3178,
+     "lon": 76.4689,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Hemakuta Hill",
+     "lat": 15.3343,
+     "lon": 76.46,
+     "kinds": [
+      "NATURE",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Matanga Hill",
+     "lat": 15.3316,
+     "lon": 76.4684,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Elephant Stables",
+     "lat": 15.3211,
+     "lon": 76.4728,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Achyutaraya Temple",
+     "lat": 15.332,
+     "lon": 76.4701,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Anegundi",
+     "lat": 15.3527,
+     "lon": 76.4919,
+     "kinds": [
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mysuru",
+   "state": "Karnataka",
+   "lat": 12.3086,
+   "lon": 76.6531,
+   "sights": [
+    {
+     "name": "Mysore Palace",
+     "lat": 12.3039,
+     "lon": 76.6544,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Chamundeshwari Temple",
+     "lat": 12.2725,
+     "lon": 76.6706,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Mysore Zoo (Sri Chamarajendra Zoological Gardens)",
+     "lat": 12.3008,
+     "lon": 76.6677,
+     "kinds": [
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "Brindavan Gardens",
+     "lat": 12.4261,
+     "lon": 76.5761,
+     "kinds": [
+      "NATURE",
+      "FUN"
+     ]
+    },
+    {
+     "name": "St Philomena's Cathedral",
+     "lat": 12.3211,
+     "lon": 76.6583,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Jaganmohan Palace",
+     "lat": 12.3068,
+     "lon": 76.6499,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Karanji Lake",
+     "lat": 12.3022,
+     "lon": 76.6733,
+     "kinds": [
+      "NATURE"
+     ]
+    },
+    {
+     "name": "Railway Museum",
+     "lat": 12.3163,
+     "lon": 76.6433,
+     "kinds": [
+      "HISTORY"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Leh",
+   "state": "Ladakh",
+   "lat": 34.1529,
+   "lon": 77.5773,
+   "sights": [
+    {
+     "name": "Leh Palace",
+     "lat": 34.1663,
+     "lon": 77.5864,
+     "kinds": [
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Shanti Stupa",
+     "lat": 34.1736,
+     "lon": 77.5747,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Thiksey Monastery",
+     "lat": 34.0557,
+     "lon": 77.6665,
+     "kinds": [
+      "TEMPLES",
+      "HISTORY"
+     ]
+    },
+    {
+     "name": "Shey Palace",
+     "lat": 34.0717,
+     "lon": 77.6328,
+     "kinds": [
+      "HISTORY",
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Hemis Monastery",
+     "lat": 33.9125,
+     "lon": 77.7028,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Spituk Monastery",
+     "lat": 34.1255,
+     "lon": 77.5263,
+     "kinds": [
+      "TEMPLES"
+     ]
+    },
+    {
+     "name": "Magnetic Hill",
+     "lat": 34.171,
+     "lon": 77.3525,
+     "kinds": [
+      "NATURE"
+     ]
+    }
+   ]
+  },
+  {
    "name": "Pune",
    "state": "Maharashtra",
    "lat": 18.5204,
