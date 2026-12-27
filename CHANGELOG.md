@@ -2,6 +2,17 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-27: A travel website look
+
+- A new design in peacock and marigold, with larger text, clear icons and its own logo.
+- Menus like a travel website: along the top on a computer, along the bottom on a phone.
+- The home page after signing in shows your next trip, how many days are left and what to book.
+- On a phone, a finished plan comes first and the form to change it is below.
+- Creating an account signs you in straight away and takes you to the page you wanted.
+- Plain messages when you are offline, signed out, or open a trip or page that does not exist, with a button to go on.
+- If one page fails, the rest of TripPilot keeps working, and a lost connection no longer signs you out.
+- Easier to use with a keyboard, and less movement for people who ask their device for it.
+
 ## 2026-12-26: Book on the real sites
 
 - The Booking tab lists what to book before you go, with your dates and places, and opens the right website.
