@@ -1,248 +1,105 @@
-import { useEffect, useState } from 'react'
+import { Compass, Route } from 'lucide-react'
+import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 
+import TripCard, { TripBadge, TripFacts } from '../components/trips/TripCard'
+import { accentButton, EmptyState, Loading, Page, primaryButton, Problem, secondaryButton, textButton } from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
+import { useLoad } from '../hooks/useLoad'
+import { phaseOf } from '../lib/trips'
 import { getMyTrips } from '../services/tripService'
 import type { Trip } from '../types/trip'
 
+function NextTrip({ trip }: { trip: Trip }) {
+  return (
+    <section className="rounded-3xl bg-brand-900 p-6 text-white sm:p-9">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-lg font-medium text-brand-100">
+          {phaseOf(trip) === 'ongoing' ? 'Your trip now' : 'Your next trip'}
+        </h2>
+        <TripBadge trip={trip} />
+      </div>
+      <p className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{trip.title}</p>
+      <div className="mt-4 text-lg text-brand-100">
+        <TripFacts trip={trip} />
+      </div>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link to={`/trips/${trip.id}`} className={accentButton}>
+          Open the trip
+        </Link>
+        <Link
+          to={`/trips/${trip.id}?tab=booking`}
+          className="inline-flex min-h-11 items-center rounded-xl border border-brand-400 px-5 py-2 text-base font-semibold hover:bg-white/10"
+        >
+          See what to book
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 function DashboardPage() {
   const { user, token } = useAuth()
+  const load = useCallback(() => getMyTrips(token ?? ''), [token])
+  const { data, error, reload } = useLoad(load)
 
-  const [trips, setTrips] = useState<Trip[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadTrips() {
-      if (!token) {
-        setIsLoading(false)
-        return
-      }
-
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const data = await getMyTrips(token)
-
-        if (!cancelled) {
-          setTrips(data)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load your trips.',
-          )
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    loadTrips()
-
-    return () => {
-      cancelled = true
-    }
-  }, [token])
-
-  const today = new Date()
-  const todayKey = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
-
-  const upcomingTrips = trips
-    .filter((trip) => trip.endDate >= todayKey)
+  const ahead = (data ?? [])
+    .filter((trip) => phaseOf(trip) !== 'finished' && trip.status !== 'CANCELLED')
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
-
-  const pastTrips = trips.filter((trip) => trip.endDate < todayKey)
-
-  const inProgressTrips = trips.filter(
-    (trip) => trip.startDate <= todayKey && trip.endDate >= todayKey,
-  )
-
-  const recentTrips = [...trips]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 3)
-
-  const firstName = user?.firstName || 'traveller'
+  const [next, ...later] = ahead
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <section>
-        <p className="text-sm font-medium text-sky-600">
-          YOUR TRAVEL WORKSPACE
-        </p>
-
-        <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Welcome back, {firstName}!
-            </h1>
-            <p className="mt-2 text-slate-500">
-              Your next adventure starts with a plan.
-            </p>
-          </div>
-
-          <Link
-            to="/plan"
-            className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
-          >
-            + Plan a trip
+    <Page
+      title={`Hello ${user?.firstName ?? ''}`.trim()}
+      text="Where do you want to go?"
+      actions={
+        next && (
+          <Link to="/plan" className={primaryButton}>
+            <Route aria-hidden className="size-5" />
+            Plan a trip
           </Link>
-        </div>
-      </section>
+        )
+      }
+    >
+      <div className="space-y-10">
+        <Problem text={error} onRetry={reload} />
+        {!data && !error && <Loading cards={2} />}
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          <p>{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-2 font-semibold underline"
+        {data && !next && (
+          <EmptyState
+            icon={Route}
+            title={data.length === 0 ? 'Plan your first trip' : 'No trip ahead'}
+            text="Tell us where you start, where you want to go and when. You get a full plan with times and costs."
           >
-            Reload dashboard
-          </button>
-        </div>
-      )}
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'Total trips', value: trips.length },
-          { label: 'Upcoming trips', value: upcomingTrips.length },
-          { label: 'In progress', value: inProgressTrips.length },
-          { label: 'Completed trips', value: pastTrips.length },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-          >
-            <p className="text-sm font-medium text-slate-500">
-              {stat.label}
-            </p>
-            <p className="mt-3 text-3xl font-bold text-slate-900">
-              {isLoading ? '—' : stat.value}
-            </p>
-          </div>
-        ))}
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">
-                Upcoming adventures
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Your next planned journeys
-              </p>
-            </div>
-
-            <Link
-              to="/trips"
-              className="text-sm font-semibold text-sky-700 hover:text-sky-900"
-            >
-              View all
+            <Link to="/plan" className={primaryButton}>
+              Plan a trip
             </Link>
-          </div>
+            <Link to="/destinations" className={secondaryButton}>
+              <Compass aria-hidden className="size-5" />
+              Explore places
+            </Link>
+          </EmptyState>
+        )}
 
-          {isLoading ? (
-            <p className="py-12 text-center text-sm text-slate-500">
-              Loading your trips...
-            </p>
-          ) : upcomingTrips.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="font-medium text-slate-800">
-                No upcoming trips yet
-              </p>
-              <p className="mt-2 text-sm text-slate-500">
-                Start planning your next adventure.
-              </p>
-              <Link
-                to="/trips"
-                className="mt-4 inline-block text-sm font-semibold text-sky-700 hover:text-sky-900"
-              >
-                Explore your trips →
+        {next && <NextTrip trip={next} />}
+
+        {later.length > 0 && (
+          <section>
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+              <h2 className="text-2xl font-semibold">After that</h2>
+              <Link to="/trips" className={textButton}>
+                All my trips
               </Link>
             </div>
-          ) : (
-            <div className="mt-6 divide-y divide-slate-100">
-              {upcomingTrips.slice(0, 3).map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={`/trips/${trip.id}`}
-                  className="flex flex-col justify-between gap-2 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">
-                      {trip.title}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {trip.destination}
-                      {trip.country ? `, ${trip.country}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="text-sm text-slate-500 sm:text-right">
-                    <p>{trip.startDate} – {trip.endDate}</p>
-                    <p className="mt-1">
-                      {trip.travelerCount} traveller(s)
-                    </p>
-                  </div>
-                </Link>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {later.slice(0, 3).map((trip) => (
+                <TripCard key={trip.id} trip={trip} />
               ))}
             </div>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Recently added
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Your latest trip plans
-          </p>
-
-          {isLoading ? (
-            <p className="py-10 text-center text-sm text-slate-500">
-              Loading...
-            </p>
-          ) : recentTrips.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">
-              Your saved trips will appear here.
-            </p>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {recentTrips.map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={`/trips/${trip.id}`}
-                  className="block rounded-xl border border-slate-100 p-3 transition hover:border-sky-200 hover:bg-sky-50/40"
-                >
-                  <p className="font-medium text-slate-900">
-                    {trip.title}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {trip.destination}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+          </section>
+        )}
+      </div>
+    </Page>
   )
 }
 

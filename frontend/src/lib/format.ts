@@ -1,21 +1,38 @@
-const rupees = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0,
-})
-
-export function money(amount: number): string {
-  return rupees.format(amount)
+export function money(amount: number, currency: string | null = 'INR'): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: currency ?? 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount)
 }
 
 /** Takes "2027-02-10" or "2027-02-10T09:30:00" without shifting the time zone. */
 export function shortDate(value: string): string {
-  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   return new Intl.DateTimeFormat('en-IN', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  }).format(new Date(year, month - 1, day))
+  }).format(localDate(value))
+}
+
+const range = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+function localDate(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/** "10 – 14 Feb 2027" */
+export function dateRange(start: string, end: string): string {
+  return range.formatRange(localDate(start), localDate(end))
+}
+
+export function people(count: number): string {
+  return count === 1 ? '1 person' : `${count} people`
 }
 
 /** Takes "09:30:00" or "2027-02-10T09:30:00". */

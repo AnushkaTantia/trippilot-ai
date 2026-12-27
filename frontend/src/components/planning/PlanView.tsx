@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 
-import { money, shortDate, time } from '../../lib/format'
-import type { TripPlan } from '../../types/planning'
-import { iconFor } from '../trip/icons'
+import { dateRange, money, people } from '../../lib/format'
+import type { Comfort, TripPlan } from '../../types/planning'
+import DayCard from '../trip/DayCard'
 import TripMap from '../trip/TripMap'
-import { Card } from '../ui/basics'
+import { Card, Notice } from '../ui/basics'
 
 const COST_LABELS: Record<string, string> = {
   TRANSPORT: 'Getting there and back',
@@ -12,6 +12,12 @@ const COST_LABELS: Record<string, string> = {
   LOCAL_TRAVEL: 'Local cabs',
   FOOD: 'Food',
   ACTIVITIES: 'Entry fees',
+}
+
+const COMFORT: Record<Comfort, string> = {
+  BUDGET: 'low cost',
+  STANDARD: 'standard comfort',
+  PREMIUM: 'luxury',
 }
 
 function PlanView({ plan }: { plan: TripPlan }) {
@@ -36,19 +42,15 @@ function PlanView({ plan }: { plan: TripPlan }) {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">{plan.title}</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {shortDate(plan.request.startDate)} – {shortDate(plan.request.endDate)}
-              {' · '}
-              {plan.request.travelers}{' '}
-              {plan.request.travelers === 1 ? 'traveller' : 'travellers'}
-              {' · '}
-              {plan.comfort.toLowerCase()} comfort
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">{plan.title}</h2>
+            <p className="mt-1 text-slate-600">
+              {dateRange(plan.request.startDate, plan.request.endDate)},{' '}
+              {people(plan.request.travelers)}, {COMFORT[plan.comfort]}
             </p>
           </div>
           <div className="sm:text-right">
-            <p className="text-sm text-slate-500">Estimated cost</p>
-            <p className="text-2xl font-bold text-slate-900">{money(plan.total)}</p>
+            <p className="text-sm text-slate-600">Estimated cost</p>
+            <p className="text-3xl font-bold text-slate-900">{money(plan.total)}</p>
             {left != null && (
               <p
                 className={`text-sm font-medium ${left < 0 ? 'text-red-600' : 'text-emerald-700'}`}
@@ -65,13 +67,13 @@ function PlanView({ plan }: { plan: TripPlan }) {
           {Object.entries(plan.costs).map(([category, amount = 0]) => (
             <div
               key={category}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm"
+              className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1"
             >
               <dt className="text-slate-600">{COST_LABELS[category] ?? category}</dt>
               <dd className="font-medium text-slate-900">{money(amount)}</dd>
               <div className="col-span-2 h-1.5 rounded-full bg-slate-100">
                 <div
-                  className="h-1.5 rounded-full bg-sky-500"
+                  className="h-1.5 rounded-full bg-brand-600"
                   style={{ width: `${(amount / plan.total) * 100}%` }}
                 />
               </div>
@@ -80,63 +82,50 @@ function PlanView({ plan }: { plan: TripPlan }) {
         </dl>
 
         {plan.alternatives.length > 0 && (
-          <p className="mt-4 text-sm text-slate-500">
-            Same trip with other comfort levels:{' '}
+          <p className="mt-5 text-sm text-slate-600">
+            The same trip in another class:{' '}
             {plan.alternatives
-              .map((other) => `${other.comfort.toLowerCase()} ${money(other.total)}`)
+              .map((other) => `${COMFORT[other.comfort]} ${money(other.total)}`)
               .join(', ')}
           </p>
         )}
       </Card>
 
       {plan.warnings.length > 0 && (
-        <ul className="space-y-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <Notice tone="warning">
+          <ul className="space-y-1">
           {plan.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
         </ul>
+        </Notice>
       )}
 
       <TripMap points={points} />
 
       {plan.days.map((day) => (
-        <Card key={day.number}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-slate-900">
-              Day {day.number}: {day.title}
-            </h3>
-            <p className="text-sm text-slate-500">
-              {shortDate(day.date)}
-              {day.weather &&
-                ` · ${day.weather.summary}, ${day.weather.minCelsius}–${day.weather.maxCelsius} °C, ${day.weather.rainChancePercent}% rain`}
-            </p>
-          </div>
-          {day.items.length === 0 && (
-            <p className="mt-3 text-sm text-slate-500">On the way.</p>
-          )}
-          <ol className="mt-4 space-y-4">
-            {day.items.map((item) => (
-              <li key={`${item.start}-${item.title}`} className="flex gap-3 text-sm">
-                <span className="w-11 shrink-0 pt-0.5 font-medium tabular-nums text-slate-500">
-                  {time(item.start)}
-                </span>
-                <span aria-hidden>{iconFor(item.type)}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-slate-900">{item.title}</p>
-                  {item.note && <p className="text-slate-500">{item.note}</p>}
-                </div>
-                {item.cost > 0 && (
-                  <span className="shrink-0 text-right text-slate-700">
-                    {money(item.cost)}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </Card>
+        <DayCard
+          key={day.number}
+          number={day.number}
+          title={day.title}
+          date={day.date}
+          weather={
+            day.weather
+              ? `${day.weather.summary}, ${day.weather.minCelsius} to ${day.weather.maxCelsius} °C, ${day.weather.rainChancePercent}% chance of rain`
+              : undefined
+          }
+          entries={day.items.map((item) => ({
+            key: `${item.start}-${item.title}`,
+            start: item.start,
+            type: item.type,
+            title: item.title,
+            note: item.note,
+            cost: item.cost,
+          }))}
+        />
       ))}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-slate-600">
         All times and prices are estimates, not live offers. You see the real ones
         on the website where you book.
       </p>

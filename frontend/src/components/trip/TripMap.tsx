@@ -9,7 +9,7 @@ export interface MapPoint {
   longitude: number
 }
 
-const COLORS: Record<string, string> = { STAY: '#0f172a', MEAL: '#ea580c' }
+const COLORS: Record<string, string> = { STAY: '#4338ca' }
 
 function FitToPoints({ points }: { points: MapPoint[] }) {
   const map = useMap()
@@ -32,7 +32,7 @@ function TripMap({ points }: { points: MapPoint[] }) {
       center={[points[0].latitude, points[0].longitude]}
       zoom={12}
       scrollWheelZoom={false}
-      className="z-0 h-72 w-full rounded-2xl border border-slate-200"
+      className="z-0 h-80 w-full rounded-2xl border border-slate-200"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -47,7 +47,7 @@ function TripMap({ points }: { points: MapPoint[] }) {
           pathOptions={{
             color: '#fff',
             weight: 2,
-            fillColor: COLORS[point.type] ?? '#0284c7',
+            fillColor: COLORS[point.type] ?? '#8f5606',
             fillOpacity: 1,
           }}
         >

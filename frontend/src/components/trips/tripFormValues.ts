@@ -15,7 +15,7 @@ export interface TripFormValues {
 export const emptyTripForm: TripFormValues = {
   title: '',
   destination: '',
-  country: '',
+  country: 'India',
   origin: '',
   startDate: '',
   endDate: '',

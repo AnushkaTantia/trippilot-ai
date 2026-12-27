@@ -1,15 +1,49 @@
+import { Pencil, Route, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
-import { money, shortDate, time } from '../../lib/format'
 import { changeTrip } from '../../services/planningService'
 import { getItinerary, getVotes, vote } from '../../services/tripDetailsService'
-import { Card, Hint, Problem, secondaryButton } from '../ui/basics'
-import { iconFor } from './icons'
+import type { Votes as VoteSummary } from '../../types/trip-details'
+import { EmptyState, Loading, primaryButton, Problem, secondaryButton } from '../ui/basics'
+import DayCard from './DayCard'
 import TripMap from './TripMap'
+
+interface VotesProps {
+  title: string
+  votes: VoteSummary | undefined
+  onVote: (value: number) => void
+}
+
+function Votes({ title, votes, onVote }: VotesProps) {
+  return (
+    <div className="mt-2 flex gap-2">
+      {([
+        [1, ThumbsUp, 'Like', votes?.up],
+        [-1, ThumbsDown, 'Dislike', votes?.down],
+      ] as const).map(([value, Icon, name, total]) => (
+        <button
+          key={value}
+          type="button"
+          aria-label={`${name} ${title}, ${total ?? 0} so far`}
+          aria-pressed={votes?.mine === value}
+          onClick={() => onVote(value)}
+          className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${
+            votes?.mine === value
+              ? 'border-brand-700 bg-brand-50 font-semibold text-brand-800'
+              : 'border-slate-300 text-slate-700 hover:border-brand-600'
+          }`}
+        >
+          <Icon aria-hidden className="size-4" />
+          {total ?? 0}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 function ItineraryPanel({ tripId }: { tripId: number }) {
   const token = useAuth().token ?? ''
@@ -43,18 +77,19 @@ function ItineraryPanel({ tripId }: { tripId: number }) {
     [data],
   )
 
-  if (!data) return <Hint>{error ?? 'Loading your plan...'}</Hint>
+  if (!data) return error ? <Problem text={error} onRetry={reload} /> : <Loading cards={3} />
 
   if (!data.itinerary) {
     return (
-      <Card>
-        <Hint>
-          This trip has no day-by-day plan yet.{' '}
-          <Link to="/plan" className="font-semibold text-sky-700">
-            Let TripPilot plan one
-          </Link>
-        </Hint>
-      </Card>
+      <EmptyState
+        icon={Route}
+        title="No day-by-day plan yet"
+        text="TripPilot can plan a trip for you, with times, places and costs for every day."
+      >
+        <Link to="/plan" className={primaryButton}>
+          Plan a trip
+        </Link>
+      </EmptyState>
     )
   }
 
@@ -84,6 +119,7 @@ function ItineraryPanel({ tripId }: { tripId: number }) {
           disabled={action.isBusy}
           onClick={change}
         >
+          <Pencil aria-hidden className="size-4.5" />
           Change this plan
         </button>
       </div>
@@ -91,69 +127,32 @@ function ItineraryPanel({ tripId }: { tripId: number }) {
       <TripMap points={points} />
 
       {data.itinerary.days.map((day) => (
-        <Card key={day.id}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-slate-900">
-              Day {day.dayNumber}
-              {day.title && `: ${day.title}`}
-            </h3>
-            <p className="text-sm text-slate-500">{shortDate(day.itineraryDate)}</p>
-          </div>
-          {day.items.length === 0 && (
-            <p className="mt-3 text-sm text-slate-500">On the way.</p>
-          )}
-          <ol className="mt-4 space-y-4">
-            {[...day.items]
-              .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
-              .map((item) => {
-                const count = votes.get(item.id)
-                return (
-                  <li key={item.id} className="flex gap-3 text-sm">
-                    <span className="w-11 shrink-0 pt-0.5 font-medium tabular-nums text-slate-500">
-                      {item.startTime && time(item.startTime)}
-                    </span>
-                    <span aria-hidden>{iconFor(item.itemType)}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-slate-900">{item.title}</p>
-                      {item.description && (
-                        <p className="text-slate-500">{item.description}</p>
-                      )}
-                      {(item.itemType === 'VISIT' || item.itemType === 'MEAL') && (
-                        <div className="mt-1.5 flex gap-2">
-                          {([[1, '👍', 'Like', count?.up], [-1, '👎', 'Dislike', count?.down]] as const).map(
-                            ([value, icon, name, total]) => (
-                              <button
-                                key={value}
-                                type="button"
-                                aria-label={`${name} ${item.title}`}
-                                aria-pressed={count?.mine === value}
-                                onClick={() => castVote(item.id, value)}
-                                className={`rounded-full border px-2.5 py-0.5 text-xs ${
-                                  count?.mine === value
-                                    ? 'border-sky-500 bg-sky-50'
-                                    : 'border-slate-200 hover:bg-slate-50'
-                                }`}
-                              >
-                                {icon} {total ?? 0}
-                              </button>
-                            ),
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {item.estimatedCost != null && item.estimatedCost > 0 && (
-                      <span className="shrink-0 text-right text-slate-700">
-                        {money(item.estimatedCost)}
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
-          </ol>
-        </Card>
+        <DayCard
+          key={day.id}
+          number={day.dayNumber}
+          title={day.title}
+          date={day.itineraryDate}
+          entries={[...day.items]
+            .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+            .map((item) => ({
+              key: item.id,
+              start: item.startTime,
+              type: item.itemType,
+              title: item.title,
+              note: item.description,
+              cost: item.estimatedCost,
+              extra: (item.itemType === 'VISIT' || item.itemType === 'MEAL') && (
+                <Votes
+                  title={item.title}
+                  votes={votes.get(item.id)}
+                  onVote={(value) => castVote(item.id, value)}
+                />
+              ),
+            }))}
+        />
       ))}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-slate-600">
         All times and prices are estimates, not live offers. You see the real ones on the
         website where you book.
       </p>

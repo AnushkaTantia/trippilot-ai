@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { suggestTowns } from '../../services/destinationService'
 import type { TownSuggestion } from '../../types/destination'
+import { inputClass, labelClass } from '../ui/basics'
 
 interface TownInputProps {
   label: string
@@ -68,7 +69,7 @@ function TownInput({ label, placeholder, value, onChange }: TownInputProps) {
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="block text-base font-medium text-slate-800">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
@@ -89,14 +90,14 @@ function TownInput({ label, placeholder, value, onChange }: TownInputProps) {
         }}
         onKeyDown={handleKey}
         onBlur={() => setIsOpen(false)}
-        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+        className={`${inputClass} mt-1.5`}
       />
       {shown.length > 0 && (
         <ul
           id={`${id}-list`}
           role="listbox"
           aria-label={label}
-          className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+          className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
         >
           {shown.map((town, index) => (
             <li
@@ -110,7 +111,7 @@ function TownInput({ label, placeholder, value, onChange }: TownInputProps) {
                 choose(town)
               }}
               className={`cursor-pointer px-3 py-3 text-base text-slate-800 ${
-                index === active ? 'bg-sky-50' : 'hover:bg-slate-50'
+                index === active ? 'bg-brand-50' : 'hover:bg-slate-50'
               }`}
             >
               {town.fullName}

@@ -38,9 +38,9 @@ function DisruptionPanel({ tripId, onChange }: DisruptionPanelProps) {
     .map((item) => (
       <section
         key={item.id}
-        className="rounded-2xl border border-amber-300 bg-amber-50 p-5"
+        className="rounded-2xl border border-accent-300 bg-accent-50 p-5 sm:p-6"
       >
-        <h2 className="font-semibold text-amber-950">{item.summary}</h2>
+        <h2 className="text-xl font-semibold text-amber-950">{item.summary}</h2>
         {item.changes.length > 0 && (
           <>
             <p className="mt-2 text-sm text-amber-900">We suggest these changes:</p>

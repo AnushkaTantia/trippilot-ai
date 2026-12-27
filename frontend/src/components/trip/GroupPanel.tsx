@@ -18,6 +18,8 @@ import {
   Card,
   Hint,
   inputClass,
+  labelClass,
+  Loading,
   primaryButton,
   Problem,
   secondaryButton,
@@ -49,36 +51,40 @@ function Wishes({ me, tripId }: { me: Member; tripId: number }) {
 
   return (
     <Card title="What would you like?">
-      <form onSubmit={submit} className="space-y-3">
-        <textarea
-          aria-label="Your wishes"
-          className={inputClass}
-          rows={3}
-          maxLength={500}
-          placeholder="For example: one free afternoon, vegetarian food, no early mornings"
-          value={preferences}
-          onChange={(event) => {
-            setPreferences(event.target.value)
-            setIsSaved(false)
-          }}
-        />
-        <input
-          aria-label="Your personal budget in rupees"
-          type="number"
-          min={0}
-          className={inputClass}
-          placeholder="Your own budget in ₹ (optional)"
-          value={budget}
-          onChange={(event) => {
-            setBudget(event.target.value)
-            setIsSaved(false)
-          }}
-        />
+      <form onSubmit={submit} className="space-y-4">
+        <label className={labelClass}>
+          Your wishes
+          <textarea
+            className={`${inputClass} mt-1.5`}
+            rows={3}
+            maxLength={500}
+            placeholder="For example: one free afternoon, vegetarian food, no early mornings"
+            value={preferences}
+            onChange={(event) => {
+              setPreferences(event.target.value)
+              setIsSaved(false)
+            }}
+          />
+        </label>
+        <label className={labelClass}>
+          Your own budget in ₹ (optional)
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            className={`${inputClass} mt-1.5`}
+            value={budget}
+            onChange={(event) => {
+              setBudget(event.target.value)
+              setIsSaved(false)
+            }}
+          />
+        </label>
         <Problem text={action.error} />
         <button type="submit" className={secondaryButton} disabled={action.isBusy}>
           {isSaved ? 'Saved' : 'Save'}
         </button>
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-600">
           The group can see this, and the AI uses it when the plan is changed.
         </p>
       </form>
@@ -98,7 +104,13 @@ function GroupPanel({ tripId }: { tripId: number }) {
   const [link, setLink] = useState<string | null>(null)
   const [text, setText] = useState('')
 
-  if (!members.data) return <Hint>{members.error ?? 'Loading...'}</Hint>
+  if (!members.data) {
+    return members.error ? (
+      <Problem text={members.error} onRetry={members.reload} />
+    ) : (
+      <Loading cards={2} />
+    )
+  }
 
   const me = members.data.find((member) => member.you)
   const isOwner = me?.role === 'OWNER'
@@ -132,13 +144,13 @@ function GroupPanel({ tripId }: { tripId: number }) {
       <Card title="Who is coming">
         <ul className="space-y-3">
           {members.data.map((member) => (
-            <li key={member.userId} className="flex items-start justify-between gap-3 text-sm">
+            <li key={member.userId} className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-medium text-slate-900">
                   {member.name}
                   {member.you && ' (you)'}
                 </p>
-                <p className="text-slate-500">
+                <p className="text-slate-600">
                   {ROLES[member.role]}
                   {member.personalBudget != null &&
                     ` · budget ${money(member.personalBudget)}`}
@@ -152,7 +164,7 @@ function GroupPanel({ tripId }: { tripId: number }) {
                   type="button"
                   disabled={action.isBusy}
                   onClick={() => remove(member)}
-                  className="shrink-0 text-sm font-medium text-red-600 hover:underline"
+                  className="shrink-0 rounded px-2 font-medium text-red-700 hover:underline"
                 >
                   {member.you ? 'Leave' : 'Remove'}
                 </button>
@@ -163,7 +175,8 @@ function GroupPanel({ tripId }: { tripId: number }) {
 
         {isOwner && (
           <div className="mt-5 border-t border-slate-100 pt-4">
-            <div className="flex gap-2">
+            <p className="mb-3 font-medium">Invite someone</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <select
                 aria-label="What the invited person can do"
                 className={inputClass}
@@ -191,7 +204,7 @@ function GroupPanel({ tripId }: { tripId: number }) {
                   value={link}
                   onFocus={(event) => event.target.select()}
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-sm text-slate-600">
                   Anyone with this link can join for the next 7 days.
                 </p>
               </div>
@@ -224,11 +237,11 @@ function GroupPanel({ tripId }: { tripId: number }) {
               Post
             </button>
           </form>
-          {comments.data?.length === 0 && <Hint>No comments yet.</Hint>}
+          {comments.data?.length === 0 && <Hint>No messages yet. Say hello to the group.</Hint>}
           <ul className="mt-4 space-y-3">
             {(comments.data ?? []).map((item) => (
-              <li key={item.id} className="text-sm">
-                <p className="text-slate-500">
+              <li key={item.id}>
+                <p className="text-slate-600">
                   <span className="font-medium text-slate-900">{item.author}</span>{' '}
                   {fromUtc(item.createdAt)}
                 </p>

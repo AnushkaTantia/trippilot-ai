@@ -11,6 +11,7 @@ import type { LatLngBoundsExpression } from 'leaflet'
 
 import 'leaflet/dist/leaflet.css'
 
+import { placeName } from '../../lib/places'
 import type { PlaceSearchResult } from '../../types/destination'
 
 interface DestinationMapProps {
@@ -98,20 +99,7 @@ function DestinationMap({
     [places],
   )
 
-  if (points.length === 0) {
-    return (
-      <div className="flex h-[420px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 p-6 text-center">
-        <div>
-          <p className="font-semibold text-slate-700">
-            Map unavailable
-          </p>
-          <p className="mt-2 text-sm text-slate-500">
-            No attractions with valid geographic coordinates are available.
-          </p>
-        </div>
-      </div>
-    )
-  }
+  if (points.length === 0) return null
 
   const initialCenter: [number, number] = [
     points[0].latitude,
@@ -119,16 +107,16 @@ function DestinationMap({
   ]
 
   return (
-    <div className="h-[420px] overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+    <div className="isolate h-80 overflow-hidden rounded-2xl border border-slate-200 sm:h-[26rem]">
       <MapContainer
         center={initialCenter}
         zoom={12}
-        scrollWheelZoom
+        scrollWheelZoom={false}
         className="h-full w-full"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
         <MapViewport
@@ -145,8 +133,8 @@ function DestinationMap({
               center={[latitude, longitude]}
               radius={isSelected ? 10 : 7}
               pathOptions={{
-                color: isSelected ? '#0c4a6e' : '#ffffff',
-                fillColor: isSelected ? '#0284c7' : '#0ea5e9',
+                color: isSelected ? '#f7b31d' : '#ffffff',
+                fillColor: isSelected ? '#04262b' : '#07575f',
                 fillOpacity: 1,
                 weight: isSelected ? 4 : 2,
               }}
@@ -157,9 +145,7 @@ function DestinationMap({
               <Popup>
                 <div className="min-w-40">
                   <p className="font-semibold">
-                    {place.name ||
-                      place.formattedAddress?.split(',')[0] ||
-                      'Unnamed location'}
+                    {placeName(place)}
                   </p>
 
                   {place.formattedAddress && (

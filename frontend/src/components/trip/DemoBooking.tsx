@@ -21,13 +21,13 @@ import {
   Problem,
   secondaryButton,
 } from '../ui/basics'
-import { iconFor } from './icons'
+import { TypeIcon } from './icons'
 
 const STATUS: Record<CheckoutStatus, [string, string]> = {
   PENDING_PAYMENT: ['Waiting for payment', 'bg-amber-50 text-amber-900'],
   EXPIRED: ['The time to pay ran out', 'bg-slate-100 text-slate-700'],
-  PAID: ['Payment received, booking now', 'bg-sky-50 text-sky-900'],
-  BOOKING: ['Booking everything', 'bg-sky-50 text-sky-900'],
+  PAID: ['Payment received, booking now', 'bg-brand-50 text-brand-900'],
+  BOOKING: ['Booking everything', 'bg-brand-50 text-brand-900'],
   CONFIRMED: ['Everything is booked', 'bg-emerald-50 text-emerald-900'],
   COMPENSATING: ['Undoing the bookings', 'bg-amber-50 text-amber-900'],
   REFUNDED: ['Not booked, payment refunded', 'bg-red-50 text-red-900'],
@@ -141,8 +141,8 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
       className="space-y-5 rounded-3xl border-2 border-dashed border-violet-300 bg-violet-50 p-4 sm:p-6"
     >
       <div>
-        <h2 className="text-lg font-bold text-violet-950">Demo: book everything with one payment</h2>
-        <p className="mt-1 text-sm text-violet-900">
+        <h2 className="text-xl font-bold text-violet-950">Demo: book everything with one payment</h2>
+        <p className="mt-1 text-violet-900">
           This shows how TripPilot could book a whole trip at once. Nothing here is real: no
           money is taken, and you get no ticket or room.
         </p>
@@ -163,11 +163,11 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
         <Card title="Your bookings">
           <ul className="divide-y divide-slate-100">
             {checkout.bookings.map((booking) => (
-              <li key={booking.id} className="flex items-start gap-3 py-3 text-sm">
-                <span aria-hidden>{iconFor(booking.type)}</span>
+              <li key={booking.id} className="flex items-start gap-3 py-3">
+                <TypeIcon type={booking.type} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900">{booking.title}</p>
-                  <p className="text-slate-500">
+                  <p className="text-slate-600">
                     {booking.startsAt &&
                       `${shortDate(booking.startsAt)}, ${time(booking.startsAt)}`}
                     {booking.reference && ` · ${booking.reference}`}
@@ -179,7 +179,7 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
                       ? 'text-emerald-700'
                       : booking.status === 'FAILED'
                         ? 'text-red-600'
-                        : 'text-slate-500'
+                        : 'text-slate-600'
                   }`}
                 >
                   {BOOKING_STATUS[booking.status]}
@@ -212,11 +212,11 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
         <Card title="Demo prices">
           <ul className="divide-y divide-slate-100">
             {data.offers.map((offer) => (
-              <li key={offer.id} className="flex items-start gap-3 py-3 text-sm">
-                <span aria-hidden>{iconFor(offer.type)}</span>
+              <li key={offer.id} className="flex items-start gap-3 py-3">
+                <TypeIcon type={offer.type} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900">{offer.title}</p>
-                  <p className="text-slate-500">
+                  <p className="text-slate-600">
                     {offer.startsAt &&
                       `${shortDate(offer.startsAt)}, ${time(offer.startsAt)}`}
                   </p>
@@ -249,7 +249,7 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
               </button>
             )}
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-sm text-slate-600">
             Test payment with simulated providers. Food and entry fees are paid on the
             spot.
           </p>

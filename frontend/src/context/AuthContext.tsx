@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import { apiRequest } from '../lib/api'
+import { ApiError, apiRequest, onSessionExpired } from '../lib/api'
 import { loginUser, registerUser } from '../services/authService'
 
 import type {
@@ -24,6 +24,10 @@ interface AuthContextType {
   token: string | null
   isAuthenticated: boolean
   isLoading: boolean
+  /** Someone was signed in, but the server does not answer. */
+  isUnreachable: boolean
+  /** The user was signed out because too much time had passed. */
+  hasExpired: boolean
   login: (request: LoginRequest) => Promise<void>
   register: (request: RegisterRequest) => Promise<RegisterResponse>
   logout: () => void
@@ -42,10 +46,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  const [isUnreachable, setIsUnreachable] = useState(false)
+  const [hasExpired, setHasExpired] = useState(false)
+
+  // Loading the site again leaves nothing of this user in memory.
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY)
-    setToken(null)
-    setUser(null)
+    window.location.assign('/')
+  }, [])
+
+  useEffect(() => {
+    onSessionExpired(() => {
+      sessionStorage.removeItem(TOKEN_KEY)
+      setToken(null)
+      setUser(null)
+      setHasExpired(true)
+    })
   }, [])
 
   // Restore the session when the application loads.
@@ -70,11 +86,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setToken(savedToken)
           setUser(profile)
         }
-      } catch {
-        if (!cancelled) {
+      } catch (error) {
+        if (cancelled) return
+        // Only the server's "no" ends the session, not a lost connection.
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
           sessionStorage.removeItem(TOKEN_KEY)
-          setToken(null)
-          setUser(null)
+        } else {
+          setIsUnreachable(true)
         }
       } finally {
         if (!cancelled) {
@@ -104,6 +122,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       setToken(response.accessToken)
       setUser(profile)
+      setHasExpired(false)
+      setIsUnreachable(false)
     } catch (error) {
       sessionStorage.removeItem(TOKEN_KEY)
       setToken(null)
@@ -125,6 +145,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     token,
     isAuthenticated: Boolean(user && token),
     isLoading,
+    isUnreachable,
+    hasExpired,
     login,
     register,
     logout,

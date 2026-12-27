@@ -1,5 +1,7 @@
+import { Minus, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
+import { today } from '../../lib/trips'
 import type {
   Comfort,
   Interest,
@@ -7,7 +9,7 @@ import type {
   PlanRequest,
   Transport,
 } from '../../types/planning'
-import { inputClass, primaryButton, Problem } from '../ui/basics'
+import { chipClass, chosenChipClass, inputClass, labelClass, primaryButton, Problem } from '../ui/basics'
 import TownInput from './TownInput'
 
 const INTERESTS: [Interest, string][] = [
@@ -20,14 +22,10 @@ const INTERESTS: [Interest, string][] = [
 
 const POPULAR = ['Goa', 'Puri', 'Jaipur', 'Varanasi', 'Manali', 'Kochi']
 
-const chip =
-  'rounded-full border border-slate-200 px-4 py-2 text-base text-slate-700 hover:bg-slate-50'
-
 const stepButton =
-  'h-12 w-12 rounded-full border border-slate-300 text-2xl text-slate-800 hover:bg-slate-50 disabled:opacity-40'
+  'flex size-12 items-center justify-center rounded-full border border-slate-300 text-slate-800 hover:border-brand-600 hover:text-brand-700 disabled:opacity-40'
 
-/** Today as the date box writes it, in the user's own time zone. */
-const today = () => new Date().toLocaleDateString('en-CA')
+const field = `${inputClass} mt-1.5`
 
 interface PlanFormProps {
   initial?: PlanRequest
@@ -61,10 +59,8 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
     onSubmit(form)
   }
 
-  const label = 'block text-base font-medium text-slate-800'
-
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-6">
       <TownInput
         label="Where do you start?"
         placeholder="Your town or village"
@@ -85,7 +81,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
                 key={town}
                 type="button"
                 onClick={() => change('destination', town)}
-                className={chip}
+                className={chipClass}
               >
                 {town}
               </button>
@@ -95,22 +91,22 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={label}>
+        <label className={labelClass}>
           When do you leave?
           <input
             type="date"
-            className={`${inputClass} mt-1 text-base`}
+            className={field}
             required
             min={today()}
             value={form.startDate}
             onChange={(event) => change('startDate', event.target.value)}
           />
         </label>
-        <label className={label}>
+        <label className={labelClass}>
           When do you come back?
           <input
             type="date"
-            className={`${inputClass} mt-1 text-base`}
+            className={field}
             required
             min={form.startDate || today()}
             value={form.endDate}
@@ -118,7 +114,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
           />
         </label>
         <div>
-          <p className={label}>How many people?</p>
+          <p className={labelClass}>How many people?</p>
           <div className="mt-1 flex items-center gap-4">
             <button
               type="button"
@@ -127,7 +123,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
               onClick={() => change('travelers', form.travelers - 1)}
               className={stepButton}
             >
-              −
+              <Minus aria-hidden className="size-5" />
             </button>
             <span aria-live="polite" className="w-8 text-center text-xl font-semibold">
               {form.travelers}
@@ -139,15 +135,15 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
               onClick={() => change('travelers', form.travelers + 1)}
               className={stepButton}
             >
-              +
+              <Plus aria-hidden className="size-5" />
             </button>
           </div>
         </div>
-        <label className={label}>
-          Money you can spend, in ₹ (optional)
+        <label className={labelClass}>
+          Budget in ₹ (optional)
           <input
             type="number"
-            className={`${inputClass} mt-1 text-base`}
+            className={field}
             min={0}
             placeholder="50000"
             value={form.budget ?? ''}
@@ -159,7 +155,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
       </div>
 
       <fieldset>
-        <legend className={label}>What do you like? (optional)</legend>
+        <legend className={labelClass}>What do you like? (optional)</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {INTERESTS.map(([interest, name]) => {
             const chosen = form.interests.includes(interest)
@@ -176,11 +172,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
                       : [...form.interests, interest],
                   )
                 }
-                className={`rounded-full border px-4 py-2 text-base ${
-                  chosen
-                    ? 'border-sky-500 bg-sky-50 font-medium text-sky-800'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
+                className={chosen ? chosenChipClass : chipClass}
               >
                 {name}
               </button>
@@ -194,10 +186,10 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
           More choices (you can skip these)
         </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className={label}>
+          <label className={labelClass}>
             Travel by
             <select
-              className={`${inputClass} mt-1 text-base`}
+              className={field}
               value={form.transport}
               onChange={(event) => change('transport', event.target.value as Transport)}
             >
@@ -207,10 +199,10 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
               <option value="ROAD">Road</option>
             </select>
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             Comfort
             <select
-              className={`${inputClass} mt-1 text-base`}
+              className={field}
               value={form.comfort}
               onChange={(event) => change('comfort', event.target.value as Comfort)}
             >
@@ -219,10 +211,10 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
               <option value="PREMIUM">Luxury</option>
             </select>
           </label>
-          <label className={label}>
+          <label className={labelClass}>
             How busy should each day be?
             <select
-              className={`${inputClass} mt-1 text-base`}
+              className={field}
               value={form.pace}
               onChange={(event) => change('pace', event.target.value as Pace)}
             >
@@ -235,7 +227,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
       </details>
 
       <Problem text={error} />
-      <button type="submit" disabled={isBusy} className={`${primaryButton} w-full py-3.5 text-base`}>
+      <button type="submit" disabled={isBusy} className={`${primaryButton} min-h-14 w-full text-lg`}>
         {isBusy ? 'Planning your trip...' : 'Plan my trip'}
       </button>
     </form>
