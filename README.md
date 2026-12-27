@@ -3,8 +3,8 @@
 [![CI](https://github.com/AnushkaTantia/trippilot-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/AnushkaTantia/trippilot-ai/actions/workflows/ci.yml)
 
 A personal travel manager. Describe a trip in plain words, and TripPilot plans it from your front door and back: cab,
-train or flight, hotel, sightseeing, meals and the way home. It keeps the plan within your budget, books everything with
-one payment after you approve it, and suggests a new plan when a flight is late.
+train or flight, hotel, sightseeing, meals and the way home. It keeps the plan within your budget, shows you where to book
+each part, and keeps your bookings and costs together.
 
 ![A planned trip with costs and map](docs/images/plan.jpg)
 
@@ -13,23 +13,28 @@ one payment after you approve it, and suggests a new plan when a flight is late.
 - **Plans with an AI agent.** The agent asks about what is missing, compares destinations, and calls tools for places,
   weather, travel guides and prices. A second model call reviews the plan against what you asked for. The same planner
   works from a form, without any AI.
-- **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Every cost
-  is marked as a provider's price or an estimate.
-- **Books everything or nothing.** One payment, then up to a dozen bookings with different providers. If one cannot be
-  made, the others are cancelled and the payment is refunded, even if the server restarts half-way.
-- **Looks after the trip.** When a flight is delayed, TripPilot works out which cabs to move and which tables to cancel.
-  Nothing changes until you approve it.
+- **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
+  prices are shown as the estimates they are.
+- **Takes you to the real sites to book.** A checklist of what to book, with links to IRCTC, Google Flights, Booking.com
+  and others, and one place for booking numbers and what you paid.
 - **Works for groups.** Invite links with roles, everyone's wishes, votes, comments, shared costs and who owes whom.
 - **Keeps you informed** in the app and by email, with a reminder the day before.
+
+**Demo booking** (off by default) shows how a whole trip could be booked at once:
+
+- **Everything or nothing.** One payment, then up to a dozen bookings with different providers. If one cannot be made, the
+  others are cancelled and the payment is refunded, even if the server restarts half-way.
+- **Delays.** When a flight is late, TripPilot works out which cabs to move and which tables to cancel. Nothing changes
+  until you approve it.
 
 ### What is real and what is simulated
 
 | Real | Simulated |
 |---|---|
 | Any town or village in India, with its sights and hotels (OpenStreetMap, or Geoapify with a key) | Trains, flights, rooms, cabs and tables, and their prices |
-| Weather (Open-Meteo) | Bookings and provider delays |
+| Weather (Open-Meteo) | Demo bookings and provider delays |
 | AI planning (OpenAI) | |
-| Razorpay payments in **test mode**: no money moves | |
+| Links to the websites where you book | Demo payments, or Razorpay in **test mode**: no money moves |
 
 The travel providers are a separate application with its own API, database and control panel. It can be told to fail, to
 run out of rooms or to delay a flight, which is how the failure handling is tested. Without API keys, TripPilot uses the
@@ -66,7 +71,7 @@ flowchart LR
 | [`frontend`](frontend) | React web app |
 | [`infra`](infra) | Docker Compose and Terraform |
 
-**Read more:** [architecture](docs/architecture.md) · [design of the main flows](docs/design.md) · [API](docs/api/README.md) ·
+**Read more:** [what is new](CHANGELOG.md) · [architecture](docs/architecture.md) · [design of the main flows](docs/design.md) · [API](docs/api/README.md) ·
 [deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
 
 **Built with** Java 21, Spring Boot 4, Spring AI, Spring Security, MySQL, Flyway, Kafka, Redis, Resilience4j, React 19,
@@ -109,9 +114,10 @@ Kafka, Redis and the notification service are optional here. To use them, start 
 `EVENTS_ENABLED=true` and `REDIS_ENABLED=true` for the backend, and run `notification-service` with the same
 `JWT_SECRET`.
 
-### Try a delay
+### Try demo booking and a delay
 
-1. Plan, approve and book a trip.
+1. Set `DEMO_BOOKING=true` in `.env` (or for the backend) and start again. Plan a trip, save it, and use the demo payment
+   on the Booking tab.
 2. Open the control panel at http://localhost:8090 and delay the flight.
 3. The trip page shows what TripPilot suggests. Approve it, and the cabs and tables are changed.
 

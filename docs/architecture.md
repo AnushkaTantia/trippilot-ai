@@ -18,9 +18,10 @@ flowchart TD
     ai[ai<br/>agent, tools, reviewer, guides, MCP] --> planning
     planning[planning<br/>conversations, plan assembly] --> places[places<br/>places, routes, weather]
     planning --> travel[travel<br/>offers of the providers]
-    booking[booking<br/>checkout, payment, saga] --> travel
+    booking[booking<br/>own bookings, demo checkout, saga] --> travel
     disruption[disruption<br/>delays] --> booking
     group[group<br/>members, votes, costs]
+    group --> booking
     planning --> trip[trip · itinerary]
     booking --> trip
     group --> trip
