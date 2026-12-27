@@ -89,6 +89,7 @@ public abstract class MySqlTest {
         // All tests share one address and one frozen minute.
         registry.add("trippilot.rate-limits.auth", () -> 10_000);
         registry.add("trippilot.rate-limits.planning", () -> 10_000);
+        registry.add("trippilot.rate-limits.guest-plans-per-hour", () -> 10_000);
         registry.add("DB_HOST", () -> CONTAINER == null ? "127.0.0.1" : CONTAINER.getHost());
         registry.add("DB_PORT", () -> CONTAINER == null ? System.getenv("TEST_DB_PORT")
                 : CONTAINER.getMappedPort(MySQLContainer.MYSQL_PORT));
@@ -109,6 +110,10 @@ public abstract class MySqlTest {
         registry.add("trippilot.jobs.enabled", () -> false);
     }
 
+    protected static final String PLAN = """
+            {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10",
+             "endDate":"2027-02-15","travelers":2,"transport":"FLIGHT"}""";
+
     protected String register() throws Exception {
         String email = UUID.randomUUID() + "@example.com";
         mvc.perform(json(post("/api/v1/auth/register"), """
@@ -118,9 +123,7 @@ public abstract class MySqlTest {
     }
 
     protected int createPlan(String email) throws Exception {
-        return JsonPath.read(body(mvc.perform(json(post("/api/v1/planning/plans"), """
-                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10",
-                 "endDate":"2027-02-15","travelers":2,"transport":"FLIGHT"}""").with(user(email)))
+        return JsonPath.read(body(mvc.perform(json(post("/api/v1/planning/plans"), PLAN).with(user(email)))
                 .andExpect(status().isCreated())), "$.id");
     }
 

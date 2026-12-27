@@ -21,8 +21,10 @@ http://localhost:8080/swagger-ui.html.
 
 | Call | |
 |---|---|
-| `GET /destinations/towns?text=` | Towns while somebody is typing. The only call here that works without a login |
-| `GET /destinations/places`, `GET /destinations/photos` | Sights in a town, and free photos of them with their credits |
+| `GET /destinations/towns?text=` | Towns while somebody is typing. No login needed |
+| `GET /destinations/places`, `GET /destinations/photos` | Sights in a town, and free photos of them with their credits. No login needed |
+| `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
+| `POST /planning/guest-plans/{key}/claim` | Move such a plan into the account of whoever is logged in |
 | `POST /planning/plans` | Plan from a form |
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |

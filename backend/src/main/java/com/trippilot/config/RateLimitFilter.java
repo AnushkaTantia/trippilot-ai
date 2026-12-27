@@ -21,11 +21,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Limits what can be guessed (passwords) and what costs money or time (planning, place searches).
- * Each limit counts requests per minute. Runs after the login token has been checked.
+ * Runs after the login token has been checked.
  */
 class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final long WINDOW_SECONDS = 60;
+    private static final long MINUTE = 60;
+    private static final long HOUR = 3600;
+    private static final String GUEST_PLANS = "/api/v1/planning/guest-plans";
 
     private final SharedStore store;
     private final RateLimits limits;
@@ -39,7 +41,12 @@ class RateLimitFilter extends OncePerRequestFilter {
         this.json = json;
     }
 
-    private record Limit(String name, int perMinute) { }
+    private record Limit(String name, int requests, long windowSeconds, String message) {
+
+        Limit(String name, int perMinute) {
+            this(name, perMinute, MINUTE, "Too many requests. Please try again in a minute.");
+        }
+    }
 
     private Limit limitFor(HttpServletRequest request) {
         String path = request.getRequestURI();
@@ -47,10 +54,14 @@ class RateLimitFilter extends OncePerRequestFilter {
         if (isPost && path.startsWith("/api/v1/auth/")) {
             return new Limit("auth", limits.auth());
         }
+        if (isPost && path.equals(GUEST_PLANS)) {
+            return new Limit("guest", limits.guestPlansPerHour(), HOUR,
+                    "Many plans were made from your network. Create a free account to go on, or try again in an hour.");
+        }
         if (isPost && path.startsWith("/api/v1/planning/") || path.startsWith("/mcp")) {
             return new Limit("planning", limits.planning());
         }
-        if (path.startsWith("/api/v1/destinations/")) {
+        if (path.startsWith("/api/v1/destinations/") || path.startsWith(GUEST_PLANS)) {
             return new Limit("search", limits.search());
         }
         return null;
@@ -64,21 +75,21 @@ class RateLimitFilter extends OncePerRequestFilter {
             Principal user = request.getUserPrincipal();
             String who = user != null ? "user:" + user.getName() : "ip:" + request.getRemoteAddr();
             long second = clock.instant().getEpochSecond();
-            String key = "limit:%s:%s:%d".formatted(limit.name(), who, second / WINDOW_SECONDS);
-            if (store.increment(key, Duration.ofSeconds(WINDOW_SECONDS)) > limit.perMinute()) {
-                refuse(response, WINDOW_SECONDS - second % WINDOW_SECONDS);
+            String key = "limit:%s:%s:%d".formatted(limit.name(), who, second / limit.windowSeconds());
+            if (store.increment(key, Duration.ofSeconds(limit.windowSeconds())) > limit.requests()) {
+                refuse(response, limit.message(), limit.windowSeconds() - second % limit.windowSeconds());
                 return;
             }
         }
         chain.doFilter(request, response);
     }
 
-    private void refuse(HttpServletResponse response, long retryAfterSeconds) throws IOException {
+    private void refuse(HttpServletResponse response, String message, long retryAfterSeconds) throws IOException {
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfterSeconds));
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(json.writeValueAsString(ProblemDetail.forStatusAndDetail(
-                HttpStatus.TOO_MANY_REQUESTS, "Too many requests. Please try again in a minute.")));
+                HttpStatus.TOO_MANY_REQUESTS, message)));
     }
 }

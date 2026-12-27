@@ -75,6 +75,12 @@ export interface PlanningSession {
   plan: TripPlan | null
 }
 
+/** A plan made without an account. Whoever knows the key can open it. */
+export interface GuestPlan {
+  key: string
+  plan: TripPlan
+}
+
 export interface PlanningSummary {
   id: number
   title: string

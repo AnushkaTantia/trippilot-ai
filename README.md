@@ -18,6 +18,7 @@ Wikimedia Commons</sub>
 - **Plans with an AI agent.** The agent asks about what is missing, compares destinations, and calls tools for places,
   weather, travel guides and prices. A second model call reviews the plan against what you asked for. The same planner
   works from a form, without any AI.
+- **Works without an account.** Visitors plan a whole trip first. Signing up takes the plan with it.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.
 - **Takes you to the real sites to book.** A checklist of what to book, with links to IRCTC, Google Flights, Booking.com

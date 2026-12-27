@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -82,12 +84,17 @@ class PlanningIntegrationTest extends MySqlTest {
     }
 
     @Test
-    void visitorsGetTownSuggestionsButNothingElse() throws Exception {
+    void visitorsCanLookAroundButNotUseTheChatOrSeeTrips() throws Exception {
         assertThat(body(mvc.perform(get("/api/v1/destinations/towns").param("text", "Pur"))
                 .andExpect(status().isOk()))).contains("Puri, Odisha");
-        mvc.perform(get("/api/v1/destinations/search").param("query", "Puri")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/destinations/photos").param("placeId", "at:19.8,85.8").param("town", "Puri"))
+        mvc.perform(get("/api/v1/destinations/search").param("query", "Puri")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/planning/status")).andExpect(status().isOk());
+        for (String path : List.of("/api/v1/planning/sessions", "/api/v1/trips", "/api/v1/users/me")) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(json(post("/api/v1/planning/sessions"), "{\"content\":\"Goa\"}"))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/api/v1/planning/plans"), PLAN)).andExpect(status().isUnauthorized());
     }
 
     @Test

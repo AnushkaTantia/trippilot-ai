@@ -1,5 +1,6 @@
 import { API_BASE_URL, apiRequest, reachServer, toApiError } from '../lib/api'
 import type {
+  GuestPlan,
   PlanningSession,
   PlanningSummary,
   PlanRequest,
@@ -34,6 +35,26 @@ export function planFromForm(request: PlanRequest, token: string) {
     token,
     body: JSON.stringify(request),
   })
+}
+
+/** Plans without an account. */
+export function planAsGuest(request: PlanRequest) {
+  return apiRequest<GuestPlan>(`${BASE}/guest-plans`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export function getGuestPlan(key: string) {
+  return apiRequest<GuestPlan>(`${BASE}/guest-plans/${encodeURIComponent(key)}`)
+}
+
+/** Moves a plan that was made without an account into the account. */
+export function claimGuestPlan(key: string, token: string) {
+  return apiRequest<PlanningSession>(
+    `${BASE}/guest-plans/${encodeURIComponent(key)}/claim`,
+    { method: 'POST', token },
+  )
 }
 
 export function approvePlan(sessionId: number, token: string) {

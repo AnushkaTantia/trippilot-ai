@@ -1,18 +1,23 @@
 import { NavLink } from 'react-router-dom'
 
-import { EXPLORE, HOME, PLAN, TRIPS } from './navigation'
+import { useAuth } from '../../context/AuthContext'
+import { EXPLORE, HOME, PLAN, SIGN_IN, START, TRIPS } from './navigation'
 
 /** On a phone the main pages are at the bottom, within reach of the thumb. */
 function MobileNavigation() {
+  const { isAuthenticated } = useAuth()
+  const items = isAuthenticated ? [HOME, PLAN, TRIPS, EXPLORE] : [START, PLAN, EXPLORE, SIGN_IN]
+
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {[HOME, PLAN, TRIPS, EXPLORE].map(({ label, path, icon: Icon }) => (
+      {items.map(({ label, path, icon: Icon }) => (
         <NavLink
           key={path}
           to={path}
+          end={path === START.path}
           className={({ isActive }) =>
             `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-sm font-medium ${
               isActive ? 'text-brand-700' : 'text-slate-600'

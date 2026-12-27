@@ -5,7 +5,12 @@ import { useAuth } from '../../context/AuthContext'
 import { Loading, primaryButton } from '../ui/basics'
 import FullPageMessage from './FullPageMessage'
 
-function ProtectedRoute() {
+interface ProtectedRouteProps {
+  /** Visitors may come in too. The page decides what they see. */
+  isOpen?: boolean
+}
+
+function ProtectedRoute({ isOpen = false }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, isUnreachable } = useAuth()
   const location = useLocation()
 
@@ -31,11 +36,8 @@ function ProtectedRoute() {
     )
   }
 
-  if (isAuthenticated) return <Outlet />
-
-  // Someone who comes from the search on the home page is most likely new here.
-  const isNew = location.pathname === '/plan' && location.search !== ''
-  return <Navigate to={isNew ? '/register' : '/login'} replace state={{ from: location }} />
+  if (isAuthenticated || isOpen) return <Outlet />
+  return <Navigate to="/login" replace state={{ from: location }} />
 }
 
 export default ProtectedRoute

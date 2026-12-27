@@ -120,12 +120,16 @@ public class PlanningService {
 
     /** Builds a plan from a filled-in form. No AI involved. */
     public SessionView planFromForm(String email, PlanRequest request) {
-        Long userId = currentUser.require(email).getId();
+        currentUser.require(email);
         TripPlan plan = assembler.assemble(request);
+        return keep(email, plan.title(), json.writeValueAsString(plan));
+    }
+
+    SessionView keep(String email, String title, String plan) {
         PlanningSession session = new PlanningSession();
-        session.setUserId(userId);
-        session.setInitialMessage(plan.title());
-        session.setProposal(json.writeValueAsString(plan));
+        session.setUserId(currentUser.require(email).getId());
+        session.setInitialMessage(title);
+        session.setProposal(plan);
         return view(sessions.save(session));
     }
 
