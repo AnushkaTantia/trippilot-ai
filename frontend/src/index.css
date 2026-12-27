@@ -1,40 +1,85 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anek-latin/wght.css";
 
-:root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@theme {
+  --font-sans: "Anek Latin Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* A little larger than usual, so that small text stays readable for everyone. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+
+  /* Peacock: buttons, links and the top of the site */
+  --color-brand-50: #edf8f8;
+  --color-brand-100: #d2eeee;
+  --color-brand-200: #a6dcdd;
+  --color-brand-300: #6fc2c5;
+  --color-brand-400: #36a1a7;
+  --color-brand-500: #17858c;
+  --color-brand-600: #0b6c74;
+  --color-brand-700: #07575f;
+  --color-brand-800: #08464d;
+  --color-brand-900: #07373d;
+  --color-brand-950: #04262b;
+
+  /* Marigold: the one thing on a page that should be noticed first */
+  --color-accent-50: #fff8e6;
+  --color-accent-100: #ffedc0;
+  --color-accent-200: #ffdd85;
+  --color-accent-300: #fdc94b;
+  --color-accent-400: #f7b31d;
+  --color-accent-500: #e59a05;
+  --color-accent-700: #8f5606;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  html {
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    /* Space for the header when the page jumps to something. */
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    min-width: 320px;
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+
+  .leaflet-container {
+    font-family: inherit;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-#root {
-  min-height: 100vh;
-  width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
