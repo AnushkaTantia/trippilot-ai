@@ -1,6 +1,7 @@
 package com.trippilot.planning.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,15 +25,23 @@ import jakarta.validation.Valid;
 class GuestPlanController {
 
     private final GuestPlanService plans;
+    private final EventStreams streams;
 
-    GuestPlanController(GuestPlanService plans) {
+    GuestPlanController(GuestPlanService plans, EventStreams streams) {
         this.plans = plans;
+        this.streams = streams;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     GuestPlanView create(@Valid @RequestBody PlanRequest request) {
-        return plans.create(request);
+        return plans.create(request, step -> { });
+    }
+
+    /** The same for browsers, which show the steps while people wait. */
+    @PostMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    EventStream createWithProgress(@Valid @RequestBody PlanRequest request) {
+        return streams.plan(progress -> plans.create(request, progress));
     }
 
     @GetMapping("/{key}")

@@ -185,11 +185,14 @@ class PlaceSearchTest {
     @CsvSource({"Durgiana Temple, Shri Durgiana Mandir, true", "Tea Museum, KDHP Tea Museum, true",
             "Tomb of Itimad-ud-Daulah, I'timād-ud-Daulah's Tomb, true", "Batasia Loop, Batasia Loop and War Memorial, true",
             "Spituk Monastery, Spituk Gompa, true", "Golden Temple (Harmandir Sahib), Shri Harmandir Sahib, true",
+            "Nahargarh Fort, Nahargah Fort, true", "Jaigarh Fort, Jaighar Fort, true",
+            "Ram Ghat, Raj Ghat, false", "Jaigarh Fort, Nahargarh Fort, false",
             "Lotus Mahal, Khas Mahal, false", "Agra Fort, Taj Mahal, false", "Jama Masjid, Moti Masjid, false"})
     void knowsTheSameSightUnderAnotherName(String one, String other, boolean same) {
         Place first = new Place("1", one, "", 27.18, 78.02, "test");
         assertThat(first.isSameSightAs(new Place("2", other, "", 27.181, 78.02, "test"))).isEqualTo(same);
         assertThat(first.isSameSightAs(new Place("3", other, "", 27.28, 78.02, "test"))).isFalse();
+        assertThat(first.isSameSightAs(new Place("4", other, "", 27.1801, 78.02, "test"))).isTrue();
     }
 
     /** The home page suggests these places, so a trip there always needs something to see. */

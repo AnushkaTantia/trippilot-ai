@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-27: The new plan page
+
+- The whole trip at a glance, with a photo for each day. A click opens the day.
+- Each day has its own tab, with the stops in order, photos of the sights, and directions in Google Maps.
+- The map follows the day you look at, and its numbers are the numbers of the stops.
+- The price, the cost for each person and the save button stay in view. On a phone they are at the bottom of the screen.
+- While a plan is made, you see what TripPilot is doing: towns, hotels, sights, travel and costs.
+- Saved trips use the same page. During the trip it opens with today.
+- A sight that is misspelled in the free map data is no longer shown twice.
+
 ## 2026-12-27: Try it without an account
 
 - Plan a whole trip without an account: every day, all costs and the map.

@@ -16,6 +16,8 @@ npm run build
 
 - `pages` has one component per address, `components` the parts they are made of.
 - `services` has one function per API call; `lib/api.ts` handles login tokens and errors for all of them.
+- A new plan and a saved trip show their days with the same component, `components/trip/TripDays.tsx`. Both turn their
+  data into the `TripDay` type of `lib/tripDays.ts`. The layout depends on the space it gets, not on the screen.
 - `hooks/useLoad` loads data for a component, `hooks/useAction` runs something the user clicked.
 
 ## Design

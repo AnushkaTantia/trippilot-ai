@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ClipboardList, MessagesSquare } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
-import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
+import { usePlanning } from '../../hooks/usePlanning'
 import { ApiError } from '../../lib/api'
 import { errorText } from '../../lib/format'
 import {
@@ -19,8 +19,8 @@ import type { GuestPlan, PlanRequest } from '../../types/planning'
 import FullPageMessage from '../common/FullPageMessage'
 import { accentButton, Card, Page, primaryButton, secondaryButton, textButton } from '../ui/basics'
 import ModeSwitch, { type PlanMode } from './ModeSwitch'
-import PlanArea from './PlanArea'
 import PlanForm from './PlanForm'
+import PlannerLayout from './PlannerLayout'
 
 const loadStatus = () => getPlannerStatus('')
 
@@ -36,8 +36,7 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
   const [mode, setMode] = useState<PlanMode>('form')
   const [loadError, setLoadError] = useState<{ text: string; isGone: boolean } | null>(null)
   const planner = useLoad(loadStatus)
-  const planning = useAction()
-  const planArea = useRef<HTMLDivElement>(null)
+  const planning = usePlanning()
   const shown = useRef('')
   const hasStarted = useRef(false)
 
@@ -65,15 +64,19 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
   }, [guestKey])
 
   function submitForm(details: PlanRequest) {
-    void planning.run(async () => {
-      const created = await planAsGuest(details)
-      shown.current = created.key
-      setGuest(created)
-      rememberGuestPlan({ key: created.key, title: created.plan.title })
-      navigate(guestPlanPath(created.key), { replace: true, state: { pageKey } })
-      // On small screens the plan is below the form.
-      planArea.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
+    planning.start(
+      details,
+      async (onStep) => {
+        const created = await planAsGuest(details, onStep)
+        rememberGuestPlan({ key: created.key, title: created.plan.title })
+        return created
+      },
+      (created) => {
+        shown.current = created.key
+        setGuest(created)
+        navigate(guestPlanPath(created.key), { replace: true, state: { pageKey } })
+      },
+    )
   }
 
   const planWanted = useEffectEvent(() => {
@@ -110,7 +113,7 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
   return (
     <Page
       title="Plan a trip"
-      text="From your front door and back. You do not need an account to plan."
+      text={plan ? undefined : 'From your front door and back. You do not need an account to plan.'}
       actions={
         guest && (
           <Link to="/plan" className={textButton}>
@@ -119,23 +122,20 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
         )
       }
     >
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="space-y-6">
-          {earlier && !guest && !planning.isBusy && (
-            <Card title="Your last plan">
-              <Link to={guestPlanPath(earlier.key)} className={textButton}>
-                {earlier.title}
-              </Link>
-            </Card>
-          )}
-          <Card title={plan ? 'Change this plan' : undefined}>
+      <PlannerLayout
+        plan={plan}
+        isOpening={Boolean(guestKey) && !guest}
+        inProgress={planning.inProgress}
+        isChatting={false}
+        editor={
+          <>
             {planner.data?.aiEnabled && <ModeSwitch mode={mode} onChange={setMode} />}
             {/* Stays in place, so that looking at the chat does not lose the answers. */}
             <div hidden={mode !== 'form'}>
               <PlanForm
                 key={guest?.key}
                 initial={plan?.request ?? wanted ?? undefined}
-                isBusy={planning.isBusy}
+                isBusy={planning.inProgress !== null}
                 error={planning.error}
                 onSubmit={submitForm}
               />
@@ -160,30 +160,26 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
                 </Link>
               </div>
             )}
-          </Card>
-        </div>
-
-        <PlanArea
-          ref={planArea}
-          plan={plan}
-          isOpening={Boolean(guestKey) && !guest}
-          isPlanning={planning.isBusy}
-        >
-          {note && !planning.isBusy && (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-900 p-5 text-white">
-              <div>
-                <p className="text-lg font-medium">Happy with this plan?</p>
-                <p className="mt-0.5 text-brand-100">
-                  Save it with a free account. Without one, we keep it for 7 days.
-                </p>
-              </div>
-              <Link to="/register" state={backToGuestPlan(note, true)} className={accentButton}>
-                Save this trip
+          </>
+        }
+        aside={
+          earlier && (
+            <Card title="Your last plan">
+              <Link to={guestPlanPath(earlier.key)} className={textButton}>
+                {earlier.title}
               </Link>
-            </div>
-          )}
-        </PlanArea>
-      </div>
+            </Card>
+          )
+        }
+        action={
+          note && (
+            <Link to="/register" state={backToGuestPlan(note, true)} className={accentButton}>
+              Save this trip
+            </Link>
+          )
+        }
+        actionNote="Save it with a free account. Without one, we keep it for 7 days."
+      />
     </Page>
   )
 }

@@ -12,6 +12,7 @@ public record Place(String id, String name, String address, double latitude, dou
 
     private static final String AT = "at:";
     private static final double SAME_SIGHT_KM = 1;
+    private static final double SAME_SPOT_KM = 0.025;
     private static final Set<String> COMMON_WORDS = Set.of("the", "of", "and", "sri", "shri", "shree",
             "temple", "mandir", "church", "cathedral",
             "monastery", "gompa", "shrine", "dargah");
@@ -27,10 +28,14 @@ public record Place(String id, String name, String address, double latitude, dou
                 && (parts.length == 1 || address.toLowerCase().contains(parts[1].toLowerCase()));
     }
 
-    /** "Durgiana Temple" and "Shri Durgiana Mandir" next to each other are one sight. */
+    /**
+     * "Durgiana Temple" and "Shri Durgiana Mandir" next to each other are one sight. On the same spot the
+     * names do not matter: "Jal Mahal" is also called "Lake Palace".
+     */
     public boolean isSameSightAs(Place other) {
-        if (point().distanceTo(other.point()) > SAME_SIGHT_KM) {
-            return false;
+        double kilometres = point().distanceTo(other.point());
+        if (kilometres <= SAME_SPOT_KM || kilometres > SAME_SIGHT_KM) {
+            return kilometres <= SAME_SPOT_KM;
         }
         List<String> mine = words(name);
         List<String> others = words(other.name);
@@ -39,8 +44,28 @@ public record Place(String id, String name, String address, double latitude, dou
 
     private static boolean contains(List<String> words, List<String> wanted) {
         return !wanted.isEmpty() && wanted.stream().allMatch(one -> words.stream().anyMatch(word ->
-                word.equals(one) || word.length() > 2 && one.length() > 2
+                word.equals(one) || isMisspelled(word, one) || word.length() > 2 && one.length() > 2
                         && (word.startsWith(one) || one.startsWith(word))));
+    }
+
+    /**
+     * Free maps contain "Nahargah" and "Jaighar" next to "Nahargarh" and "Jaigarh": long words with one
+     * letter too many or wrong, or with the same letters in another order.
+     */
+    private static boolean isMisspelled(String a, String b) {
+        String longer = a.length() >= b.length() ? a : b;
+        String shorter = a.length() >= b.length() ? b : a;
+        if (shorter.length() < 6 || longer.length() - shorter.length() > 1) {
+            return false;
+        }
+        int same = 0;
+        while (same < shorter.length() && longer.charAt(same) == shorter.charAt(same)) {
+            same++;
+        }
+        boolean isSameLength = longer.length() == shorter.length();
+        return longer.substring(Math.min(same + 1, longer.length()))
+                .equals(shorter.substring(Math.min(isSameLength ? same + 1 : same, shorter.length())))
+                || isSameLength && Arrays.equals(a.chars().sorted().toArray(), b.chars().sorted().toArray());
     }
 
     private static List<String> words(String name) {

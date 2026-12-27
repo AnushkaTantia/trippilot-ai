@@ -1,10 +1,15 @@
 package com.trippilot.places;
 
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -77,15 +83,27 @@ public class PhotoService {
      * Photos by the id of the sight. Sights without a free photo are left out, and a problem with the
      * photos never hides the sights themselves.
      */
-    public Map<String, Photo> find(String cacheKey, String town, Collection<Subject> subjects) {
+    public Map<String, Photo> find(String town, Collection<Subject> subjects) {
         if (!enabled || subjects.isEmpty()) {
             return Map.of();
         }
         try {
-            return cache.get("photos:" + cacheKey, CACHE_TIME, PHOTOS, () -> search(town, subjects));
+            return cache.get("photos:" + keyOf(town, subjects), CACHE_TIME, PHOTOS, () -> search(town, subjects));
         } catch (ProviderException | RestClientException e) {
             log.warn("Photos are unavailable: {}", e.getMessage());
             return Map.of();
+        }
+    }
+
+    /** The same sights in another order have the same photos. */
+    private static String keyOf(String town, Collection<Subject> subjects) {
+        String question = town.toLowerCase(Locale.ROOT) + subjects.stream()
+                .sorted(Comparator.comparing(Subject::id)).map(Subject::toString).collect(Collectors.joining());
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(question.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

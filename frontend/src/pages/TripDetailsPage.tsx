@@ -131,7 +131,14 @@ function TripPage({ tripId }: { tripId: number }) {
           onChange={(id) => setParams({ tab: id }, { replace: true })}
         />
         <div id="tab-content" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === 'plan' && <ItineraryPanel key={planVersion} tripId={tripId} />}
+          {tab === 'plan' && (
+            <ItineraryPanel
+              key={planVersion}
+              trip={trip}
+              canEdit={canEdit}
+              onBook={() => setParams({ tab: 'booking' })}
+            />
+          )}
           {tab === 'booking' && (
             <BookingPanel
               key={planVersion}

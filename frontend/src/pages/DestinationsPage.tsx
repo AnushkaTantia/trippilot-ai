@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import DestinationCard from '../components/destinations/DestinationCard'
 import DestinationMap from '../components/destinations/DestinationMap'
+import SightImage, { PhotoCredit } from '../components/destinations/SightImage'
 import { EmptyState, inputClass, Loading, Page, primaryButton, Problem, secondaryButton, textButton } from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
 import { useAction } from '../hooks/useAction'
@@ -11,7 +12,7 @@ import { DESTINATIONS } from '../lib/destinations'
 import { placeName, toActivity } from '../lib/places'
 import { getSightPhotos, searchDestinations, searchPlaces } from '../services/destinationService'
 import { addTripActivities } from '../services/tripActivityService'
-import type { DestinationSearchResult, PlaceSearchResult, SightPhoto } from '../types/destination'
+import type { DestinationSearchResult, PlaceSearchResult, Sight, SightPhoto } from '../types/destination'
 
 /** "tourism.attraction.viewpoint" becomes "viewpoint". Words that fit every place are left out. */
 function kindsOf(place: PlaceSearchResult): string[] {
@@ -34,7 +35,7 @@ const townArea = (town: DestinationSearchResult) =>
     .filter((part) => part && part !== town.name)
     .join(', ')
 
-function SightImage({ photo, isLoading }: { photo?: SightPhoto; isLoading: boolean }) {
+function PlacePhoto({ photo, isLoading }: { photo?: SightPhoto; isLoading: boolean }) {
   if (!photo) {
     return (
       <div
@@ -46,37 +47,21 @@ function SightImage({ photo, isLoading }: { photo?: SightPhoto; isLoading: boole
   }
   return (
     <figure>
-      <img
-        src={photo.url}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        className="h-44 w-full object-cover"
-      />
+      <SightImage photo={photo} className="h-44 w-full" />
       <figcaption className="truncate px-5 pt-2 text-xs text-slate-600">
-        Photo:{' '}
-        <a
-          href={photo.page ?? undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:underline"
-        >
-          {photo.author}
-        </a>
-        ,{' '}
-        <a
-          href={photo.licenseUrl ?? undefined}
-          target="_blank"
-          rel="license noopener noreferrer"
-          className="hover:underline"
-        >
-          {photo.license}
-        </a>
+        Photo: <PhotoCredit photo={photo} />
       </figcaption>
     </figure>
   )
 }
+
+/** Photos are found by the name and the position of a place. */
+const toSights = (places: PlaceSearchResult[]): Sight[] =>
+  places.flatMap(({ placeId, name, latitude, longitude }) =>
+    name && latitude !== null && longitude !== null
+      ? [{ id: placeId, name, latitude, longitude }]
+      : [],
+  )
 
 interface PlaceCardProps {
   place: PlaceSearchResult
@@ -107,7 +92,7 @@ function PlaceCard({
         isChosen || isOnMap ? 'border-brand-700' : 'border-slate-200'
       }`}
     >
-      <SightImage photo={photo} isLoading={isLoadingPhotos} />
+      <PlacePhoto photo={photo} isLoading={isLoadingPhotos} />
       <div className="flex flex-1 flex-col p-5 pt-3">
         <h3 className="text-lg font-semibold text-slate-900">{placeName(place)}</h3>
         {facts.length > 0 && (
@@ -176,8 +161,9 @@ function DestinationsPage() {
     setPhotos(null)
     openTown.current = next.placeId
     void loading.run(async () => {
-      setPlaces(await searchPlaces(next.placeId, token))
-      const found = await getSightPhotos(next.placeId, townName(next), token).catch(() => ({}))
+      const nearby = await searchPlaces(next.placeId, token)
+      setPlaces(nearby)
+      const found = await getSightPhotos(townName(next), toSights(nearby), token).catch(() => ({}))
       // Somebody may have opened another town in the meantime.
       if (openTown.current === next.placeId) setPhotos(found)
     })

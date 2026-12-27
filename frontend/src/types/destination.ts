@@ -31,6 +31,14 @@ export interface TownSuggestion {
   fullName: string
 }
 
+/** A sight to find a photo for. The answer uses the same id. */
+export interface Sight {
+  id: string
+  name: string
+  latitude: number
+  longitude: number
+}
+
 /** A free photo of a sight, and what its licence asks us to show with it */
 export interface SightPhoto {
   url: string
