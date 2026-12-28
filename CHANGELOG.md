@@ -2,6 +2,20 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-28: Plans for your family
+
+- Say who is travelling: adults, people over 60, and children with their ages.
+- Fares follow the ages. Children under 5 go by train for free, babies under 2 fly on your lap for a fee, and at many
+  monuments nobody under 15 needs a ticket.
+- Families share a hotel room where that is possible, and you are told when to ask for an extra bed.
+- Calmer days with small children or older people: fewer sights, a rest after lunch, and no leaving or arriving
+  in the middle of the night if it can be avoided.
+- Little walking or a wheelchair: sights with long climbs are left out, and you are told which ones.
+- Vegetarian, Jain, vegan or halal: restaurants that are known for it come first. Allergies are kept in the plan.
+- Your saved preferences fill in the form for every new trip.
+- The links to hotel and flight websites already contain the ages of the children.
+- Every full day has time for lunch.
+
 ## 2026-12-27: Plans that are right
 
 - Real entry fees for more than 70 well-known sights. Public beaches and most temples are free. Other fees are marked as an estimate.
