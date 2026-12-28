@@ -8,6 +8,7 @@ import type {
   PlanRequest,
   PlanStep,
   TripOptions,
+  TripPlaces,
   TripPlan,
 } from '../types/planning'
 
@@ -68,6 +69,11 @@ export function getGuestOptions(key: string) {
   return apiRequest<TripOptions>(`${guestPlan(key)}/options`)
 }
 
+/** What people can add to their days */
+export function getGuestPlaces(key: string) {
+  return apiRequest<TripPlaces>(`${guestPlan(key)}/places`)
+}
+
 export function chooseAsGuest(key: string, choices: Choices) {
   return apiRequest<GuestPlan>(`${guestPlan(key)}/choices`, {
     method: 'PUT',
@@ -77,6 +83,10 @@ export function chooseAsGuest(key: string, choices: Choices) {
 
 export function getOptions(sessionId: number, token: string) {
   return apiRequest<TripOptions>(`${BASE}/sessions/${sessionId}/options`, { token })
+}
+
+export function getPlaces(sessionId: number, token: string) {
+  return apiRequest<TripPlaces>(`${BASE}/sessions/${sessionId}/places`, { token })
 }
 
 export function choose(sessionId: number, choices: Choices, token: string) {

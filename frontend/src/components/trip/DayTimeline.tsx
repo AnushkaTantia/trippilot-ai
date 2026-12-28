@@ -22,20 +22,25 @@ interface DayTimelineProps {
   onShowOnMap: (stop: Stop) => void
   /** For example buttons to vote */
   renderExtra?: (stop: Stop) => ReactNode
+  /** For example a button to change the day */
+  action?: ReactNode
 }
 
 /** One day as a route: every stop on one line, from morning to night. */
-function DayTimeline({ day, photos, onShowOnMap, renderExtra }: DayTimelineProps) {
+function DayTimeline({ day, photos, onShowOnMap, renderExtra, action }: DayTimelineProps) {
   const { number, title, date, weather, stops } = day
   const numbers = numberStops(day)
   const cost = stops.reduce((sum, stop) => sum + (stop.cost ?? 0), 0)
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <h3 className="text-2xl font-bold tracking-tight text-slate-900">
-        Day {number}
-        {title && `: ${title}`}
-      </h3>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3 className="min-w-0 flex-1 basis-60 text-2xl font-bold tracking-tight text-slate-900">
+          Day {number}
+          {title && `: ${title}`}
+        </h3>
+        {action}
+      </div>
       <p className="mt-1 text-slate-600">
         {shortDate(date)}
         {cost > 0 && `, about ${money(cost)}`}

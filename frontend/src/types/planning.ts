@@ -22,6 +22,26 @@ export interface Needs {
 /** What people take care of themselves */
 export type Skip = 'CABS' | 'FOOD'
 
+/** EVENT is something of their own, such as a wedding. */
+export type StopKind = 'VISIT' | 'LUNCH' | 'DINNER' | 'EVENT'
+
+export interface DayStop {
+  kind: StopKind
+  /** The sight or the restaurant. Lunch and events have none. */
+  placeId: string | null
+  title: string
+  /** "09:30", or null for as soon as they can be there */
+  start: string | null
+  /** Null for as long as people usually stay */
+  minutes: number | null
+}
+
+/** One day as somebody arranged it by hand */
+export interface DayPlan {
+  date: string
+  stops: DayStop[]
+}
+
 /** What people decided themselves. TripPilot chooses everything that is null. "OWN" is a ticket, car or bed they have. */
 export interface Choices {
   outbound: string | null
@@ -31,6 +51,8 @@ export interface Choices {
   arriveAt: string | null
   leaveAt: string | null
   skip: Skip[]
+  /** Empty until somebody changes a day by hand. From then on it has every day. */
+  days: DayPlan[]
 }
 
 export interface PlanRequest {
@@ -146,6 +168,30 @@ export interface TripOptions {
   outbound: JourneyOption[]
   inbound: JourneyOption[]
   hotels: HotelOption[]
+}
+
+export interface SightOption {
+  id: string
+  name: string
+  kinds: Interest[]
+  /** From the middle of the town */
+  kilometres: number
+  note: string
+  /** The days of the trip on which it is closed */
+  closedOn: string[]
+}
+
+export interface RestaurantOption {
+  id: string
+  name: string
+  kilometres: number
+  note: string | null
+}
+
+/** What people can add to their days, the best known sights first */
+export interface TripPlaces {
+  sights: SightOption[]
+  restaurants: RestaurantOption[]
 }
 
 export interface PlanningMessage {

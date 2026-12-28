@@ -1,6 +1,7 @@
-import { ArrowLeftRight, CloudSun, HeartHandshake } from 'lucide-react'
+import { ArrowLeftRight, CloudSun, HeartHandshake, Pencil } from 'lucide-react'
 import { useMemo, useState, type ReactNode, type Ref } from 'react'
 
+import { usePlanChange } from '../../hooks/usePlanChange'
 import { itemOf, type ChoiceActions, type ChoicePart } from '../../lib/choices'
 import { findDestination } from '../../lib/destinations'
 import { dateRange, money } from '../../lib/format'
@@ -10,7 +11,9 @@ import type { Comfort, PlanDay, PlanItem, TripPlan } from '../../types/planning'
 import DestinationPhoto from '../destinations/DestinationPhoto'
 import PriceCard from '../trip/PriceCard'
 import TripDays from '../trip/TripDays'
-import { Notice, textButton } from '../ui/basics'
+import { Notice, secondaryButton, textButton } from '../ui/basics'
+import ChangeMessage from './ChangeMessage'
+import EditDay from './EditDay'
 import PlanChoices from './PlanChoices'
 
 const COST_LABELS: Record<string, string> = {
@@ -68,7 +71,20 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
   const { startDate, endDate, travelers, budget, needs } = plan.request
   const plannedFor = needsText(needs)
   const days = useMemo(() => plan.days.map(toTripDay), [plan])
+  const change = usePlanChange(plan, choices)
   const [open, setOpen] = useState<ChoicePart | null>(null)
+  const [editedDate, setEditedDate] = useState<string | null>(null)
+  const hasOwnDays = plan.request.choices.days.length > 0
+
+  function compare(part: ChoicePart | null) {
+    change.clearError()
+    setOpen(part)
+  }
+
+  function edit(date: string | null) {
+    change.clearError()
+    setEditedDate(date)
+  }
 
   function renderChange({ key }: Stop) {
     const part = (['outbound', 'inbound', 'hotel'] as const).find((one) => {
@@ -80,7 +96,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
         <button
           type="button"
           aria-label={part === 'hotel' ? 'Compare hotels' : 'Compare trains, flights and cabs'}
-          onClick={() => setOpen(part)}
+          onClick={() => compare(part)}
           className={`${textButton} min-h-9 text-sm`}
         >
           <ArrowLeftRight aria-hidden className="size-4" />
@@ -142,7 +158,37 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
         </Notice>
       )}
 
-      {choices && <PlanChoices plan={plan} actions={choices} open={open} onOpen={setOpen} />}
+      {choices && (
+        <>
+          <PlanChoices plan={plan} load={choices.load} change={change} open={open} onOpen={compare} />
+          {!open && !editedDate && <ChangeMessage plan={plan} change={change} />}
+          <p className="text-slate-600">
+            {hasOwnDays
+              ? 'You arranged the days yourself. They stay like this when you choose another train or hotel. '
+              : 'Open a day to add something, take something out, or change the times.'}
+            {hasOwnDays && (
+              <button
+                type="button"
+                disabled={change.isBusy}
+                onClick={() => change.save({ ...plan.request.choices, days: [] })}
+                className={`${textButton} min-h-11`}
+              >
+                Let TripPilot plan the days again
+              </button>
+            )}
+          </p>
+          {editedDate && (
+            <EditDay
+              key={editedDate}
+              plan={plan}
+              date={editedDate}
+              loadPlaces={choices.loadPlaces}
+              change={change}
+              onClose={() => edit(null)}
+            />
+          )}
+        </>
+      )}
 
       <TripDays
         town={plan.destination.name}
@@ -150,6 +196,20 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
         total={plan.total}
         action={action}
         renderExtra={choices && renderChange}
+        renderDayAction={
+          choices &&
+          (({ date }) => (
+            <button
+              type="button"
+              disabled={change.isBusy}
+              onClick={() => edit(date)}
+              className={secondaryButton}
+            >
+              <Pencil aria-hidden className="size-4.5" />
+              Change this day
+            </button>
+          ))
+        }
         price={
           <PriceCard
             total={plan.total}

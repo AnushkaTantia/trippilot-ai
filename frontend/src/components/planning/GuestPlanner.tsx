@@ -18,6 +18,7 @@ import { isComplete, readPlanLink } from '../../lib/planLink'
 import {
   chooseAsGuest,
   getGuestOptions,
+  getGuestPlaces,
   getGuestPlan,
   getPlannerStatus,
   planAsGuest,
@@ -189,7 +190,12 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
           guest
             ? {
                 load: () => getGuestOptions(guest.key),
-                save: async (chosen) => setGuest(await chooseAsGuest(guest.key, chosen)),
+                loadPlaces: () => getGuestPlaces(guest.key),
+                save: async (chosen) => {
+                  const changed = await chooseAsGuest(guest.key, chosen)
+                  setGuest(changed)
+                  return changed.plan
+                },
               }
             : undefined
         }

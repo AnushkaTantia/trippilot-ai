@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-
-import { useAction } from '../../hooks/useAction'
+import type { PlanChange } from '../../hooks/usePlanChange'
 import {
   hasOwnCar,
   itemOf,
@@ -13,12 +11,13 @@ import { money, shortDate, time } from '../../lib/format'
 import { kindOf } from '../../lib/tripDays'
 import type { Choices, Skip, TripPlan } from '../../types/planning'
 import { TypeIcon } from '../trip/icons'
-import { Card, chipClass, chosenChipClass, Notice, Problem, secondaryButton } from '../ui/basics'
+import { Card, chipClass, chosenChipClass, secondaryButton } from '../ui/basics'
 import CompareDialog from './CompareDialog'
 
 interface PlanChoicesProps {
   plan: TripPlan
-  actions: ChoiceActions
+  load: ChoiceActions['load']
+  change: PlanChange
   /** The part that is being compared. Also opened from the days of the plan. */
   open: ChoicePart | null
   onOpen: (part: ChoicePart | null) => void
@@ -30,32 +29,11 @@ const PARTS: [ChoicePart, string][] = [
   ['hotel', 'Hotel'],
 ]
 
-function difference(before: number, after: number) {
-  if (Math.round(before) === Math.round(after)) return 'It costs the same as before.'
-  return `It costs ${money(Math.abs(after - before))} ${after < before ? 'less' : 'more'} than before.`
-}
-
 /** The biggest parts of the trip in one place, to compare them, change them or leave them out. */
-function PlanChoices({ plan, actions, open, onOpen }: PlanChoicesProps) {
+function PlanChoices({ plan, load, change, open, onOpen }: PlanChoicesProps) {
   const { choices } = plan.request
-  const { isBusy, error, run } = useAction()
-  // The price before the last change, to say what the change means
-  const [before, setBefore] = useState<number | null>(null)
-  const message = useRef<HTMLDivElement>(null)
-
-  // The change can start further down, in the days of the plan.
-  useEffect(() => {
-    if (before !== null) message.current?.scrollIntoView({ block: 'center' })
-  }, [before])
-
-  function save(changed: Choices) {
-    void run(async () => {
-      setBefore(null)
-      await actions.save(changed)
-      setBefore(plan.total)
-      onOpen(null)
-    })
-  }
+  const { isBusy, error } = change
+  const save = (changed: Choices) => change.save(changed, () => onOpen(null))
 
   const toggleSkip = (part: Skip) =>
     save({
@@ -136,22 +114,12 @@ function PlanChoices({ plan, actions, open, onOpen }: PlanChoicesProps) {
         )}
       </fieldset>
 
-      <div ref={message} aria-live="polite" className="mt-4 empty:hidden">
-        {isBusy && !open && <Notice tone="info">Changing your plan. This takes a few seconds.</Notice>}
-        {!isBusy && !error && before !== null && (
-          <Notice tone="success">
-            Your plan is changed. {difference(before, plan.total)}
-          </Notice>
-        )}
-        {!open && <Problem text={error} />}
-      </div>
-
       {open && (
         <CompareDialog
           key={open}
           part={open}
           plan={plan}
-          load={actions.load}
+          load={load}
           isSaving={isBusy}
           error={error}
           onChoose={save}

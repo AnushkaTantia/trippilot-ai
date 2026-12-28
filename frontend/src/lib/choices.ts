@@ -1,4 +1,11 @@
-import type { Choices, PlanItem, PlanRequest, TripOptions, TripPlan } from '../types/planning'
+import type {
+  Choices,
+  PlanItem,
+  PlanRequest,
+  TripOptions,
+  TripPlaces,
+  TripPlan,
+} from '../types/planning'
 
 /** A ticket, a car or a bed that people have already */
 export const OWN = 'OWN'
@@ -10,6 +17,7 @@ export const NO_CHOICES: Choices = {
   arriveAt: null,
   leaveAt: null,
   skip: [],
+  days: [],
 }
 
 /** The parts of a plan that people can compare */
@@ -18,7 +26,9 @@ export type ChoicePart = 'outbound' | 'inbound' | 'hotel'
 /** Where a plan gets its options from, and where a choice goes to */
 export interface ChoiceActions {
   load: () => Promise<TripOptions>
-  save: (choices: Choices) => Promise<void>
+  loadPlaces: () => Promise<TripPlaces>
+  /** Gives back the changed plan. */
+  save: (choices: Choices) => Promise<TripPlan>
 }
 
 /** The first long ride goes there, the last one goes home. */
@@ -48,7 +58,8 @@ const ifOwn = (choice: string | null) => (choice === OWN ? OWN : null)
 
 /** A train of one day is no answer for another day. What still fits the changed trip stays. */
 export function keepFitting(old: PlanRequest, changed: PlanRequest): PlanRequest {
-  const isSame = (...keys: (keyof PlanRequest)[]) => keys.every((key) => old[key] === changed[key])
+  const isSame = (...keys: (keyof PlanRequest)[]) =>
+    keys.every((key) => JSON.stringify(old[key]) === JSON.stringify(changed[key]))
   // The form was filled in before the last choice, so it does not know about it.
   const { choices } = old
   if (!isSame('destination')) {
@@ -64,6 +75,8 @@ export function keepFitting(old: PlanRequest, changed: PlanRequest): PlanRequest
         inbound: ifOwn(choices.inbound),
       }),
       ...(!isSame('startDate', 'endDate') && { arriveAt: null, leaveAt: null }),
+      // Whoever asks for other days wants new ones.
+      ...(!isSame('startDate', 'endDate', 'pace', 'interests', 'needs') && { days: [] }),
       ...(!isSame('comfort') && { hotel: ifOwn(choices.hotel) }),
     },
   }
