@@ -45,6 +45,11 @@ public class GuestPlan {
         this.expiresAt = expiresAt;
     }
 
+    public void replaceWith(String newTitle, String newPlan) {
+        this.title = newTitle;
+        this.plan = newPlan;
+    }
+
     public void takenInto(Long planningSessionId) {
         this.sessionId = planningSessionId;
     }

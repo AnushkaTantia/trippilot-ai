@@ -2,6 +2,7 @@ package com.trippilot.planning.plan;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,13 +27,36 @@ class JourneyPlanner {
     /** One main leg, plus the points where the cabs before and after it start and end. */
     record Journey(Offer offer, LocalDateTime departure, LocalDateTime arrival, Point from, Point to) {
 
+        /** Somebody who has a ticket or a car already. Only the time at the destination matters. */
+        private static Journey own(LocalDateTime time, Point destination) {
+            return new Journey(null, time, time, destination, destination);
+        }
+
+        boolean isOwn() {
+            return offer == null;
+        }
+
         boolean byRoad() {
-            return offer.type() == OfferType.CAB;
+            return !isOwn() && offer.type() == OfferType.CAB;
+        }
+
+        /** Stays the same when prices are looked up again, unlike the id of the offer. */
+        String key() {
+            return isOwn() ? Choices.OWN : key(offer, departure);
+        }
+
+        static String key(Offer offer, LocalDateTime departure) {
+            return "%s|%s|%s".formatted(offer.type(), departure, name(offer));
+        }
+
+        /** The class of a train or flight, or the kind of car. */
+        static String name(Offer offer) {
+            return offer.text("travelClass") == null ? offer.title() : offer.text("travelClass");
         }
 
         /** How long before departure to be at the airport or station. */
         int bufferMinutes() {
-            return switch (offer.type()) {
+            return isOwn() ? 0 : switch (offer.type()) {
                 case FLIGHT -> 120;
                 case TRAIN -> 45;
                 default -> 0;
@@ -42,10 +66,15 @@ class JourneyPlanner {
 
     record RoundTrip(Journey outbound, Journey inbound) { }
 
+    /** Everything that is possible, whatever somebody prefers. */
+    record Journeys(List<Journey> outbound, List<Journey> inbound) { }
+
     private static final double MAX_ROAD_KM = 450;
     private static final int LATEST_RETURN_SEARCH_DAYS = 3;
     /** What it is worth to one person, in rupees, to be in bed an hour earlier or longer. */
     private static final int NIGHT_HOUR_COST = 500;
+    /** More than any trip costs: what people chose themselves always wins. */
+    private static final double IGNORED_CHOICE = 1e9;
 
     private final TransportProvider flights;
     private final TransportProvider trains;
@@ -60,7 +89,7 @@ class JourneyPlanner {
         this.routes = routes;
     }
 
-    Optional<RoundTrip> plan(PlanRequest request, Point home, Point destination) {
+    Journeys search(PlanRequest request, Point home, Point destination) {
         List<Journey> outbound = search(request, home, destination, request.startDate()).stream()
                 .filter(journey -> !leaveBy(journey, home).isBefore(request.startDate().atStartOfDay()))
                 .toList();
@@ -75,27 +104,71 @@ class JourneyPlanner {
                         .forEach(inbound::add);
             }
         }
+        return new Journeys(outbound, inbound);
+    }
 
-        RoundTrip best = null;
-        double bestScore = Double.MAX_VALUE;
-        for (Journey out : outbound) {
-            for (Journey in : inbound) {
-                boolean staysOvernight = in.departure().toLocalDate().isAfter(out.arrival().toLocalDate());
-                if (staysOvernight) {
-                    // Time not spent at the destination counts as lost, whichever leg causes it.
-                    double score = cost(out, home, destination, request) + cost(in, destination, home, request)
-                            - hours(out.arrival(), in.departure()) * hourValue(request.comfort())
-                                    * request.travelers() * 0.5
-                            + atNight(request, leaveBy(out, home), arriveAt(out, destination))
-                            + atNight(request, leaveBy(in, destination), arriveAt(in, home));
-                    if (score < bestScore) {
-                        bestScore = score;
-                        best = new RoundTrip(out, in);
-                    }
-                }
-            }
+    Optional<RoundTrip> plan(PlanRequest request, Journeys found, Point home, Point destination) {
+        Choices choices = request.choices();
+        List<Journey> outbound = choices.hasOwnWayThere()
+                ? List.of(Journey.own(choices.arrival(request), destination))
+                : candidates(request, found.outbound(), choices.outbound());
+        List<Journey> inbound = choices.hasOwnWayBack()
+                ? List.of(Journey.own(choices.departure(request), destination))
+                : candidates(request, found.inbound(), choices.inbound());
+        return outbound.stream().flatMap(out -> inbound.stream().map(in -> new RoundTrip(out, in)))
+                .filter(trip -> staysOvernight(trip.outbound(), trip.inbound()))
+                .min(Comparator.comparingDouble(trip -> score(request, trip, home, destination)));
+    }
+
+    /** What fits the wishes, and what was chosen by hand even if it does not. */
+    private static List<Journey> candidates(PlanRequest request, List<Journey> journeys, String choice) {
+        return journeys.stream()
+                .filter(journey -> journey.key().equals(choice) || fitsWishes(request, journey, journeys)).toList();
+    }
+
+    private static boolean fitsWishes(PlanRequest request, Journey journey, List<Journey> all) {
+        Transport wanted = request.transport();
+        return switch (journey.offer().type()) {
+            case FLIGHT -> wanted == Transport.ANY || wanted == Transport.FLIGHT;
+            case TRAIN -> (wanted == Transport.ANY || wanted == Transport.TRAIN)
+                    && (request.comfort() == Comfort.BUDGET
+                            || !journey.offer().text("travelClass").startsWith("Sleeper"));
+            default -> (wanted == Transport.ANY || wanted == Transport.ROAD)
+                    && journey.offer().equals(pick(all.stream().filter(other -> other.byRoad()
+                            && other.departure().equals(journey.departure())).map(Journey::offer).toList(),
+                            request.comfort()));
+        };
+    }
+
+    static boolean staysOvernight(Journey out, Journey in) {
+        return in.departure().toLocalDate().isAfter(out.arrival().toLocalDate());
+    }
+
+    /** What a trip costs in money, time and sleep. The lowest is the best. */
+    static double score(PlanRequest request, RoundTrip trip, Point home, Point destination) {
+        Journey out = trip.outbound();
+        Journey in = trip.inbound();
+        // Time not spent at the destination counts as lost, whichever leg causes it.
+        double score = cost(out, home, destination, request) + cost(in, destination, home, request)
+                - hours(out.arrival(), in.departure()) * hourValue(request.comfort()) * request.travelers() * 0.5;
+        if (!out.isOwn()) {
+            score += atNight(request, leaveBy(out, home), arriveAt(out, destination));
         }
-        return Optional.ofNullable(best);
+        if (!in.isOwn()) {
+            score += atNight(request, leaveBy(in, destination), arriveAt(in, home));
+        }
+        return score + ignored(request.choices().outbound(), out) + ignored(request.choices().inbound(), in);
+    }
+
+    private static double ignored(String choice, Journey journey) {
+        return choice == null || choice.equals(journey.key()) ? 0 : IGNORED_CHOICE;
+    }
+
+    /** From one front door to the other. */
+    static long doorToDoorMinutes(Journey journey, Point start, Point end) {
+        LocalDateTime leave = journey.byRoad() ? journey.departure() : journey.departure().minusMinutes(
+                journey.bufferMinutes() + RouteService.estimate(start, journey.from()).minutes());
+        return ChronoUnit.MINUTES.between(leave, arriveAt(journey, end));
     }
 
     /** Small children and older people should not have to leave before six or arrive after ten at night. */
@@ -112,26 +185,14 @@ class JourneyPlanner {
 
     private List<Journey> search(PlanRequest request, Point from, Point to, LocalDate date) {
         List<Journey> results = new ArrayList<>();
-        Transport wanted = request.transport();
-        if (wanted == Transport.ANY || wanted == Transport.FLIGHT) {
-            flights.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
-        }
-        if (wanted == Transport.ANY || wanted == Transport.TRAIN) {
-            trains.search(from, to, date, request.party()).stream()
-                    .filter(offer -> request.comfort() == Comfort.BUDGET
-                            || !offer.text("travelClass").startsWith("Sleeper"))
-                    .forEach(offer -> results.add(scheduled(offer)));
-        }
-        if (wanted == Transport.ANY || wanted == Transport.ROAD) {
-            Route route = RouteService.estimate(from, to);
-            if (route.distanceKm() <= MAX_ROAD_KM) {
-                Route actual = routes.drive(from, to);
-                LocalDateTime departure = date.atTime(8, 0);
-                Offer cab = pick(cabs.search(actual.distanceKm(), request.travelers(), departure),
-                        request.comfort());
-                results.add(new Journey(cab, departure,
-                        departure.plusMinutes(Math.round(actual.minutes() * 1.15)), from, to));
-            }
+        flights.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
+        trains.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
+        if (RouteService.estimate(from, to).distanceKm() <= MAX_ROAD_KM) {
+            Route route = routes.drive(from, to);
+            LocalDateTime departure = date.atTime(8, 0);
+            LocalDateTime arrival = departure.plusMinutes(Math.round(route.minutes() * 1.15));
+            cabs.search(route.distanceKm(), request.travelers(), departure)
+                    .forEach(cab -> results.add(new Journey(cab, departure, arrival, from, to)));
         }
         return results;
     }
@@ -156,6 +217,9 @@ class JourneyPlanner {
     }
 
     private static double cost(Journey journey, Point start, Point end, PlanRequest request) {
+        if (journey.isOwn()) {
+            return 0;
+        }
         double transferKm = 0;
         double transferHours = 0;
         if (!journey.byRoad()) {

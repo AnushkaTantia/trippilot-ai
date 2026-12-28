@@ -58,7 +58,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             return new Limit("guest", limits.guestPlansPerHour(), HOUR,
                     "Many plans were made from your network. Create a free account to go on, or try again in an hour.");
         }
-        if (isPost && path.startsWith("/api/v1/planning/") || path.startsWith("/mcp")) {
+        boolean isPlanning = isPost || "PUT".equals(request.getMethod());
+        if (isPlanning && path.startsWith("/api/v1/planning/") || path.startsWith("/mcp")) {
             return new Limit("planning", limits.planning());
         }
         if (path.startsWith("/api/v1/destinations/") || path.startsWith(GUEST_PLANS)) {

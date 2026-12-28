@@ -14,9 +14,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.planning.entity.GuestPlan;
+import com.trippilot.planning.plan.Choices;
 import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.PlanStep;
+import com.trippilot.planning.plan.TripOptions;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.repository.GuestPlanRepository;
 import com.trippilot.planning.service.PlanningService.SessionView;
@@ -62,6 +64,21 @@ public class GuestPlanService {
         GuestPlan found = plans.findByIdAndSessionIdIsNullAndExpiresAtAfter(key, now())
                 .orElseThrow(GuestPlanService::notFound);
         return new GuestPlanView(key, json.readValue(found.getPlan(), TripPlan.class));
+    }
+
+    public TripOptions options(String key) {
+        return assembler.options(get(key).plan());
+    }
+
+    /** Plans the same trip again with what somebody chose. */
+    public GuestPlanView choose(String key, Choices choices) {
+        TripPlan plan = assembler.assemble(get(key).plan().request().withChoices(choices));
+        return transaction.execute(status -> {
+            GuestPlan found = plans.findForUpdate(key, now()).filter(kept -> kept.getSessionId() == null)
+                    .orElseThrow(GuestPlanService::notFound);
+            found.replaceWith(plan.title(), json.writeValueAsString(plan));
+            return new GuestPlanView(key, plan);
+        });
     }
 
     /** Moves the plan into an account. Doing it again gives the same person the same plan. */

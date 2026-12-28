@@ -29,7 +29,8 @@ public record PlanRequest(
         @Size(max = 6) List<PlaceKind> interests,
         @Size(max = 20) List<String> includePlaceIds,
         @Size(max = 50) List<String> excludePlaceIds,
-        @Valid Needs needs) {
+        @Valid Needs needs,
+        @Valid Choices choices) {
 
     public enum Transport { ANY, TRAIN, FLIGHT, ROAD }
 
@@ -49,7 +50,7 @@ public record PlanRequest(
             BigDecimal budget, Transport transport, Comfort comfort, Pace pace, List<PlaceKind> interests,
             List<String> includePlaceIds, List<String> excludePlaceIds) {
         this(origin, destination, startDate, endDate, travelers, budget, transport, comfort, pace, interests,
-                includePlaceIds, excludePlaceIds, null);
+                includePlaceIds, excludePlaceIds, null, null);
     }
 
     public PlanRequest {
@@ -60,6 +61,7 @@ public record PlanRequest(
         includePlaceIds = includePlaceIds == null ? List.of() : List.copyOf(includePlaceIds);
         excludePlaceIds = excludePlaceIds == null ? List.of() : List.copyOf(excludePlaceIds);
         needs = needs == null ? Needs.NONE : needs;
+        choices = choices == null ? Choices.NONE : choices;
     }
 
     Party party() {
@@ -73,16 +75,21 @@ public record PlanRequest(
     /** The same trip to another place, without the sights that were chosen for this one. */
     public PlanRequest withDestination(String newDestination) {
         return new PlanRequest(origin, newDestination, startDate, endDate, travelers, budget, transport,
-                comfort, pace, interests, List.of(), List.of(), needs);
+                comfort, pace, interests, List.of(), List.of(), needs, choices.forAnotherPlace());
+    }
+
+    public PlanRequest withChoices(Choices newChoices) {
+        return new PlanRequest(origin, destination, startDate, endDate, travelers, budget, transport,
+                comfort, pace, interests, includePlaceIds, excludePlaceIds, needs, newChoices);
     }
 
     PlanRequest withTransport(Transport newTransport) {
         return new PlanRequest(origin, destination, startDate, endDate, travelers, budget, newTransport,
-                comfort, pace, interests, includePlaceIds, excludePlaceIds, needs);
+                comfort, pace, interests, includePlaceIds, excludePlaceIds, needs, choices);
     }
 
     PlanRequest withComfort(Comfort newComfort) {
         return new PlanRequest(origin, destination, startDate, endDate, travelers, budget, transport,
-                newComfort, pace, interests, includePlaceIds, excludePlaceIds, needs);
+                newComfort, pace, interests, includePlaceIds, excludePlaceIds, needs, choices);
     }
 }

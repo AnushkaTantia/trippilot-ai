@@ -32,9 +32,11 @@ import com.trippilot.itinerary.repository.ItineraryItemRepository;
 import com.trippilot.itinerary.service.ItineraryService;
 import com.trippilot.planning.entity.PlanningMessage;
 import com.trippilot.planning.entity.PlanningSession;
+import com.trippilot.planning.plan.Choices;
 import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.PlanStep;
+import com.trippilot.planning.plan.TripOptions;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.plan.TripPlan.Day;
 import com.trippilot.planning.plan.TripPlan.Item;
@@ -139,6 +141,38 @@ public class PlanningService {
     public List<SessionSummary> list(String email) {
         return sessions.findTop20ByUserIdOrderByIdDesc(currentUser.require(email).getId())
                 .stream().map(this::summary).toList();
+    }
+
+    /** What people can choose instead of what is in the plan. */
+    public TripOptions options(String email, Long sessionId) {
+        PlanningSession session = find(currentUser.require(email), sessionId);
+        requireOpen(session);
+        return assembler.options(requirePlan(session));
+    }
+
+    /** Plans the same trip again with what somebody chose. */
+    public SessionView choose(String email, Long sessionId, Choices choices) {
+        User user = currentUser.require(email);
+        PlanningSession session = find(user, sessionId);
+        requireOpen(session);
+        if (!busy.add(sessionId)) {
+            throw new ConflictException("TripPilot is still working on this plan. Try again in a moment.");
+        }
+        try {
+            saveProposal(user.getId(), sessionId,
+                    assembler.assemble(requirePlan(session).request().withChoices(choices)));
+        } finally {
+            busy.remove(sessionId);
+        }
+        return get(email, sessionId);
+    }
+
+    private TripPlan requirePlan(PlanningSession session) {
+        TripPlan plan = plan(session);
+        if (plan == null) {
+            throw new ConflictException("There is no plan yet.");
+        }
+        return plan;
     }
 
     public SessionView get(String email, Long sessionId) {

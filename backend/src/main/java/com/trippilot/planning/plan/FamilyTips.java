@@ -17,14 +17,14 @@ final class FamilyTips {
 
     private FamilyTips() { }
 
-    static List<String> of(PlanRequest request, Set<OfferType> travel) {
+    static List<String> of(PlanRequest request, Set<OfferType> booked) {
         Needs needs = request.needs();
         Party party = request.party();
         List<String> tips = new ArrayList<>();
         if (needs.wantsCalmDays() && request.pace() != PlanRequest.Pace.RELAXED) {
             tips.add("We kept the days calm: fewer sights, and time to rest after lunch.");
         }
-        if (travel.contains(OfferType.TRAIN)) {
+        if (booked.contains(OfferType.TRAIN)) {
             if (party.youngerThan(FREE_TRAIN_AGE) > 0) {
                 tips.add("Children under 5 go by train for free if they share your berth. This plan counts on that.");
             }
@@ -37,21 +37,24 @@ final class FamilyTips {
                         + "get a lower berth if one is free.");
             }
         }
-        if (travel.contains(OfferType.FLIGHT) && party.youngerThan(LAP_AGE) > 0) {
+        if (booked.contains(OfferType.FLIGHT) && party.youngerThan(LAP_AGE) > 0) {
             tips.add("Babies under 2 fly on your lap. Airlines take a fee for that, about ₹3,000 for each flight.");
         }
         if (needs.walking() == Walking.WHEELCHAIR) {
-            tips.add("Before you book the hotel, ask for a room and a bathroom without steps.");
-            if (travel.contains(OfferType.FLIGHT)) {
+            if (booked.contains(OfferType.HOTEL)) {
+                tips.add("Before you book the hotel, ask for a room and a bathroom without steps.");
+            }
+            if (booked.contains(OfferType.FLIGHT)) {
                 tips.add("Ask the airline for wheelchair help when you book, at the latest 48 hours before the flight.");
             }
-            if (travel.contains(OfferType.TRAIN)) {
+            if (booked.contains(OfferType.TRAIN)) {
                 tips.add("Ask the station a day before about a wheelchair and help with boarding.");
             }
-        } else if (needs.walking() == Walking.LITTLE || needs.seniors() > 0) {
+        } else if (booked.contains(OfferType.HOTEL)
+                && (needs.walking() == Walking.LITTLE || needs.seniors() > 0)) {
             tips.add("Ask the hotel for a room on the ground floor or near a lift.");
         }
-        if (party.needsExtraBed()) {
+        if (booked.contains(OfferType.HOTEL) && party.needsExtraBed()) {
             tips.add("Ask the hotel for an extra bed. It can cost more, and is not in this plan.");
         }
         return tips;

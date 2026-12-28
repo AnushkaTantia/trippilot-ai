@@ -37,12 +37,12 @@ class FamilyPlanTest {
             List<Food> food, String foodNote) {
         return world.assembler().assemble(new PlanRequest("Bhubaneswar", "Kochi", START, START.plusDays(5), travelers,
                 null, transport, null, Pace.MODERATE, null, null, null,
-                new Needs(childAges, seniors, walking, food, foodNote)));
+                new Needs(childAges, seniors, walking, food, foodNote), null));
     }
 
     private TripPlan planWith(Needs needs) {
         return world.assembler().assemble(new PlanRequest("Bhubaneswar", "Kochi", START, START.plusDays(5), 2,
-                null, Transport.FLIGHT, null, Pace.MODERATE, null, null, null, needs));
+                null, Transport.FLIGHT, null, Pace.MODERATE, null, null, null, needs, null));
     }
 
     private void palaceWith(Integer fee, Walk walk, Integer freeUnder) {
@@ -144,7 +144,7 @@ class FamilyPlanTest {
         palaceWith(100, Walk.HARD, null);
         TripPlan plan = world.assembler().assemble(new PlanRequest("Bhubaneswar", "Kochi", START, START.plusDays(5), 2,
                 null, Transport.FLIGHT, null, null, null, List.of("famous"), null,
-                new Needs(null, null, Walking.WHEELCHAIR, null, null)));
+                new Needs(null, null, Walking.WHEELCHAIR, null, null), null));
 
         assertThat(palace(plan).note()).contains("long and steep");
     }
