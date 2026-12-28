@@ -21,13 +21,22 @@ interface TripDaysProps {
   /** The price and everything that belongs to it */
   price: ReactNode
   renderExtra?: (stop: Stop) => ReactNode
+  renderDayAction?: (day: TripDay) => ReactNode
 }
 
 /**
  * The days of a trip with a map and the price. With enough space these stay beside the days,
  * otherwise the map is above the day and the price below it.
  */
-function TripDays({ town, days, total, action, price, renderExtra }: TripDaysProps) {
+function TripDays({
+  town,
+  days,
+  total,
+  action,
+  price,
+  renderExtra,
+  renderDayAction,
+}: TripDaysProps) {
   const id = useId()
   const [selected, setSelected] = useState(
     // During the trip, today is what people want to see.
@@ -80,6 +89,7 @@ function TripDays({ town, days, total, action, price, renderExtra }: TripDaysPro
                 photos={photos}
                 onShowOnMap={showOnMap}
                 renderExtra={renderExtra}
+                action={renderDayAction?.(day)}
               />
             ) : (
               <DayOverview days={days} photos={photos} onSelect={open} />

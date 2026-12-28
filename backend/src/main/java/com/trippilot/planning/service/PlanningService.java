@@ -37,6 +37,7 @@ import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.PlanStep;
 import com.trippilot.planning.plan.TripOptions;
+import com.trippilot.planning.plan.TripPlaces;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.plan.TripPlan.Day;
 import com.trippilot.planning.plan.TripPlan.Item;
@@ -150,7 +151,14 @@ public class PlanningService {
         return assembler.options(requirePlan(session));
     }
 
-    /** Plans the same trip again with what somebody chose. */
+    /** What people can add to their days. */
+    public TripPlaces places(String email, Long sessionId) {
+        PlanningSession session = find(currentUser.require(email), sessionId);
+        requireOpen(session);
+        return assembler.places(requirePlan(session));
+    }
+
+    /** Plans the same trip again with what somebody chose or changed. */
     public SessionView choose(String email, Long sessionId, Choices choices) {
         User user = currentUser.require(email);
         PlanningSession session = find(user, sessionId);
@@ -160,7 +168,7 @@ public class PlanningService {
         }
         try {
             saveProposal(user.getId(), sessionId,
-                    assembler.assemble(requirePlan(session).request().withChoices(choices)));
+                    assembler.choose(requirePlan(session), choices));
         } finally {
             busy.remove(sessionId);
         }

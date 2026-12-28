@@ -27,7 +27,8 @@ http://localhost:8080/swagger-ui.html.
 | `POST /planning/guest-plans/{key}/claim` | Move such a plan into the account of whoever is logged in |
 | `POST /planning/plans` | Plan from a form |
 | `GET /planning/sessions/{id}/options`, `GET /planning/guest-plans/{key}/options` | Trains, flights, cabs and hotels to choose from |
-| `PUT /planning/sessions/{id}/choices`, `PUT /planning/guest-plans/{key}/choices` | Choose, or leave something out |
+| `GET /planning/sessions/{id}/places`, `GET /planning/guest-plans/{key}/places` | Sights and restaurants to add to a day |
+| `PUT /planning/sessions/{id}/choices`, `PUT /planning/guest-plans/{key}/choices` | Choose, leave something out, or arrange the days by hand |
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
 | `GET /trips/{id}/itinerary` | The plan, day by day |
@@ -87,6 +88,31 @@ plan has `chosen: true`. A choice is the `key` of a fare or the `id` of a hotel.
 - What somebody takes care of has the `costSource` `NONE` and no offer, so it is not on the booking list.
 - A choice that no longer exists is replaced, and `warnings` says so.
 - A plan that is saved as a trip answers with 409.
+
+## Arranging the days by hand
+
+`days` in the choices replaces the days that TripPilot planned. Send every day of the trip: one that is missing is free.
+Without `days`, or with an empty list, TripPilot plans them.
+
+```json
+{
+  "days": [{
+    "date": "2027-02-11",
+    "stops": [
+      { "kind": "VISIT", "placeId": "osm-way-375257537", "title": "Taj Mahal", "start": "07:15", "minutes": 120 },
+      { "kind": "LUNCH", "title": "Lunch nearby" },
+      { "kind": "EVENT", "title": "Visit Aunt Meera", "start": "16:00" },
+      { "kind": "DINNER", "placeId": "osm-node-123", "title": "Dinner at Dasaprakash" }
+    ]
+  }]
+}
+```
+
+- The stops stay in this order. Without `start` they begin as soon as people can be there, and without `minutes` they
+  take as long as usual.
+- `warnings` says when a sight is closed at that time, or when a wanted time is too early to be there.
+- A changed day with something that does not fit is refused with status 400 and the reason. If a day becomes too short
+  later, because of another train, the stop is left out and `warnings` says so.
 
 ## Fees, opening hours and weather in a plan
 

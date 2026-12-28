@@ -30,6 +30,7 @@ import {
   approvePlan,
   choose,
   getOptions,
+  getPlaces,
   getPlannerStatus,
   getSession,
   getSessions,
@@ -38,7 +39,7 @@ import {
   startSession,
 } from '../../services/planningService'
 import { getPreferences } from '../../services/tripDetailsService'
-import type { PlanningSession, PlanRequest } from '../../types/planning'
+import type { PlanningSession, PlanRequest, TripPlan } from '../../types/planning'
 
 const EMPTY: PlanningSession = {
   id: 0,
@@ -184,9 +185,11 @@ function Planner({ pageKey }: { pageKey: string }) {
 
   const choices: ChoiceActions = {
     load: () => getOptions(session.id, token),
+    loadPlaces: () => getPlaces(session.id, token),
     save: async (chosen) => {
       const changed = await choose(session.id, chosen, token)
       setSession((old) => (old.id === changed.id ? changed : old))
+      return changed.plan as TripPlan
     },
   }
 

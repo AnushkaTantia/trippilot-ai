@@ -27,6 +27,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
   prices are shown as the estimates they are.
 - **You choose.** Compare trains, flights, cabs and hotels, pick another one, or leave out what you have already, such as
   your own car. The plan is built again around it.
+- **Every day can be changed by hand.** Take out, add, move and re-time what you do. The planner keeps the times, cabs,
+  opening hours and costs right, and every change can be undone.
 - **Plans for the whole family.** Ages of children, people over 60, walking limits and food change the fares, rooms,
   sights, restaurants and the length of the days.
 - **Knows when to go.** Checked entry fees, closed days and opening hours for well-known sights, seasons in which a

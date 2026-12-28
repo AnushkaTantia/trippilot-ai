@@ -59,7 +59,7 @@ public class SecurityConfig {
                     // Visitors can look around and plan. Only saving needs an account. Limited per address.
                     .requestMatchers(HttpMethod.GET, "/api/v1/destinations/**",
                             "/api/v1/planning/status", "/api/v1/planning/guest-plans/*",
-                            "/api/v1/planning/guest-plans/*/options").permitAll()
+                            "/api/v1/planning/guest-plans/*/options", "/api/v1/planning/guest-plans/*/places").permitAll()
                     .requestMatchers(HttpMethod.PUT, "/api/v1/planning/guest-plans/*/choices").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/planning/guest-plans",
                             "/api/v1/destinations/photos").permitAll()

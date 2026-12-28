@@ -29,7 +29,8 @@ public record TripPlan(
 
     public enum Category { TRANSPORT, STAY, LOCAL_TRAVEL, FOOD, ACTIVITIES }
 
-    public enum ItemType { TRAVEL, CAB, STAY, VISIT, MEAL }
+    /** EVENT is something that people added themselves. */
+    public enum ItemType { TRAVEL, CAB, STAY, VISIT, MEAL, EVENT }
 
     /** PROVIDER: a bookable price. CHECKED: looked up by us. ESTIMATE: our own guess. NONE: nothing to pay. */
     public enum CostSource { PROVIDER, CHECKED, ESTIMATE, NONE }

@@ -24,7 +24,18 @@ import java.util.stream.Collectors;
 public final class OpeningHours {
 
     /** The text says how the hours were given: "sunrise to sunset" is more honest than our guess of the time. */
-    public record Period(LocalTime from, LocalTime to, String text) { }
+    public record Period(LocalTime from, LocalTime to, String text) {
+
+        /** The same hours with the real sunrise and sunset of a day. */
+        public Period in(Daylight light) {
+            return new Period(text.startsWith("sunrise") ? light.sunrise() : from,
+                    text.endsWith("sunset") ? light.sunset() : to, text);
+        }
+
+        public boolean followsTheSun() {
+            return text.contains("sun");
+        }
+    }
 
     private record Season(MonthDay from, MonthDay to) {
         boolean contains(LocalDate date) {
@@ -158,9 +169,13 @@ public final class OpeningHours {
         return !on(date).isEmpty();
     }
 
-    /** "Open 10:00 to 17:00, closed on Mondays", as somebody needs it on a day when it is open. */
+    /** "Open 10:00 to 17:00, closed on Mondays". On a closed day, these are the hours of the next open one. */
     public String describe(LocalDate date) {
-        List<Period> periods = on(date);
+        List<Period> periods = date.datesUntil(date.plusWeeks(1)).map(this::on)
+                .filter(hours -> !hours.isEmpty()).findFirst().orElse(List.of());
+        if (periods.isEmpty()) {
+            return "Closed at this time of the year";
+        }
         String hours = periods.stream().map(Period::text).collect(Collectors.joining(" and "));
         String closed = Arrays.stream(DayOfWeek.values()).filter(day -> on(date, day).isEmpty())
                 .map(day -> day.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + "s")

@@ -18,7 +18,8 @@ How to work
 - If they have a ticket or go in their own car, set choices.outbound and choices.inbound to OWN, with arriveAt and
   leaveAt if you know the times. If they stay with family or friends, set choices.hotel to OWN. Use choices.skip for
   CABS or FOOD they do not need. Other values in choices were picked by the traveller on the page: keep them exactly,
-  but leave them out when towns, dates or the wanted transport change.
+  but leave them out when towns, dates or the wanted transport change. choices.days are days the traveller arranged by
+  hand: keep them, but leave them out when the traveller wants other sights, another pace or new days from you.
 - If a tool returns an error, fix the input or explain the problem in plain words.
 - Use search_travel_guides for seasons, customs, packing and advice for children or older people.
 

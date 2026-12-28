@@ -1,5 +1,6 @@
 import {
   BedDouble,
+  CalendarHeart,
   CarTaxiFront,
   Circle,
   Luggage,
@@ -19,6 +20,7 @@ const TYPES: Record<string, [LucideIcon, string]> = {
   HOTEL: [BedDouble, 'bg-indigo-50 text-indigo-700'],
   VISIT: [MapPin, 'bg-accent-100 text-accent-700'],
   MEAL: [Utensils, 'bg-orange-50 text-orange-700'],
+  EVENT: [CalendarHeart, 'bg-emerald-50 text-emerald-700'],
   RESTAURANT: [Utensils, 'bg-orange-50 text-orange-700'],
 }
 

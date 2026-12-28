@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.trippilot.planning.plan.Choices;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.TripOptions;
+import com.trippilot.planning.plan.TripPlaces;
 import com.trippilot.planning.service.GuestPlanService;
 import com.trippilot.planning.service.GuestPlanService.GuestPlanView;
 import com.trippilot.planning.service.PlanningService.SessionView;
@@ -55,6 +56,11 @@ class GuestPlanController {
     @GetMapping("/{key}/options")
     TripOptions options(@PathVariable String key) {
         return plans.options(key);
+    }
+
+    @GetMapping("/{key}/places")
+    TripPlaces places(@PathVariable String key) {
+        return plans.places(key);
     }
 
     @PutMapping("/{key}/choices")
