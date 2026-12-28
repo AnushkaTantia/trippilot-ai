@@ -26,6 +26,9 @@ port. Administration goes through AWS Systems Manager.
    aws ssm put-parameter --name /trippilot/env --type SecureString --value file://production.env
    ```
 
+   Nobody can create an account without emails. Fill in the `MAIL_` lines with the SMTP login of a mail company, and
+   set up SPF and DKIM for your domain there, so that the codes do not end up in the spam folder.
+
 2. Create the server.
 
    ```bash
@@ -59,6 +62,7 @@ Open a shell with `aws ssm start-session --target <instance-id>`.
 |---|---|---|
 | Bookings stay in `BOOKING` or `COMPENSATING` | Logs of core-service, health of the simulator | Fix or restart the provider. The saga continues by itself |
 | No notifications | `SELECT COUNT(*) FROM outbox_events WHERE published_at IS NULL` | If it grows, check Kafka. If not, check notification-service |
+| People get no codes for new accounts | Logs of notification-service: "was not sent" | Check the `MAIL_` settings and the mail company. Emails are tried five times within 45 minutes |
 | Notifications missing for some trips | Topics ending in `-dlt` | Fix the cause, then send the messages again |
 | "Daily AI limit reached" | Table `ai_usage` | Wait until tomorrow, or raise `AI_DAILY_TOKEN_LIMIT` |
 | Paid, but still "Waiting for payment" | Razorpay's list of webhook deliveries | Check the webhook secret, then deliver it again |

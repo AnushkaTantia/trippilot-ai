@@ -4,7 +4,8 @@ The complete, always current description is generated from the code: run core-se
 http://localhost:8080/swagger-ui.html.
 
 - All addresses start with `/api/v1`.
-- Log in with `POST /auth/login` and send the token as `Authorization: Bearer <token>`.
+- Log in with `POST /auth/login` and send the token as `Authorization: Bearer <token>`. It works for 15 minutes.
+  `POST /auth/refresh` gives the next one, with the cookie that logging in has set.
 - Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). Show `detail` to the user.
 - Send `X-Request-Id` to find a request in the logs again. Every response has one.
 
@@ -21,6 +22,10 @@ http://localhost:8080/swagger-ui.html.
 
 | Call | |
 |---|---|
+| `POST /auth/register`, `POST /auth/register/{id}/confirm` | Ask for an account, then confirm it with the code from the email. Logs in too |
+| `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Log in, stay logged in, log out |
+| `POST /auth/password/forgot`, `POST /auth/password/reset` | Get a link by email, then choose a new password with it |
+| `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Where somebody is logged in, and how to end it |
 | `GET /destinations/towns?text=` | Towns while somebody is typing. No login needed |
 | `GET /destinations/places`, `POST /destinations/photos` | Sights in a town, and free photos of sights with their credits. No login needed |
 | `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
@@ -143,4 +148,4 @@ Without `days`, or with an empty list, TripPilot plans them.
 ## MCP
 
 `POST /mcp` is a stateless [Model Context Protocol](https://modelcontextprotocol.io) server with the planning tools. It
-uses the same login token.
+uses the same login token, so an assistant needs a new one every 15 minutes.
