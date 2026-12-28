@@ -1,3 +1,4 @@
+import { CloudSun } from 'lucide-react'
 import { useMemo, type ReactNode, type Ref } from 'react'
 
 import { findDestination } from '../../lib/destinations'
@@ -28,6 +29,12 @@ function weatherText(weather: PlanDay['weather']): string | null {
     weather &&
     `${weather.summary}, ${weather.minCelsius} to ${weather.maxCelsius} °C, ${weather.rainChancePercent}% chance of rain`
   )
+}
+
+function climateText({ minCelsius, maxCelsius, rainyDaysInTen }: NonNullable<TripPlan['climate']>) {
+  const rain =
+    rainyDaysInTen <= 1 ? 'little rain' : `rain on about ${rainyDaysInTen} of 10 days`
+  return `Usually ${minCelsius} to ${maxCelsius} °C at this time of year, ${rain}`
 }
 
 const toTripDay = (day: PlanDay): TripDay => ({
@@ -77,6 +84,12 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanView
             <p className="mt-1 text-lg text-slate-600">
               {dateRange(startDate, endDate)}, {people(travelers)}, {COMFORT[plan.comfort]}
             </p>
+            {plan.climate && (
+              <p className="mt-1 flex items-start gap-1.5 text-slate-600">
+                <CloudSun aria-hidden className="mt-0.5 size-5 shrink-0" />
+                {climateText(plan.climate)}
+              </p>
+            )}
           </div>
           {changeButton}
         </div>
@@ -84,7 +97,8 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanView
 
       {plan.warnings.length > 0 && (
         <Notice tone="warning">
-          <ul className="space-y-1">
+          <p className="font-semibold">Good to know</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
             {plan.warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -127,7 +141,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanView
 
       <p className="text-sm text-slate-600">
         All times and prices are estimates, not live offers. You see the real ones on the website
-        where you book.
+        where you book. Entry fees and opening hours can change, so check them before you go.
       </p>
     </div>
   )

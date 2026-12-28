@@ -81,7 +81,7 @@ function DayTimeline({ day, photos, onShowOnMap, renderExtra }: DayTimelineProps
                   >
                     {stop.title}
                   </p>
-                  {stop.cost != null && stop.cost > 0 && (
+                  {stop.cost != null && (stop.cost > 0 || isVisit(stop)) && (
                     <p className="shrink-0 tabular-nums text-slate-800">{money(stop.cost)}</p>
                   )}
                 </div>

@@ -36,7 +36,7 @@ export interface PlanItem {
   end: string | null
   place: Place | null
   cost: number
-  costSource: 'PROVIDER' | 'ESTIMATE' | 'NONE'
+  costSource: 'PROVIDER' | 'CHECKED' | 'ESTIMATE' | 'NONE'
 }
 
 export interface PlanDay {
@@ -63,6 +63,12 @@ export interface TripPlan {
   total: number
   alternatives: { comfort: Comfort; total: number }[]
   warnings: string[]
+  /** What the weather is usually like, for days that no forecast reaches yet */
+  climate: {
+    minCelsius: number
+    maxCelsius: number
+    rainyDaysInTen: number
+  } | null
 }
 
 export interface PlanningMessage {
