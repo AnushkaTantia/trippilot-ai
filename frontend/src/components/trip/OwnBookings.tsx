@@ -56,6 +56,7 @@ function facts({ type, details }: ToBook): [string, string][] {
 
 const TIPS: Record<string, string> = {
   TRAIN: 'Pick any train that leaves near this time. If your timing changes a lot, plan the trip again.',
+  BUS: 'Choose your date on the website, and any bus that leaves near this time. If you find none, ask at the bus stand: many government buses sell tickets only there.',
   FLIGHT: 'Pick any flight that leaves near this time.',
   HOTEL: 'If this hotel is full or not listed, any hotel in the same area fits your plan.',
   CAB: 'Book an outstation cab for this ride.',

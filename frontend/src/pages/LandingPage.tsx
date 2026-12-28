@@ -24,11 +24,11 @@ const STEPS = [
   },
   {
     title: 'Get the whole plan',
-    text: 'Cabs, trains or flights, hotel, sights and meals in one timetable, with what each part is likely to cost. Change it until you like it.',
+    text: 'Trains, buses, flights or cabs, hotel, sights and meals in one timetable, with what each part is likely to cost. Change it until you like it.',
   },
   {
     title: 'Book on the real websites',
-    text: 'TripPilot opens IRCTC, airlines and hotels with your dates, and keeps all your booking numbers in one place.',
+    text: 'TripPilot opens the right websites for trains, buses, flights and hotels, and keeps all your booking numbers in one place.',
   },
   {
     title: 'Go together',

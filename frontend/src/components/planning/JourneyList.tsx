@@ -9,12 +9,14 @@ import { Mark, OptionControls, OptionList } from './OptionControls'
 
 const TYPES: [JourneyOption['type'], string][] = [
   ['TRAIN', 'Trains'],
+  ['BUS', 'Buses'],
   ['FLIGHT', 'Flights'],
-  ['CAB', 'By road'],
+  ['CAB', 'Cabs'],
 ]
 
 const NAMES: Record<JourneyOption['type'], string> = {
   TRAIN: 'Train',
+  BUS: 'Bus',
   FLIGHT: 'Flight',
   CAB: 'Cab the whole way',
 }
@@ -79,7 +81,7 @@ interface JourneyListProps {
   onChoose: (key: string) => void
 }
 
-/** Trains, flights and rides, with a price for each class. */
+/** Trains, buses, flights and rides, with a price for each class. */
 function JourneyList({ journeys, onChoose }: JourneyListProps) {
   const [type, setType] = useState<JourneyOption['type'] | 'ALL'>('ALL')
   const [sort, setSort] = useState<Sort>('best')

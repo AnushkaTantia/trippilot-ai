@@ -12,7 +12,7 @@ const STEPS: [PlanStep, string][] = [
   ['TOWNS', 'Finding your towns'],
   ['HOTELS', 'Looking for hotels'],
   ['SIGHTS', 'Choosing sights and restaurants'],
-  ['TRAVEL', 'Comparing trains, flights and roads'],
+  ['TRAVEL', 'Comparing trains, buses, flights and cabs'],
   ['COSTS', 'Adding up the costs'],
 ]
 

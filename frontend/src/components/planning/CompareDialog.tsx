@@ -79,7 +79,7 @@ function CompareDialog({ part, plan, load, isSaving, error, onChoose, onClose }:
           ? 'These hotels are real, but the prices are estimates.'
           : 'These are typical times and prices, not a live timetable.'}{' '}
         You see the real ones where you book.
-        {travelers > 1 && ` Prices are for all ${travelers} of you.`}
+        {travelers > 1 && ` Prices are for ${travelers === 2 ? 'both' : `all ${travelers}`} of you.`}
       </p>
       {!options.data &&
         (options.error ? (

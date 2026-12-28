@@ -1,5 +1,6 @@
 import {
   BedDouble,
+  BusFront,
   CalendarHeart,
   CarTaxiFront,
   Circle,
@@ -15,6 +16,7 @@ const TYPES: Record<string, [LucideIcon, string]> = {
   TRAVEL: [Luggage, 'bg-brand-50 text-brand-700'],
   FLIGHT: [Plane, 'bg-brand-50 text-brand-700'],
   TRAIN: [TrainFront, 'bg-brand-50 text-brand-700'],
+  BUS: [BusFront, 'bg-brand-50 text-brand-700'],
   CAB: [CarTaxiFront, 'bg-slate-100 text-slate-700'],
   STAY: [BedDouble, 'bg-indigo-50 text-indigo-700'],
   HOTEL: [BedDouble, 'bg-indigo-50 text-indigo-700'],
