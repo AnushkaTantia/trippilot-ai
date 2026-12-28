@@ -26,6 +26,8 @@ http://localhost:8080/swagger-ui.html.
 | `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
 | `POST /planning/guest-plans/{key}/claim` | Move such a plan into the account of whoever is logged in |
 | `POST /planning/plans` | Plan from a form |
+| `GET /planning/sessions/{id}/options`, `GET /planning/guest-plans/{key}/options` | Trains, flights, cabs and hotels to choose from |
+| `PUT /planning/sessions/{id}/choices`, `PUT /planning/guest-plans/{key}/choices` | Choose, or leave something out |
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
 | `GET /trips/{id}/itinerary` | The plan, day by day |
@@ -63,6 +65,28 @@ The first plan for a town can take a while. With `Accept: text/event-stream`, `P
 | `step` | What is starting: `TOWNS`, `HOTELS`, `SIGHTS`, `TRAVEL` or `COSTS` |
 | `done` | The same answer as without events |
 | `error` | Why there is no plan, as a text for the user |
+
+## Choosing
+
+The options of a plan are three lists: `outbound`, `inbound` and `hotels`, the best for this trip first. What is in the
+plan has `chosen: true`. A choice is the `key` of a fare or the `id` of a hotel. The answer is the new plan.
+
+```json
+{
+  "outbound": "TRAIN|2027-02-10T17:35|AC 3 Tier (3A)",
+  "inbound": "OWN", "leaveAt": "2027-02-13T15:00",
+  "hotel": null,
+  "skip": ["FOOD"]
+}
+```
+
+- `null` or nothing: TripPilot chooses. Send all choices every time, because they replace the ones before.
+- `OWN`: they have a ticket, a car or a place to stay. `arriveAt` and `leaveAt` say when they reach and leave the
+  destination.
+- `skip` can contain `CABS` and `FOOD`.
+- What somebody takes care of has the `costSource` `NONE` and no offer, so it is not on the booking list.
+- A choice that no longer exists is replaced, and `warnings` says so.
+- A plan that is saved as a trip answers with 409.
 
 ## Fees, opening hours and weather in a plan
 
