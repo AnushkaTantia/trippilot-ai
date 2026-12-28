@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -8,147 +7,96 @@ import {
   type ReactNode,
 } from 'react'
 
-import { ApiError, apiRequest, onSessionExpired } from '../lib/api'
-import { loginUser, registerUser } from '../services/authService'
-
-import type {
-  LoginRequest,
-  RegisterRequest,
-  RegisterResponse,
-} from '../types/auth'
-
+import { ApiError, apiRequest } from '../lib/api'
+import { freshToken, keepSession, onSessionEnd, signOut, wasSignedIn } from '../lib/session'
+import type { LoginResponse } from '../types/auth'
 import type { UserProfile } from '../types/user'
 
 interface AuthContextType {
   user: UserProfile | null
+  /** Stays the same while somebody is signed in. Requests replace it with the newest one. */
   token: string | null
   isAuthenticated: boolean
   isLoading: boolean
   /** Someone was signed in, but the server does not answer. */
   isUnreachable: boolean
-  /** The user was signed out because too much time had passed. */
+  /** The login ended by itself, or on another device. */
   hasExpired: boolean
-  login: (request: LoginRequest) => Promise<void>
-  register: (request: RegisterRequest) => Promise<RegisterResponse>
-  logout: () => void
+  /** Signs somebody in with what the server answered to a password, a code or a link. */
+  enter: (login: LoginResponse) => Promise<void>
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-const TOKEN_KEY = 'trippilot_access_token'
-
-interface AuthProviderProps {
-  children: ReactNode
+interface Session {
+  user: UserProfile
+  token: string
 }
 
-export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<UserProfile | null>(null)
-  const [token, setToken] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+const getProfile = (token: string) => apiRequest<UserProfile>('/api/v1/users/me', { token })
 
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [isLoading, setIsLoading] = useState(wasSignedIn)
   const [isUnreachable, setIsUnreachable] = useState(false)
   const [hasExpired, setHasExpired] = useState(false)
 
-  // Loading the site again leaves nothing of this user in memory.
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(TOKEN_KEY)
-    window.location.assign('/')
-  }, [])
-
   useEffect(() => {
-    onSessionExpired(() => {
-      sessionStorage.removeItem(TOKEN_KEY)
-      setToken(null)
-      setUser(null)
+    onSessionEnd(() => {
+      setSession(null)
       setHasExpired(true)
     })
   }, [])
 
-  // Restore the session when the application loads.
+  // Somebody who was signed in still is, after loading the site again.
   useEffect(() => {
+    if (!wasSignedIn()) return
     let cancelled = false
 
-    async function restoreSession() {
-      const savedToken = sessionStorage.getItem(TOKEN_KEY)
-
-      if (!savedToken) {
-        setIsLoading(false)
-        return
-      }
-
+    async function restore() {
       try {
-        const profile = await apiRequest<UserProfile>('/api/v1/users/me', {
-          method: 'GET',
-          token: savedToken,
-        })
-
-        if (!cancelled) {
-          setToken(savedToken)
-          setUser(profile)
-        }
+        const token = await freshToken()
+        const user = await getProfile(token)
+        if (!cancelled) setSession({ user, token })
       } catch (error) {
-        if (cancelled) return
-        // Only the server's "no" ends the session, not a lost connection.
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-          sessionStorage.removeItem(TOKEN_KEY)
-        } else {
-          setIsUnreachable(true)
-        }
+        // Only the server's "no" ends the login, not a lost connection.
+        const isRefused = error instanceof ApiError && error.status === 401
+        if (!cancelled && !isRefused) setIsUnreachable(true)
       } finally {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
+        if (!cancelled) setIsLoading(false)
       }
     }
 
-    restoreSession()
+    void restore()
 
     return () => {
       cancelled = true
     }
   }, [])
 
-  // Login and retrieve the user's profile.
-  const login = useCallback(async (request: LoginRequest) => {
-    const response = await loginUser(request)
-
-    sessionStorage.setItem(TOKEN_KEY, response.accessToken)
-
-    try {
-      const profile = await apiRequest<UserProfile>('/api/v1/users/me', {
-        method: 'GET',
-        token: response.accessToken,
-      })
-
-      setToken(response.accessToken)
-      setUser(profile)
-      setHasExpired(false)
-      setIsUnreachable(false)
-    } catch (error) {
-      sessionStorage.removeItem(TOKEN_KEY)
-      setToken(null)
-      setUser(null)
-      throw error
-    }
+  const enter = useCallback(async (login: LoginResponse) => {
+    keepSession(login)
+    const user = await getProfile(login.accessToken)
+    setSession({ user, token: login.accessToken })
+    setHasExpired(false)
+    setIsUnreachable(false)
   }, [])
 
-  // Registration does not automatically log in the user.
-  const register = useCallback(
-    async (request: RegisterRequest) => {
-      return registerUser(request)
-    },
-    [],
-  )
+  // Loading the site again leaves nothing of this user in memory.
+  const logout = useCallback(async () => {
+    await signOut()
+    window.location.assign('/')
+  }, [])
 
   const value: AuthContextType = {
-    user,
-    token,
-    isAuthenticated: Boolean(user && token),
+    user: session?.user ?? null,
+    token: session?.token ?? null,
+    isAuthenticated: session !== null,
     isLoading,
     isUnreachable,
     hasExpired,
-    login,
-    register,
+    enter,
     logout,
   }
 

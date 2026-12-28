@@ -1,8 +1,9 @@
-import { ChevronDown, LogOut, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, LogOut, MonitorSmartphone, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../context/AuthContext'
+import { useAction } from '../../hooks/useAction'
 import { useDismiss } from '../../hooks/useDismiss'
 
 const item =
@@ -10,6 +11,7 @@ const item =
 
 function AccountMenu() {
   const { user, logout } = useAuth()
+  const leaving = useAction()
   const [isOpen, setIsOpen] = useState(false)
   const area = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setIsOpen(false), [])
@@ -45,10 +47,24 @@ function AccountMenu() {
             <SlidersHorizontal aria-hidden className="size-5 text-slate-500" />
             Travel preferences
           </Link>
-          <button type="button" onClick={logout} className={item}>
+          <Link to="/devices" onClick={close} className={item}>
+            <MonitorSmartphone aria-hidden className="size-5 text-slate-500" />
+            Where you are signed in
+          </Link>
+          <button
+            type="button"
+            disabled={leaving.isBusy}
+            onClick={() => void leaving.run(logout)}
+            className={item}
+          >
             <LogOut aria-hidden className="size-5 text-slate-500" />
-            Sign out
+            {leaving.isBusy ? 'Signing out...' : 'Sign out'}
           </button>
+          {leaving.error && (
+            <p role="alert" className="px-3 pb-2 text-sm text-red-800">
+              You are still signed in. {leaving.error}
+            </p>
+          )}
         </div>
       )}
     </div>

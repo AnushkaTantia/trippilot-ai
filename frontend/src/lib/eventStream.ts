@@ -1,4 +1,5 @@
-import { API_BASE_URL, reachServer, toApiError } from './api'
+import { API_BASE_URL, reachServer, toApiError } from './http'
+import { sendSignedIn } from './session'
 
 interface EventRequest {
   token?: string
@@ -15,18 +16,20 @@ export async function postForEvents(
   path: string,
   { token, body, signal, onEvent }: EventRequest,
 ): Promise<void> {
-  const response = await reachServer(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream, application/problem+json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-    signal,
-  })
+  const send = (newest?: string) =>
+    reachServer(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream, application/problem+json',
+        ...(newest ? { Authorization: `Bearer ${newest}` } : {}),
+      },
+      body: JSON.stringify(body),
+      signal,
+    })
+  const response = await (token ? sendSignedIn(send) : send())
   if (!response.ok || !response.body) {
-    throw await toApiError(response, Boolean(token))
+    throw await toApiError(response)
   }
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
