@@ -6,28 +6,39 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import com.trippilot.common.provider.ProviderCalls;
+import com.trippilot.common.provider.ProviderException;
 import com.trippilot.common.store.JsonCache;
+import com.trippilot.places.VisitInfo.Source;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Finds any town or village in India, and what is around it, in OpenStreetMap. Photon forgives
- * spelling mistakes, Nominatim knows other names and Indian scripts, Overpass lists sights.
+ * spelling mistakes, Nominatim knows other names and Indian scripts, Overpass lists sights, and Wikidata
+ * knows which of them are famous.
  */
 class OpenMapPlaceProvider implements PlaceProvider {
 
@@ -40,14 +51,22 @@ class OpenMapPlaceProvider implements PlaceProvider {
     private static final int NEAR_KM = 40;
     private static final int FAR_KM = 90;
     private static final int ENOUGH_SIGHTS = 5;
+    private static final Pattern MINOR = Pattern.compile(
+            "(?i)(cave|stream|statue|view|view ?point|sunset point|sunrise point|ruins|fort|temple|garden|park)|.* statue");
+    private static final int MINOR_FAME = 3;
+    private static final MediaType SPARQL_RESULT = MediaType.parseMediaType("application/sparql-results+json");
+    private static final Pattern RUPEES = Pattern.compile("(?:₹|Rs\\.?|INR)?\\s*(\\d{1,5})\\s*(?:₹|Rs\\.?|INR)?");
+    private static final Logger log = LoggerFactory.getLogger(OpenMapPlaceProvider.class);
 
     private record Found(Place place, String type) { }
 
-    private record Sight(Place place, Set<PlaceKind> kinds, int fame) { }
+    /** @param wikidataId null for places that nobody has written about */
+    private record Sight(Place place, Set<PlaceKind> kinds, String wikidataId, int names) { }
 
     private final RestClient photon;
     private final RestClient nominatim;
     private final RestClient overpass;
+    private final RestClient wikidata;
     private final ProviderCalls calls;
     private final JsonCache cache;
 
@@ -55,6 +74,7 @@ class OpenMapPlaceProvider implements PlaceProvider {
         this.photon = client(settings.photonUrl(), settings, 5);
         this.nominatim = client(settings.nominatimUrl(), settings, 5);
         this.overpass = client(settings.overpassUrl(), settings, 15);
+        this.wikidata = client(settings.wikidataUrl(), settings, 6);
         this.calls = calls;
         this.cache = cache;
     }
@@ -189,7 +209,9 @@ class OpenMapPlaceProvider implements PlaceProvider {
                 nwr{area}[natural~"^(beach|waterfall)$"][name];
                 nwr{area}[waterway~"^(waterfall|dam)$"][name];
                 nwr{area}[leisure~"^(nature_reserve|water_park)$"][name];
-                nwr{area}[amenity=place_of_worship][name][wikidata];);out tags center 500;
+                nwr{area}[amenity=place_of_worship][name][wikidata];)->.all;
+                nwr.all[wikidata];out tags center 400;
+                nwr.all[!wikidata];out tags center 200;
                 nwr{area}[leisure=park][name];out tags center 60;
                 nwr{area}[amenity=place_of_worship][name];out tags center 60;
                 nwr{area}[tourism~"^(hotel|guest_house|resort)$"][name];out tags center 80;
@@ -197,7 +219,7 @@ class OpenMapPlaceProvider implements PlaceProvider {
                 """.replace("{area}", area);
     }
 
-    private static Map<PlaceKind, List<Place>> sort(Point center, JsonNode body) {
+    private Map<PlaceKind, List<Place>> sort(Point center, JsonNode body) {
         // A busy server answers with "200 OK" and a remark instead of the data.
         if (body.path("elements").isEmpty() && body.has("remark")) {
             return null;
@@ -206,6 +228,10 @@ class OpenMapPlaceProvider implements PlaceProvider {
         for (JsonNode element : body.path("elements")) {
             read(element, sights);
         }
+        Map<String, Integer> fame = fame(sights);
+        // "Cave" or "Some General Statue" helps nobody, unless it is really known.
+        sights.removeIf(sight -> MINOR.matcher(sight.place().name()).matches()
+                && fameOf(sight, fame) <= MINOR_FAME);
         Map<PlaceKind, List<Place>> result = new EnumMap<>(PlaceKind.class);
         for (PlaceKind kind : PlaceKind.values()) {
             boolean nearestFirst = kind == PlaceKind.HOTEL || kind == PlaceKind.RESTAURANT;
@@ -213,8 +239,15 @@ class OpenMapPlaceProvider implements PlaceProvider {
                     sight -> center.distanceTo(sight.place().point()));
             result.put(kind, new ArrayList<>(sights.stream().filter(sight -> sight.kinds().contains(kind))
                     .sorted(nearestFirst ? nearest
-                            : Comparator.comparingInt(Sight::fame).reversed().thenComparing(nearest))
+                            : Comparator.<Sight>comparingInt(sight -> fameOf(sight, fame)).reversed()
+                                    .thenComparing(nearest))
                     .map(Sight::place).distinct().toList()));
+        }
+        // Next to famous sights, nobody needs a gate or a staircase that only the map knows.
+        Set<Place> known = sights.stream().filter(sight -> sight.wikidataId() != null).map(Sight::place)
+                .collect(Collectors.toSet());
+        if (result.get(PlaceKind.SIGHTS).stream().filter(known::contains).count() >= ENOUGH_SIGHTS * 2) {
+            result.get(PlaceKind.SIGHTS).retainAll(known);
         }
         // In a small town, the park and the temple are the sights.
         List<Place> all = result.get(PlaceKind.SIGHTS);
@@ -225,6 +258,44 @@ class OpenMapPlaceProvider implements PlaceProvider {
         return result;
     }
 
+    /** In how many languages Wikipedia has an article about a sight. Without an answer, planning goes on. */
+    private Map<String, Integer> fame(List<Sight> sights) {
+        String ids = sights.stream().map(Sight::wikidataId).filter(Objects::nonNull).distinct()
+                .map(id -> "wd:" + id).collect(Collectors.joining(" "));
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        // The map sometimes links a grave to the person, or a statue to the article about statues. That is not
+        // the fame of the sight. Only real places have a location (P625).
+        LinkedMultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("query", """
+                SELECT ?sight ?languages WHERE { VALUES ?sight { %s } ?sight wikibase:sitelinks ?languages.
+                FILTER EXISTS { ?sight wdt:P625 ?location } }""".formatted(ids));
+        try {
+            JsonNode body = calls.call("Wikidata", () -> wikidata.post().uri("/sparql")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED).accept(SPARQL_RESULT)
+                    .body(form).retrieve().body(JsonNode.class));
+            Map<String, Integer> fame = new HashMap<>();
+            for (JsonNode row : body.path("results").path("bindings")) {
+                String address = row.path("sight").path("value").asString("");
+                fame.put(address.substring(address.lastIndexOf('/') + 1),
+                        Integer.parseInt(row.path("languages").path("value").asString("0")));
+            }
+            return fame;
+        } catch (ProviderException | RestClientException e) {
+            log.warn("Wikidata problem, sorting the sights without it: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    private static int fameOf(Sight sight, Map<String, Integer> fame) {
+        if (sight.wikidataId() == null) {
+            return sight.names();
+        }
+        return fame.isEmpty() ? sight.names() + 10
+                : Math.max(fame.getOrDefault(sight.wikidataId(), 0), sight.names()) + 1;
+    }
+
     private static void read(JsonNode element, List<Sight> sights) {
         JsonNode tags = element.path("tags");
         JsonNode position = element.has("center") ? element.path("center") : element;
@@ -233,14 +304,33 @@ class OpenMapPlaceProvider implements PlaceProvider {
         if (name.isBlank() || kinds.isEmpty() || !position.has("lat")) {
             return;
         }
-        // Places that people have described in many languages are worth a visit.
-        int fame = (int) tags.propertyNames().stream().filter(tag -> tag.startsWith("name:")).count()
-                + (tags.has("wikidata") || tags.has("wikipedia") ? 10 : 0)
-                + (tags.path("tourism").asString("").equals("attraction") ? 3 : 0);
+        int names = (int) tags.propertyNames().stream().filter(tag -> tag.startsWith("name:")).count();
+        String wikidataId = tags.path("wikidata").asString("").split(";")[0].strip();
         String id = "osm-" + element.path("type").asString("").charAt(0) + element.path("id").asLong();
         String town = tags.path("addr:city").asString("");
         sights.add(new Sight(new Place(id, name, town.isBlank() ? name : name + ", " + town,
-                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE), kinds, fame));
+                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE, visit(tags)), kinds,
+                wikidataId.matches("Q\\d+") ? wikidataId : null, names));
+    }
+
+    private static VisitInfo visit(JsonNode tags) {
+        String hours = OpeningHours.parse(tags.path("opening_hours").asString(""))
+                .map(known -> tags.path("opening_hours").asString()).orElse(null);
+        Matcher charge = RUPEES.matcher(tags.path("charge").asString(""));
+        if (charge.matches()) {
+            return new VisitInfo(Integer.valueOf(charge.group(1)), Source.MAP, hours, null, null, null, null);
+        }
+        if (tags.path("fee").asString("").equals("no")) {
+            return new VisitInfo(0, Source.MAP, hours, null, null, null, null);
+        }
+        boolean isUsuallyFree = !tags.path("fee").asString("").equals("yes")
+                && (tags.path("amenity").asString("").equals("place_of_worship")
+                || Set.of("beach", "waterfall").contains(tags.path("natural").asString(""))
+                || tags.path("tourism").asString("").equals("viewpoint"));
+        if (isUsuallyFree) {
+            return new VisitInfo(0, Source.USUAL, hours, null, null, null, null);
+        }
+        return hours == null ? null : new VisitInfo(null, Source.MAP, hours, null, null, null, null);
     }
 
     private static Set<PlaceKind> kinds(JsonNode tags, String name) {

@@ -16,6 +16,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import com.trippilot.places.Place;
 import com.trippilot.places.PlaceKind;
 import com.trippilot.places.PlaceProvider;
+import com.trippilot.places.VisitInfo;
 import com.trippilot.places.WeatherService;
 import com.trippilot.places.WeatherService.DailyWeather;
 import com.trippilot.planning.plan.PlanAssembler;
@@ -38,7 +39,7 @@ class PlannerTools {
 
     record Option(String destination, BigDecimal total, String comfort, String travel, String problem) { }
 
-    record NamedPlace(String id, String name, String address) { }
+    record NamedPlace(String id, String name, String address, VisitInfo visit) { }
 
     record DaySummary(int day, LocalDate date, String title, List<String> items) { }
 
@@ -72,14 +73,14 @@ class PlannerTools {
     }
 
     @Tool(name = "search_places", description = """
-            Real places to visit near an Indian destination. Use the returned ids in build_plan to \
-            include or exclude a place.""")
+            Real places to visit near an Indian destination, the best known first, with entry fee and opening \
+            hours where known. Use the returned ids in build_plan to include or exclude a place.""")
     List<NamedPlace> searchPlaces(
             @ToolParam(description = "City or town, for example Kochi") String destination,
             @ToolParam(description = "What kind of place") PlaceKind interest) {
         Place center = locate(destination);
         return places.findNearby(center.point(), interest, 15).stream()
-                .map(place -> new NamedPlace(place.id(), place.name(), place.address())).toList();
+                .map(place -> new NamedPlace(place.id(), place.name(), place.address(), place.visit())).toList();
     }
 
     @Tool(name = "get_weather", description = """
@@ -125,11 +126,15 @@ class PlannerTools {
 
     static PlanSummary summarise(TripPlan plan) {
         List<DaySummary> days = plan.days().stream().map(day -> new DaySummary(day.number(), day.date(),
-                day.title(), day.items().stream().map(item -> "%s %s (₹%s)".formatted(
-                        item.start().toLocalTime(), item.title(), item.cost().toPlainString())).toList()))
+                day.title(), day.items().stream().map(PlannerTools::line).toList()))
                 .toList();
         return new PlanSummary(plan.title(), plan.comfort().name(), plan.total(), plan.costs(), days,
                 plan.alternatives(), plan.warnings());
+    }
+
+    private static String line(Item item) {
+        String line = "%s %s (₹%s)".formatted(item.start().toLocalTime(), item.title(), item.cost().toPlainString());
+        return item.type() == ItemType.VISIT ? line + ". " + item.note() : line;
     }
 
     private Place locate(String text) {

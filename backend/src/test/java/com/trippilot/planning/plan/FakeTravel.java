@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.trippilot.common.provider.ProviderCalls;
 import com.trippilot.destination.config.GeoapifyProperties;
@@ -17,9 +18,14 @@ import com.trippilot.places.PlaceKind;
 import com.trippilot.places.PlaceProvider;
 import com.trippilot.places.Point;
 import com.trippilot.places.RouteService;
+import com.trippilot.places.Seasons;
+import com.trippilot.places.VisitInfo;
 import com.trippilot.places.WeatherService;
+import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.travel.Offer;
 import com.trippilot.travel.OfferType;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /** In-memory travel world: home is Bhubaneswar, the destination is Kochi, about 1,500 km away. */
 public class FakeTravel implements PlaceProvider {
@@ -33,18 +39,27 @@ public class FakeTravel implements PlaceProvider {
     int flightHour = 10;
     int trainHours = 30;
     Point famousSight;
+    VisitInfo famousVisit;
+    VisitInfo sightsVisit;
+    Climate climate;
 
     public PlanAssembler assembler() {
         ProviderCalls calls = new ProviderCalls();
         RouteService routes = new RouteService(null, new GeoapifyProperties("", ""), calls, null);
-        WeatherService weather = new WeatherService(null, calls, null, CLOCK) {
+        WeatherService weather = new WeatherService(null, null, calls, null, CLOCK) {
             @Override
             public Map<LocalDate, DailyWeather> forecast(Point point, LocalDate from, LocalDate to) {
                 return Map.of();
             }
+
+            @Override
+            public Optional<Climate> climate(Point point, LocalDate from, LocalDate to) {
+                return Optional.ofNullable(climate);
+            }
         };
         JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::cabs, routes);
-        return new PlanAssembler(this, routes, weather, journeys, this::hotels, this::cabs, this::tables, CLOCK);
+        return new PlanAssembler(this, routes, weather, journeys, this::hotels, this::cabs,
+                new SightseeingPlanner(this::cabs, this::tables), new Seasons(new JsonMapper()), CLOCK);
     }
 
     @Override
@@ -52,6 +67,7 @@ public class FakeTravel implements PlaceProvider {
         return switch (text) {
             case "Bhubaneswar" -> List.of(place("home", text, HOME));
             case "Kochi", "Cochin" -> List.of(place("kochi", "Kochi", KOCHI));
+            case "Kedarnath" -> List.of(place("kedarnath", text, new Point(30.735, 79.067)));
             default -> List.of();
         };
     }
@@ -60,11 +76,13 @@ public class FakeTravel implements PlaceProvider {
     public List<Place> findNearby(Point center, PlaceKind kind, int limit) {
         List<Place> places = new ArrayList<>();
         if (famousSight != null && kind == PlaceKind.SIGHTS) {
-            places.add(place("famous", "Famous Palace", famousSight));
+            places.add(new Place("famous", "Famous Palace", "India", famousSight.latitude(),
+                    famousSight.longitude(), "test", famousVisit));
         }
         for (int i = 1; i <= 12; i++) {
-            places.add(place(kind + "-" + i, kind + " " + i,
-                    new Point(center.latitude() + i * 0.004, center.longitude() + (i % 3) * 0.004)));
+            places.add(new Place(kind + "-" + i, kind + " " + i, kind + " " + i + ", India",
+                    center.latitude() + i * 0.004, center.longitude() + (i % 3) * 0.004, "test",
+                    kind == PlaceKind.SIGHTS ? sightsVisit : null));
         }
         return places;
     }

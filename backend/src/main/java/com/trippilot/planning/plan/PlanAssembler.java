@@ -1,11 +1,9 @@
 package com.trippilot.planning.plan;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -25,7 +23,9 @@ import com.trippilot.places.PlaceProvider;
 import com.trippilot.places.Point;
 import com.trippilot.places.RouteService;
 import com.trippilot.places.RouteService.Route;
+import com.trippilot.places.Seasons;
 import com.trippilot.places.WeatherService;
+import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.places.WeatherService.DailyWeather;
 import com.trippilot.planning.plan.JourneyPlanner.Journey;
 import com.trippilot.planning.plan.JourneyPlanner.RoundTrip;
@@ -40,7 +40,6 @@ import com.trippilot.planning.plan.TripPlan.ItemType;
 import com.trippilot.travel.CabProvider;
 import com.trippilot.travel.HotelProvider;
 import com.trippilot.travel.Offer;
-import com.trippilot.travel.TableProvider;
 
 /**
  * Builds a door-to-door plan from real options. This is ordinary code, not AI: it guarantees that
@@ -50,23 +49,17 @@ import com.trippilot.travel.TableProvider;
 public class PlanAssembler {
 
     private static final int MAX_DAYS = 14;
-    private static final LocalTime SIGHTSEEING_START = LocalTime.of(9, 30);
-    private static final LocalTime SIGHTSEEING_END = LocalTime.of(18, 30);
-    private static final LocalTime LUNCH = LocalTime.of(12, 45);
-    private static final LocalTime LATEST_LUNCH = LocalTime.of(15, 0);
-    private static final LocalTime DINNER = LocalTime.of(19, 30);
-    private static final int VISIT_MINUTES = 90;
-    private static final int MEAL_MINUTES = 60;
     private static final int LEAVE_STATION_MINUTES = 30;
     private static final int FAR_KM = 25;
-    private static final BigDecimal ENTRY_FEE_PER_PERSON = BigDecimal.valueOf(50);
     private static final DateTimeFormatter ARRIVAL =
             DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH);
+
+    private static final double END_OF_THE_ROAD_KM = 5;
 
     /** Results that stay the same whichever comfort level is chosen. */
     private record Ingredients(Place home, Place destination, List<Place> hotels,
             List<Place> restaurants, List<Place> sights, Map<LocalDate, DailyWeather> weather,
-            List<String> notes) { }
+            Climate climate, List<String> notes) { }
 
     private final PlaceProvider places;
     private final RouteService routes;
@@ -74,19 +67,21 @@ public class PlanAssembler {
     private final JourneyPlanner journeys;
     private final HotelProvider hotels;
     private final CabProvider cabs;
-    private final TableProvider tables;
+    private final SightseeingPlanner sightseeing;
+    private final Seasons seasons;
     private final Clock clock;
 
     PlanAssembler(PlaceProvider places, RouteService routes, WeatherService weather,
-            JourneyPlanner journeys, HotelProvider hotels, CabProvider cabs, TableProvider tables,
-            Clock clock) {
+            JourneyPlanner journeys, HotelProvider hotels, CabProvider cabs,
+            SightseeingPlanner sightseeing, Seasons seasons, Clock clock) {
         this.places = places;
         this.routes = routes;
         this.weather = weather;
         this.journeys = journeys;
         this.hotels = hotels;
         this.cabs = cabs;
-        this.tables = tables;
+        this.sightseeing = sightseeing;
+        this.seasons = seasons;
         this.clock = clock;
     }
 
@@ -134,7 +129,7 @@ public class PlanAssembler {
 
         return new TripPlan(chosen.title(), request, chosen.origin(), chosen.destination(),
                 chosen.comfort(), chosen.days(), chosen.costs(), chosen.total(), chosen.currency(),
-                alternatives, warnings);
+                alternatives, warnings, chosen.climate());
     }
 
     private static boolean fits(TripPlan plan, PlanRequest request) {
@@ -166,6 +161,9 @@ public class PlanAssembler {
             throw new IllegalArgumentException("%s and %s are too close for a trip. Choose a place farther away."
                     .formatted(home.name(), destination.name()));
         }
+        seasons.whyClosed(destination.point(), request.startDate(), request.endDate()).ifPresent(reason -> {
+            throw new IllegalArgumentException(reason);
+        });
         progress.accept(PlanStep.HOTELS);
         List<Place> hotelPlaces = places.findNearby(destination.point(), PlaceKind.HOTEL, 20);
         if (hotelPlaces.isEmpty()) {
@@ -180,9 +178,14 @@ public class PlanAssembler {
             notes.add("We do not know the sights near %s yet, so your days there are free."
                     .formatted(destination.name()));
         }
+        Climate climate = weather.climate(destination.point(), request.startDate(), request.endDate()).orElse(null);
+        notes.addAll(seasons.tips(destination.point(), request.startDate(), request.endDate()));
+        if (climate != null) {
+            notes.addAll(climate.tips());
+        }
         return new Ingredients(home, destination, hotelPlaces,
                 places.findNearby(destination.point(), PlaceKind.RESTAURANT, 20), sights,
-                weather.forecast(destination.point(), request.startDate(), request.endDate()), notes);
+                weather.forecast(destination.point(), request.startDate(), request.endDate()), climate, notes);
     }
 
     private Place locate(String text) {
@@ -205,8 +208,12 @@ public class PlanAssembler {
         if (!kinds.contains(PlaceKind.SIGHTS)) {
             kinds.add(PlaceKind.SIGHTS);
         }
+        boolean isEndOfTheRoad = seasons.isEndOfTheRoad(destination.point());
         List<List<Place>> byKind = kinds.stream()
-                .map(kind -> places.findNearby(destination.point(), kind, 40)).toList();
+                .map(kind -> places.findNearby(destination.point(), kind, 40).stream()
+                        .filter(place -> !isEndOfTheRoad
+                                || place.point().distanceTo(destination.point()) <= END_OF_THE_ROAD_KM).toList())
+                .toList();
 
         List<Place> unique = new ArrayList<>();
         byKind.stream().flatMap(List::stream)
@@ -272,7 +279,10 @@ public class PlanAssembler {
         }
 
         LocalDateTime leaveHotel = travelBack(request, found, back, hotel, items);
-        sightseeing(request, found, hotel, atHotel.plusMinutes(60), leaveHotel.minusMinutes(45), items);
+        SightseeingPlanner.Result days = sightseeing.plan(request, found.sights(), found.restaurants(), hotel,
+                atHotel.plusMinutes(60), leaveHotel.minusMinutes(45));
+        items.addAll(days.items());
+        warnings.addAll(days.warnings());
 
         items.sort(Comparator.comparing(Item::start));
         Map<Category, BigDecimal> costs = new EnumMap<>(Category.class);
@@ -283,7 +293,8 @@ public class PlanAssembler {
                 "%s to %s, %d days".formatted(found.home().name(), found.destination().name(),
                         ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1),
                 request, found.home(), found.destination(), request.comfort(),
-                days(request, found, items), costs, total, "INR", List.of(), warnings);
+                days(request, found, items), costs, total, "INR", List.of(), warnings,
+                found.climate());
     }
 
     private static Optional<String> farFromHub(Place place, Point hub, String name) {
@@ -364,111 +375,6 @@ public class PlanAssembler {
                 pickup.plusMinutes(route.minutes()), place, offer.price(), CostSource.PROVIDER, offer);
     }
 
-    private void sightseeing(PlanRequest request, Ingredients found, Place hotel, LocalDateTime from,
-            LocalDateTime until, List<Item> items) {
-        List<Place> remaining = new ArrayList<>(found.sights());
-        int dinner = 0;
-        for (LocalDate date = from.toLocalDate(); !date.isAfter(until.toLocalDate()); date = date.plusDays(1)) {
-            LocalDateTime start = later(date.atTime(SIGHTSEEING_START), from);
-            LocalDateTime end = earlier(date.atTime(SIGHTSEEING_END), until);
-            visits(request, hotel, start, end, remaining, items);
-
-            LocalDateTime dinnerTime = date.atTime(DINNER);
-            boolean freeForDinner = !dinnerTime.isBefore(from)
-                    && !dinnerTime.plusMinutes(MEAL_MINUTES).isAfter(until);
-            if (freeForDinner && !found.restaurants().isEmpty()) {
-                Place restaurant = found.restaurants().get(dinner++ % found.restaurants().size());
-                Offer table = tables.search(List.of(restaurant), dinnerTime, request.travelers()).getFirst();
-                items.add(new Item(ItemType.MEAL, Category.FOOD, "Dinner at " + restaurant.name(),
-                        "Table reserved free; you pay for food at the restaurant", dinnerTime,
-                        dinnerTime.plusMinutes(MEAL_MINUTES), restaurant,
-                        perPerson(table.number("averageCostPerPerson"), request), CostSource.ESTIMATE, table));
-            }
-        }
-    }
-
-    /**
-     * Starts each day with the best known sight that is left, so that nobody goes home without having
-     * seen it. Goes on to the nearest next place until the day's limit or closing time.
-     */
-    private void visits(PlanRequest request, Place hotel, LocalDateTime start, LocalDateTime end,
-            List<Place> remaining, List<Item> items) {
-        Point here = hotel.point();
-        LocalDateTime time = start;
-        double kilometres = 0;
-        boolean lunchDone = !start.toLocalTime().isBefore(LATEST_LUNCH);
-        List<Item> visits = new ArrayList<>();
-
-        for (int visit = 0; visit < request.pace().visitsPerDay && !remaining.isEmpty(); visit++) {
-            Place next = nextPlace(remaining, here, request);
-            Place best = remaining.getFirst();
-            if (visit == 0 && canVisit(best, hotel, start, end)) {
-                next = best;
-            }
-            Route route = RouteService.estimate(here, next.point());
-            LocalDateTime arrive = time.plusMinutes(route.minutes());
-            if (!lunchDone && !arrive.toLocalTime().isBefore(LUNCH)) {
-                if (time.plusMinutes(MEAL_MINUTES).isAfter(end)) {
-                    break;
-                }
-                visits.add(lunch(request, time));
-                lunchDone = true;
-                arrive = arrive.plusMinutes(MEAL_MINUTES);
-            }
-            Route backToHotel = RouteService.estimate(next.point(), hotel.point());
-            if (arrive.plusMinutes(VISIT_MINUTES + backToHotel.minutes()).isAfter(end)) {
-                break;
-            }
-            remaining.remove(next);
-            visits.add(new Item(ItemType.VISIT, Category.ACTIVITIES, next.name(),
-                    "Entry fee is an estimate", arrive, arrive.plusMinutes(VISIT_MINUTES), next,
-                    ENTRY_FEE_PER_PERSON.multiply(BigDecimal.valueOf(request.travelers())),
-                    CostSource.ESTIMATE, null));
-            time = arrive.plusMinutes(VISIT_MINUTES);
-            kilometres += route.distanceKm();
-            here = next.point();
-        }
-
-        if (visits.stream().noneMatch(item -> item.type() == ItemType.VISIT)) {
-            return;
-        }
-        double total = kilometres + RouteService.estimate(here, hotel.point()).distanceKm();
-        Offer dayCab = JourneyPlanner.pick(
-                cabs.search(total, request.travelers(), start), request.comfort());
-        // No end time: the cab stays with you, so it overlaps the visits on purpose.
-        items.add(new Item(ItemType.CAB, Category.LOCAL_TRAVEL, "Cab for the day",
-                "%s, about %.0f km".formatted(dayCab.title(), total), start, null, hotel,
-                dayCab.price(), CostSource.PROVIDER, dayCab));
-        items.addAll(visits);
-    }
-
-    private static boolean canVisit(Place place, Place hotel, LocalDateTime start, LocalDateTime end) {
-        long drive = RouteService.estimate(hotel.point(), place.point()).minutes();
-        return !start.plusMinutes(2 * drive + VISIT_MINUTES + MEAL_MINUTES).isAfter(end);
-    }
-
-    private static Place nextPlace(List<Place> remaining, Point here, PlanRequest request) {
-        Comparator<Place> nearest = Comparator.comparingDouble(place -> here.distanceTo(place.point()));
-        return remaining.stream()
-                .filter(place -> request.includePlaceIds().contains(place.id()))
-                .min(nearest)
-                .orElseGet(() -> remaining.stream().limit(12).min(nearest).orElseThrow());
-    }
-
-    private static Item lunch(PlanRequest request, LocalDateTime time) {
-        double perPerson = switch (request.comfort()) {
-            case BUDGET -> 150;
-            case STANDARD -> 300;
-            case PREMIUM -> 700;
-        };
-        return new Item(ItemType.MEAL, Category.FOOD, "Lunch nearby", "Cost is an estimate", time,
-                time.plusMinutes(MEAL_MINUTES), null, perPerson(perPerson, request), CostSource.ESTIMATE, null);
-    }
-
-    private static BigDecimal perPerson(double amount, PlanRequest request) {
-        return BigDecimal.valueOf(amount * request.travelers()).setScale(2, RoundingMode.HALF_UP);
-    }
-
     private static List<Day> days(PlanRequest request, Ingredients found, List<Item> items) {
         List<Day> days = new ArrayList<>();
         int number = 1;
@@ -490,13 +396,5 @@ public class PlanAssembler {
         boolean travelling = items.isEmpty() || items.stream().anyMatch(item ->
                 item.type() == ItemType.TRAVEL || item.type() == ItemType.CAB);
         return travelling ? "Travel day" : "Free time in " + found.destination().name();
-    }
-
-    private static LocalDateTime later(LocalDateTime a, LocalDateTime b) {
-        return a.isAfter(b) ? a : b;
-    }
-
-    private static LocalDateTime earlier(LocalDateTime a, LocalDateTime b) {
-        return a.isBefore(b) ? a : b;
     }
 }

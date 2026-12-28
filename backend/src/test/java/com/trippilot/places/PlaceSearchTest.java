@@ -35,6 +35,8 @@ class PlaceSearchTest {
     private final Map<String, String> nominatim = new java.util.HashMap<>();
     private final List<String> requests = new CopyOnWriteArrayList<>();
     private String overpass = "{\"elements\":[]}";
+    private String question = "";
+    private String wikidata = "{\"results\":{\"bindings\":[]}}";
     private boolean down;
     private int problem = 503;
     private HttpServer server;
@@ -46,12 +48,17 @@ class PlaceSearchTest {
         server.createContext("/api/", exchange -> answer(exchange, photon, "{\"features\":[]}"));
         server.createContext("/search", exchange -> answer(exchange, nominatim, "[]"));
         server.createContext("/api/interpreter", exchange -> answer(exchange, Map.of(), overpass));
+        server.createContext("/sparql", exchange -> {
+            question = URLDecoder.decode(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8),
+                    StandardCharsets.UTF_8);
+            answer(exchange, Map.of(), wikidata);
+        });
         server.start();
         String url = "http://localhost:" + server.getAddress().getPort();
         JsonMapper json = new JsonMapper();
         JsonCache cache = new JsonCache(new MemoryStore(Clock.systemUTC()), json);
         places = new ForgivingPlaceProvider(new OpenMapPlaceProvider(
-                new OpenMapProperties(true, url, url, url, "test"), new ProviderCalls(), cache),
+                new OpenMapProperties(true, url, url, url, url, "test"), new ProviderCalls(), cache),
                 new BuiltInPlaceProvider(json));
     }
 
@@ -162,6 +169,55 @@ class PlaceSearchTest {
                 .containsExactly("Hanuman Vatika", "Small Temple");
         assertThat(places.findNearby(ROURKELA, PlaceKind.HOTEL, 10)).extracting(Place::name)
                 .containsExactly("Hotel One");
+    }
+
+    private static String sight(int id, String name, String tags) {
+        return """
+                {"type":"node","id":%d,"lat":%s,"lon":84.88,"tags":{"name":"%s","tourism":"attraction"%s}}"""
+                .formatted(id, 22.25 + id * 0.003, name, tags.isEmpty() ? "" : "," + tags);
+    }
+
+    private static String languages(String id, int number) {
+        return """
+                {"sight":{"value":"http://www.wikidata.org/entity/%s"},"languages":{"value":"%d"}}""".formatted(id, number);
+    }
+
+    @Test
+    void theMostFamousSightComesFirst() {
+        overpass = "{\"elements\":[" + String.join(",", sight(1, "Rooftop view", ""), sight(5, "Cave", ""), sight(6, "Old King Statue", ""),
+                sight(7, "Market Statue", "\"wikidata\":\"Q17\""), sight(8, "Giant Statue", "\"wikidata\":\"Q18\""),
+                sight(2, "Small Palace", "\"wikidata\":\"Q12\""), sight(3, "Great Fort", "\"wikidata\":\"Q13\""),
+                sight(4, "Grave of a king", "\"wikidata\":\"Q14\"")) + "]}";
+        wikidata = "{\"results\":{\"bindings\":[" + languages("Q12", 4) + "," + languages("Q13", 60) + "," + languages("Q17", 1)
+                + "," + languages("Q18", 50) + "]}}";
+
+        assertThat(places.findNearby(ROURKELA, PlaceKind.SIGHTS, 10)).extracting(Place::name)
+                .containsExactly("Great Fort", "Giant Statue", "Small Palace", "Grave of a king", "Rooftop view");
+        assertThat(question).contains("wd:Q12", "wd:Q13").contains("wdt:P625");
+    }
+
+    @Test
+    void placesThatNobodyWroteAboutAreLeftOutNextToTenKnownOnes() {
+        List<String> sights = new java.util.ArrayList<>(List.of(sight(1, "Rooftop view", "")));
+        for (int i = 2; i <= 11; i++) {
+            sights.add(sight(i, "Fort number " + "ABCDEFGHIJKL".charAt(i), "\"wikidata\":\"Q1%d\"".formatted(i)));
+        }
+        overpass = "{\"elements\":[" + String.join(",", sights) + "]}";
+
+        assertThat(places.findNearby(ROURKELA, PlaceKind.SIGHTS, 20)).hasSize(10)
+                .extracting(Place::name).doesNotContain("Rooftop view");
+    }
+
+    @Test
+    void readsFeesAndOpeningHoursFromTheMap() {
+        overpass = "{\"elements\":[" + String.join(",",
+                sight(1, "Museum", "\"fee\":\"yes\",\"charge\":\"15 INR\",\"opening_hours\":\"Tu-Su 10:00-17:00\""),
+                sight(2, "City Park", "\"fee\":\"no\",\"opening_hours\":\"when the guard is there\""),
+                sight(3, "Tower", "")) + "]}";
+
+        assertThat(places.findNearby(ROURKELA, PlaceKind.SIGHTS, 10)).extracting(Place::visit).containsExactly(
+                new VisitInfo(15, VisitInfo.Source.MAP, "Tu-Su 10:00-17:00", null, null, null, null),
+                new VisitInfo(0, VisitInfo.Source.MAP, null, null, null, null, null), null);
     }
 
     @Test

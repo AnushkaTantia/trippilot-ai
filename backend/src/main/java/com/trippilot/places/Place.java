@@ -7,8 +7,11 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+/** The visit is only known for sights, and not for all of them. */
 public record Place(String id, String name, String address, double latitude, double longitude,
-        String source) {
+        String source, @JsonInclude(JsonInclude.Include.NON_NULL) VisitInfo visit) {
 
     private static final String AT = "at:";
     private static final double SAME_SIGHT_KM = 1;
@@ -16,6 +19,14 @@ public record Place(String id, String name, String address, double latitude, dou
     private static final Set<String> COMMON_WORDS = Set.of("the", "of", "and", "sri", "shri", "shree",
             "temple", "mandir", "church", "cathedral",
             "monastery", "gompa", "shrine", "dargah");
+
+    public Place(String id, String name, String address, double latitude, double longitude, String source) {
+        this(id, name, address, latitude, longitude, source, null);
+    }
+
+    Place with(VisitInfo newVisit) {
+        return new Place(id, name, address, latitude, longitude, source, newVisit);
+    }
 
     public Point point() {
         return new Point(latitude, longitude);
@@ -40,6 +51,11 @@ public record Place(String id, String name, String address, double latitude, dou
         List<String> mine = words(name);
         List<String> others = words(other.name);
         return contains(mine, others) || contains(others, mine);
+    }
+
+    /** "Chhota Imambara Lucknow" is named "Chhota Imambara", but not the other way round. */
+    boolean isNamed(String text) {
+        return contains(words(name), words(text));
     }
 
     private static boolean contains(List<String> words, List<String> wanted) {
