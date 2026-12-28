@@ -31,6 +31,20 @@ final class Messages {
                     "The changes to " + trip + " are done.");
             case "MemberJoined" -> new Message("Someone joined your trip",
                     event.text("name") + " joined " + trip + ".");
+            case "RegistrationCode" -> new Message(event.text("code") + " is your TripPilot code",
+                    "Your code is " + event.text("code") + ". Type it on the page where you create your account."
+                            + " It works for 30 minutes.\n\nIf this was not you, you can ignore this email.");
+            case "AlreadyRegistered" -> new Message("You already have a TripPilot account",
+                    "Somebody, probably you, tried to create an account with this address, but it has one already."
+                            + " Please sign in. If you forgot your password, choose a new one here:\n\n"
+                            + event.text("link") + "\n\nIf this was not you, you can ignore this email.");
+            case "PasswordForgotten" -> new Message("Choose a new password for TripPilot",
+                    "Open this link to choose a new password. It works once, for 30 minutes:\n\n"
+                            + event.text("link") + "\n\nIf this was not you, you can ignore this email."
+                            + " Your password stays as it is.");
+            case "PasswordChanged" -> new Message("Your TripPilot password was changed",
+                    "You have a new password, and all other devices are signed out."
+                            + "\n\nIf this was not you, choose another password now:\n\n" + event.text("link"));
             default -> null;
         });
     }

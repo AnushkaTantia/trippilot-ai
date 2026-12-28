@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -58,6 +59,9 @@ public abstract class MySqlTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    @Autowired
+    private JdbcClient events;
 
     @MockitoSpyBean
     protected PlanAssembler assembler;
@@ -120,10 +124,28 @@ public abstract class MySqlTest {
 
     protected String register() throws Exception {
         String email = UUID.randomUUID() + "@example.com";
-        mvc.perform(json(post("/api/v1/auth/register"), """
-                {"email":"%s","password":"TestPassword123!","firstName":"Test","lastName":"User"}"""
-                .formatted(email))).andExpect(status().isCreated());
+        register(email, "TestPassword123!");
         return email;
+    }
+
+    protected void register(String email, String password) throws Exception {
+        mvc.perform(json(post("/api/v1/auth/register/{id}/confirm", askForAccount(email, password)),
+                "{\"code\":\"%s\"}".formatted(emailed(email, "code")))).andExpect(status().isCreated());
+    }
+
+    /** Fills in the form for a new account, and returns the id to confirm. */
+    protected String askForAccount(String email, String password) throws Exception {
+        return JsonPath.read(body(mvc.perform(json(post("/api/v1/auth/register"), """
+                {"email":"%s","password":"%s","firstName":"Test","lastName":"User"}"""
+                .formatted(email, password))).andExpect(status().isAccepted())), "$.registrationId");
+    }
+
+    /** What the newest account email to this person contains: its "code" or "link", or "" when it has none. */
+    protected String emailed(String email, String what) {
+        return events.sql("""
+                SELECT COALESCE(payload ->> '$.data.%s', '') FROM outbox_events
+                WHERE topic = 'account.events' AND payload ->> '$.recipients[0].email' = ? ORDER BY id DESC LIMIT 1"""
+                .formatted(what)).param(email).query(String.class).optional().orElse("");
     }
 
     protected int createPlan(String email, String plan) throws Exception {

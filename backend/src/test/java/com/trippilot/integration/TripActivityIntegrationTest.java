@@ -28,8 +28,8 @@ class TripActivityIntegrationTest extends MySqlTest {
         String secondUserEmail = "activitytest2@example.com";
 
         // 1. Register both users
-        registerUser(email);
-        registerUser(secondUserEmail);
+        register(email, "TestPassword123!");
+        register(secondUserEmail, "TestPassword123!");
 
         // 2. Create a trip and retrieve its actual database ID
         long tripId = createTrip(email);
@@ -135,7 +135,7 @@ class TripActivityIntegrationTest extends MySqlTest {
 
         String email = "invalidactivity@example.com";
 
-        registerUser(email);
+        register(email, "TestPassword123!");
         long tripId = createTrip(email);
 
         String invalidRequest = """
@@ -163,23 +163,6 @@ class TripActivityIntegrationTest extends MySqlTest {
                 .with(jwt().jwt(jwt -> jwt.subject(email))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
-    }
-
-    private void registerUser(String email) throws Exception {
-
-        String request = """
-                {
-                    "email": "%s",
-                    "password": "TestPassword123!",
-                    "firstName": "Activity",
-                    "lastName": "Tester"
-                }
-                """.formatted(email);
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
-                .andExpect(status().isCreated());
     }
 
     private long createTrip(String email) throws Exception {

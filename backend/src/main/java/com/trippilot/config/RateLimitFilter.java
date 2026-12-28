@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Set;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,8 @@ class RateLimitFilter extends OncePerRequestFilter {
 
     private static final long MINUTE = 60;
     private static final long HOUR = 3600;
+    /** Every open page asks for these, and their tokens are too long to guess. */
+    private static final Set<String> KEEPS_SIGNED_IN = Set.of("/api/v1/auth/refresh", "/api/v1/auth/logout");
     private static final String GUEST_PLANS = "/api/v1/planning/guest-plans";
 
     private final SharedStore store;
@@ -51,7 +54,7 @@ class RateLimitFilter extends OncePerRequestFilter {
     private Limit limitFor(HttpServletRequest request) {
         String path = request.getRequestURI();
         boolean isPost = "POST".equals(request.getMethod());
-        if (isPost && path.startsWith("/api/v1/auth/")) {
+        if (isPost && path.startsWith("/api/v1/auth/") && !KEEPS_SIGNED_IN.contains(path)) {
             return new Limit("auth", limits.auth());
         }
         if (isPost && path.equals(GUEST_PLANS)) {

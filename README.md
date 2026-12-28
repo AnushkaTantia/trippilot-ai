@@ -22,6 +22,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
   weather, travel guides and prices. A second model call reviews the plan against what you asked for. The same planner
   works from a form, without any AI.
 - **Works without an account.** Visitors plan a whole trip first. Signing up takes the plan with it.
+- **Accounts that work.** Stay signed in, confirm the email address with a code, choose a new password by email, and see
+  and end the logins on other devices.
 - **Easy to follow.** One page for each day with photos, a map with the same numbers, and the price always in view.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.
@@ -131,7 +133,8 @@ export JWT_SECRET=$(openssl rand -hex 32)
 
 Kafka, Redis and the notification service are optional here. To use them, start the `infra` profile, set
 `EVENTS_ENABLED=true` and `REDIS_ENABLED=true` for the backend, and run `notification-service` with the same
-`JWT_SECRET`.
+`JWT_SECRET`. Without it no emails are sent: set `LOG_ACCOUNT_EMAILS=true` for the backend, and the codes for new
+accounts and links for new passwords appear in its log.
 
 ### Try demo booking and a delay
 

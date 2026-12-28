@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-/** Something that happened to a trip, as published by core-service. */
+/** Something that happened to a trip or, without a trip, to an account. Published by core-service. */
 record TripEvent(String eventId, String type, Instant occurredAt, Long tripId, String tripTitle,
         List<Recipient> recipients, Map<String, Object> data) {
 

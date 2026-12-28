@@ -2,6 +2,7 @@ package com.trippilot.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -35,7 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@EmbeddedKafka(partitions = 1, topics = {"booking.events", "trip.events", "booking.events-dlt"})
+@EmbeddedKafka(partitions = 1, topics = {"booking.events", "trip.events", "account.events", "booking.events-dlt"})
 class NotificationServiceTest {
 
     @Autowired
@@ -109,8 +110,28 @@ class NotificationServiceTest {
 
         org.mockito.Mockito.reset(mail);
         emails.sendDueEmails();
+        assertThat(count("email_status = 'PENDING'")).as("waits before the next try").isEqualTo(1);
+        jdbc.sql("UPDATE notifications SET email_retry_at = visible_at WHERE recipient = ?").param(traveller).update();
+        emails.sendDueEmails();
         assertThat(count("email_status = 'SENT'")).isEqualTo(1);
         verify(mail, atLeastOnce()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void accountEmailsAreSentButNotShownOrKept() throws Exception {
+        kafka.send("account.events", """
+                {"eventId":"%s","type":"RegistrationCode","occurredAt":"2027-01-01T00:00:00Z","tripId":null,
+                 "tripTitle":null,"recipients":[{"email":"%s","name":"traveller"}],"data":{"code":"012345"}}"""
+                .formatted(UUID.randomUUID(), traveller)).get();
+        waitUntil(() -> count("trip_id IS NULL") == 1);
+        mvc.perform(get("/api/v1/notifications").with(jwt().jwt(token -> token.subject(traveller))))
+                .andExpect(jsonPath("$.length()").value(0));
+
+        emails.sendDueEmails();
+        verify(mail).send(argThat((SimpleMailMessage message) -> traveller.equals(message.getTo()[0])
+                && message.getSubject().equals("012345 is your TripPilot code")
+                && message.getText().contains("30 minutes")));
+        assertThat(count("TRUE")).isZero();
     }
 
     @Test

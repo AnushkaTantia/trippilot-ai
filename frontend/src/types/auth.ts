@@ -1,4 +1,3 @@
-
 export interface RegisterRequest {
   email: string
   password: string
@@ -6,22 +5,27 @@ export interface RegisterRequest {
   lastName: string
 }
 
-export interface RegisterResponse {
-  userId: number
-  email: string
-  message: string
-}
-
 export interface LoginRequest {
   email: string
   password: string
+  /** Stay signed in after the browser is closed */
+  remember: boolean
 }
 
 export interface LoginResponse {
   accessToken: string
   tokenType: string
+  /** Seconds */
   expiresIn: number
   userId: number
   email: string
   role: string
+}
+
+/** A browser in which this person is signed in */
+export interface Device {
+  id: number
+  name: string
+  lastUsedAt: string
+  current: boolean
 }

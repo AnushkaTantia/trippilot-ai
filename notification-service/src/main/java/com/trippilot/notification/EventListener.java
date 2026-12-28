@@ -23,7 +23,7 @@ class EventListener {
         this.json = json;
     }
 
-    @KafkaListener(topics = {"booking.events", "trip.events"})
+    @KafkaListener(topics = {"booking.events", "trip.events", "account.events"})
     void receive(String message) {
         store.handle(json.readValue(message, TripEvent.class));
     }

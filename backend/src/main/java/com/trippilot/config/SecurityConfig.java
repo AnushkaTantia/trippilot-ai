@@ -47,12 +47,14 @@ public class SecurityConfig {
 
         http
             .cors(Customizer.withDefaults())
+            // Every change needs a token in a header, which other sites cannot send. The login cookie is "SameSite".
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session
                     .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login",
+                    .requestMatchers("/api/v1/auth/register/**", "/api/v1/auth/login",
+                            "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/password/*",
                             "/actuator/health/**",
                             "/api/v1/webhooks/**",
                             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
@@ -92,7 +94,8 @@ public class SecurityConfig {
                 List.of("Authorization", "Content-Type", "Idempotency-Key")
         );
 
-        configuration.setAllowCredentials(false);
+        // For the login cookie
+        configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =

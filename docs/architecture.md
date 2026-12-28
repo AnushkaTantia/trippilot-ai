@@ -63,7 +63,10 @@ erDiagram
 
 | Risk | What is done |
 |---|---|
-| Stolen or guessed logins | BCrypt, signed tokens that expire after a day, the same answer for an unknown email and a wrong password, ten attempts per minute and address |
+| Stolen logins | Access tokens work for 15 minutes and live only in the page's memory. The next one comes from a cookie that scripts cannot read and other sites cannot send. Its secret changes with every use; a copy that turns up later ends the login. People can end the logins on their other devices, and a new password ends all of them |
+| Guessed passwords and codes | BCrypt, ten attempts per minute and address, five guesses per emailed code |
+| Finding out who has an account | Registering, signing in and "forgot password" answer the same for every address. Only its mailbox learns more |
+| Accounts with somebody else's address | An account is created once the code from the email is typed, and a code only works for the form it was sent for |
 | Reading someone else's trip | Every call checks the trip's members. Without access the answer is 404, so ids reveal nothing |
 | Reading a visitor's plan | Plans made without an account have a long random key instead of a number. They are deleted after 7 days, and the key stops working once the plan is in an account |
 | Changed prices | The server calculates every amount from stored offers. The browser never sends one |

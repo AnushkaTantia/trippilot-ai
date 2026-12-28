@@ -2,6 +2,15 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-28: Accounts that work
+
+- You stay signed in, also in a second tab and after closing the browser. On a shared computer, untick "Keep me signed
+  in".
+- Forgot your password? A link in an email lets you choose a new one.
+- A new account is confirmed with a 6-digit code from an email, so nobody can use your address.
+- See where you are signed in, and sign out on a lost phone from another device.
+- Nobody can find out whether an email address has an account.
+
 ## 2026-12-28: Buses
 
 - Plans can go by bus. Many towns have no railway, such as Munnar, Ooty, Manali and Gangtok, and a bus is often the best
