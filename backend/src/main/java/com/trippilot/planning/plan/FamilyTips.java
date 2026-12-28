@@ -21,7 +21,7 @@ final class FamilyTips {
         Needs needs = request.needs();
         Party party = request.party();
         List<String> tips = new ArrayList<>();
-        if (needs.wantsCalmDays() && request.pace() != PlanRequest.Pace.RELAXED) {
+        if (needs.wantsCalmDays() && !request.choices().hasOwnDays() && request.pace() != PlanRequest.Pace.RELAXED) {
             tips.add("We kept the days calm: fewer sights, and time to rest after lunch.");
         }
         if (booked.contains(OfferType.TRAIN)) {

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -38,6 +39,7 @@ import com.trippilot.planning.plan.JourneyPlanner.RoundTrip;
 import com.trippilot.planning.plan.Needs.Walking;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.planning.plan.PlanRequest.Transport;
+import com.trippilot.planning.plan.TripPlaces.RestaurantOption;
 import com.trippilot.planning.plan.TripPlan.Alternative;
 import com.trippilot.planning.plan.TripPlan.Category;
 import com.trippilot.planning.plan.TripPlan.CostSource;
@@ -185,6 +187,36 @@ public class PlanAssembler {
         }
     }
 
+    /** Plans the same trip again with what somebody chose or changed by hand. */
+    public TripPlan choose(TripPlan plan, Choices choices) {
+        TripPlan changed = assemble(plan.request().withChoices(choices));
+        List<DayPlan> before = plan.request().choices().days();
+        // When a train changes, a day can become too short. But people should not save a day that does not work.
+        choices.days().stream().filter(day -> !before.contains(day))
+                .flatMap(day -> OwnDays.problemOn(day.date(), changed).stream()).findFirst().ifPresent(problem -> {
+                    throw new IllegalArgumentException(problem);
+                });
+        return changed;
+    }
+
+    /** What the travellers of this plan can add to their days. */
+    public TripPlaces places(TripPlan plan) {
+        PlanRequest request = plan.request();
+        Place destination = plan.destination();
+        Map<PlaceKind, List<Place>> byKind = new EnumMap<>(PlaceKind.class);
+        Arrays.stream(PlaceKind.values()).filter(PlanAssembler::isSight)
+                .forEach(kind -> byKind.put(kind, sights(kind, destination)));
+        List<Place> unique = new ArrayList<>();
+        byKind.values().stream().flatMap(List::stream).forEach(place -> addOnce(place, unique));
+        List<LocalDate> dates = request.startDate().datesUntil(request.endDate().plusDays(1)).toList();
+        return new TripPlaces(
+                unique.stream().map(place -> SightOptions.of(place, byKind.entrySet().stream()
+                        .filter(entry -> entry.getValue().contains(place)).map(Map.Entry::getKey).toList(),
+                        destination, dates)).toList(),
+                restaurants(request, destination).stream().map(place -> new RestaurantOption(place.id(), place.name(),
+                        SightOptions.kilometres(place, destination), Restaurants.note(place, request.needs()))).toList());
+    }
+
     /** Everything the travellers of this plan can choose instead. */
     public TripOptions options(TripPlan plan) {
         PlanRequest request = plan.request().withComfort(plan.comfort());
@@ -209,14 +241,15 @@ public class PlanAssembler {
             throw new IllegalArgumentException("No hotels were found near " + destination.name());
         }
         progress.accept(PlanStep.SIGHTS);
-        List<Place> allSights = sights(request, destination);
-        List<Place> sights = withoutSteps(request, allSights);
-        List<Place> withSteps = request.needs().walking() == Walking.NORMAL ? List.of()
+        boolean isByHand = request.choices().hasOwnDays();
+        List<Place> allSights = isByHand ? everySight(destination) : sights(request, destination);
+        List<Place> sights = isByHand ? allSights : withoutSteps(request, allSights);
+        List<Place> withSteps = isByHand || request.needs().walking() == Walking.NORMAL ? List.of()
                 : allSights.stream().limit(FAMOUS_SIGHTS).filter(PlanAssembler::hasSteps).toList();
         List<String> notes = new ArrayList<>();
         understood(request.origin(), home).ifPresent(notes::add);
         understood(request.destination(), destination).ifPresent(notes::add);
-        if (allSights.isEmpty()) {
+        if (allSights.isEmpty() && !isByHand) {
             notes.add("We do not know the sights near %s yet, so your days there are free."
                     .formatted(destination.name()));
         }
@@ -228,8 +261,7 @@ public class PlanAssembler {
             notes.addAll(climate.tips());
         }
         return new Ingredients(home, destination, hotelPlaces,
-                Restaurants.suitable(places.findNearby(destination.point(), PlaceKind.RESTAURANT,
-                        request.needs().food().isEmpty() ? 20 : 80), request.needs()), sights,
+                restaurants(request, destination), sights,
                 weather.forecast(destination.point(), request.startDate(), request.endDate()), climate, notes,
                 withSteps, found);
     }
@@ -250,16 +282,11 @@ public class PlanAssembler {
     /** Places the user asked for come first, then one from each interest in turn. */
     private List<Place> sights(PlanRequest request, Place destination) {
         List<PlaceKind> kinds = new ArrayList<>(request.interests().stream()
-                .filter(kind -> kind != PlaceKind.HOTEL && kind != PlaceKind.RESTAURANT).toList());
+                .filter(PlanAssembler::isSight).toList());
         if (!kinds.contains(PlaceKind.SIGHTS)) {
             kinds.add(PlaceKind.SIGHTS);
         }
-        boolean isEndOfTheRoad = seasons.isEndOfTheRoad(destination.point());
-        List<List<Place>> byKind = kinds.stream()
-                .map(kind -> places.findNearby(destination.point(), kind, 40).stream()
-                        .filter(place -> !isEndOfTheRoad
-                                || place.point().distanceTo(destination.point()) <= END_OF_THE_ROAD_KM).toList())
-                .toList();
+        List<List<Place>> byKind = kinds.stream().map(kind -> sights(kind, destination)).toList();
 
         List<Place> unique = new ArrayList<>();
         byKind.stream().flatMap(List::stream)
@@ -274,6 +301,27 @@ public class PlanAssembler {
             }
         }
         return List.copyOf(unique);
+    }
+
+    private List<Place> sights(PlaceKind kind, Place destination) {
+        boolean isEndOfTheRoad = seasons.isEndOfTheRoad(destination.point());
+        return places.findNearby(destination.point(), kind, 40).stream().filter(place -> !isEndOfTheRoad
+                || place.point().distanceTo(destination.point()) <= END_OF_THE_ROAD_KM).toList();
+    }
+
+    /** People who arrange their days themselves can choose any sight, also twice under two names. */
+    private List<Place> everySight(Place destination) {
+        return Arrays.stream(PlaceKind.values()).filter(PlanAssembler::isSight)
+                .flatMap(kind -> sights(kind, destination).stream()).toList();
+    }
+
+    private static boolean isSight(PlaceKind kind) {
+        return kind != PlaceKind.HOTEL && kind != PlaceKind.RESTAURANT;
+    }
+
+    private List<Place> restaurants(PlanRequest request, Place destination) {
+        return Restaurants.suitable(places.findNearby(destination.point(), PlaceKind.RESTAURANT,
+                request.needs().food().isEmpty() ? 20 : 80), request.needs());
     }
 
     private static String count(double number, String word) {
@@ -527,7 +575,8 @@ public class PlanAssembler {
     }
 
     private static String title(List<Item> items, Ingredients found) {
-        List<String> visits = items.stream().filter(item -> item.type() == ItemType.VISIT)
+        List<String> visits = items.stream()
+                .filter(item -> item.type() == ItemType.VISIT || item.type() == ItemType.EVENT)
                 .map(Item::title).limit(2).toList();
         if (!visits.isEmpty()) {
             return String.join(" and ", visits);

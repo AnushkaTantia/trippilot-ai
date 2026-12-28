@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.trippilot.planning.plan.Choices;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.TripOptions;
+import com.trippilot.planning.plan.TripPlaces;
 import com.trippilot.planning.service.PlanningService;
 import com.trippilot.planning.service.PlanningService.SessionSummary;
 import com.trippilot.planning.service.PlanningService.SessionView;
@@ -66,6 +67,11 @@ class PlanningController {
     @GetMapping("/sessions/{id}/options")
     TripOptions options(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return planning.options(jwt.getSubject(), id);
+    }
+
+    @GetMapping("/sessions/{id}/places")
+    TripPlaces places(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return planning.places(jwt.getSubject(), id);
     }
 
     @PutMapping("/sessions/{id}/choices")

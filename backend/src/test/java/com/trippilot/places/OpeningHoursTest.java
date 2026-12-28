@@ -58,6 +58,15 @@ class OpeningHoursTest {
         assertThat(read(hours).describe(LocalDate.of(2027, 1, 20))).isEqualTo(words);
     }
 
+    @Test
+    void onAClosedDayItTellsTheHoursOfTheNextOpenOne() {
+        // 25 January 2027 is a Monday.
+        assertThat(read("Tu-Su 10:00-17:00").describe(LocalDate.of(2027, 1, 25)))
+                .isEqualTo("Open 10:00 to 17:00, closed on Mondays");
+        assertThat(read("May 01-Oct 31 09:00-17:00").describe(LocalDate.of(2027, 1, 25)))
+                .isEqualTo("Closed at this time of the year");
+    }
+
     /** Half-understood opening hours would send people to a closed gate. */
     @ParameterizedTest
     @ValueSource(strings = {"", "by appointment", "Mo-Su 10:00+", "week 1-20 Mo 10:00-12:00", "Mo-Su 25:00-26:00",

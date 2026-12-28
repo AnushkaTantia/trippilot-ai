@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -21,7 +22,9 @@ public record Choices(
         @JsonPropertyDescription("When they leave the destination, if inbound is OWN")
         LocalDateTime leaveAt,
         @JsonPropertyDescription("What they take care of themselves, so that it is not planned and not in the costs")
-        @Size(max = 2) List<@NotNull Skip> skip) {
+        @Size(max = 2) List<@NotNull Skip> skip,
+        @JsonPropertyDescription("The days as the traveller arranged them by hand. Repeat them exactly, or leave them out to plan the days again. Never make them up.")
+        @Size(max = 15) List<@NotNull @Valid DayPlan> days) {
 
     public enum Skip { CABS, FOOD }
 
@@ -36,6 +39,12 @@ public record Choices(
         inbound = textOrNull(inbound);
         hotel = textOrNull(hotel);
         skip = skip == null ? List.of() : List.copyOf(skip);
+        days = days == null ? List.of() : List.copyOf(days);
+    }
+
+    Choices(String outbound, String inbound, String hotel, LocalDateTime arriveAt, LocalDateTime leaveAt,
+            List<Skip> skip) {
+        this(outbound, inbound, hotel, arriveAt, leaveAt, skip, null);
     }
 
     private static String textOrNull(String text) {
@@ -48,6 +57,11 @@ public record Choices(
 
     boolean hasOwnWayBack() {
         return OWN.equals(inbound);
+    }
+
+    /** From the first change by hand, all days stay as they are. */
+    boolean hasOwnDays() {
+        return !days.isEmpty();
     }
 
     boolean hasOwnPlace() {

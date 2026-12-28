@@ -19,6 +19,7 @@ import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.planning.plan.PlanRequest;
 import com.trippilot.planning.plan.PlanStep;
 import com.trippilot.planning.plan.TripOptions;
+import com.trippilot.planning.plan.TripPlaces;
 import com.trippilot.planning.plan.TripPlan;
 import com.trippilot.planning.repository.GuestPlanRepository;
 import com.trippilot.planning.service.PlanningService.SessionView;
@@ -70,9 +71,13 @@ public class GuestPlanService {
         return assembler.options(get(key).plan());
     }
 
-    /** Plans the same trip again with what somebody chose. */
+    public TripPlaces places(String key) {
+        return assembler.places(get(key).plan());
+    }
+
+    /** Plans the same trip again with what somebody chose or changed. */
     public GuestPlanView choose(String key, Choices choices) {
-        TripPlan plan = assembler.assemble(get(key).plan().request().withChoices(choices));
+        TripPlan plan = assembler.choose(get(key).plan(), choices);
         return transaction.execute(status -> {
             GuestPlan found = plans.findForUpdate(key, now()).filter(kept -> kept.getSessionId() == null)
                     .orElseThrow(GuestPlanService::notFound);
