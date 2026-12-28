@@ -1,8 +1,9 @@
-import { CloudSun } from 'lucide-react'
+import { CloudSun, HeartHandshake } from 'lucide-react'
 import { useMemo, type ReactNode, type Ref } from 'react'
 
 import { findDestination } from '../../lib/destinations'
-import { dateRange, money, people } from '../../lib/format'
+import { dateRange, money } from '../../lib/format'
+import { needsText, party } from '../../lib/needs'
 import type { TripDay } from '../../lib/tripDays'
 import type { Comfort, PlanDay, TripPlan } from '../../types/planning'
 import DestinationPhoto from '../destinations/DestinationPhoto'
@@ -58,7 +59,8 @@ interface PlanViewProps {
 
 function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanViewProps) {
   const destination = findDestination(plan.destination.name)
-  const { startDate, endDate, travelers, budget } = plan.request
+  const { startDate, endDate, travelers, budget, needs } = plan.request
+  const plannedFor = needsText(needs)
   const days = useMemo(() => plan.days.map(toTripDay), [plan])
 
   return (
@@ -82,8 +84,15 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanView
               {plan.title}
             </h2>
             <p className="mt-1 text-lg text-slate-600">
-              {dateRange(startDate, endDate)}, {people(travelers)}, {COMFORT[plan.comfort]}
+              {dateRange(startDate, endDate)}, {party(travelers, needs.childAges)},{' '}
+              {COMFORT[plan.comfort]}
             </p>
+            {plannedFor && (
+              <p className="mt-1 flex items-start gap-1.5 text-slate-600">
+                <HeartHandshake aria-hidden className="mt-0.5 size-5 shrink-0" />
+                Planned for {plannedFor}
+              </p>
+            )}
             {plan.climate && (
               <p className="mt-1 flex items-start gap-1.5 text-slate-600">
                 <CloudSun aria-hidden className="mt-0.5 size-5 shrink-0" />

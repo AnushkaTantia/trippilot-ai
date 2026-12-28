@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
 import { money, shortDate, time } from '../../lib/format'
+import { party } from '../../lib/needs'
 import {
   getOwnBookings,
   removeOwnBooking,
@@ -26,7 +27,7 @@ import { TypeIcon } from './icons'
 
 /** What to type on the website, in the order most sites ask for it. */
 function facts({ type, details }: ToBook): [string, string][] {
-  const people = `${details.travelers} ${details.travelers === 1 ? 'person' : 'people'}`
+  const people = party(details.travelers, details.childAges)
   const rows: [string, string | null][] =
     type === 'HOTEL'
       ? [

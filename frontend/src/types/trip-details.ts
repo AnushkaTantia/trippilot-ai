@@ -87,6 +87,7 @@ export interface ToBook {
     checkOut: string | null
     rooms: number | null
     travelers: number
+    childAges: number[]
   }
   /** Set while it is too early to book. */
   opensOn: string | null

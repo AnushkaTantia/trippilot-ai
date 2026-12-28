@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 
+import NeedsChoice from '../components/planning/NeedsChoice'
 import {
   Card,
   inputClass,
@@ -12,23 +13,28 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
+import { readNeeds, readPace, writeNeeds } from '../lib/needs'
 import { getPreferences, savePreferences } from '../services/tripDetailsService'
+import type { Pace } from '../types/planning'
 import type { Preferences } from '../types/trip-details'
 
-const toList = (text: string) =>
-  text.split(',').map((part) => part.trim()).filter(Boolean)
+/** Saved in words, because the AI planner reads them too. */
+const PACES: [Pace, string][] = [
+  ['MODERATE', 'Normal days'],
+  ['RELAXED', 'Relaxed, with time to rest'],
+  ['PACKED', 'See as much as possible'],
+]
 
 function PreferencesForm({ saved }: { saved: Preferences }) {
   const token = useAuth().token ?? ''
   const action = useAction()
   const [isSaved, setIsSaved] = useState(false)
   const [form, setForm] = useState({
-    travelStyle: saved.travelStyle ?? '',
+    travelStyle: PACES.find(([pace]) => pace === readPace(saved.travelStyle))?.[1] ?? '',
     preferredTransport: saved.preferredTransport ?? '',
     preferredBudgetLevel: saved.preferredBudgetLevel ?? '',
-    dietary: saved.dietary.join(', '),
-    accessibility: saved.accessibility.join(', '),
   })
+  const [needs, setNeeds] = useState(() => readNeeds(saved))
 
   function change(key: keyof typeof form, value: string) {
     setForm((old) => ({ ...old, [key]: value }))
@@ -40,11 +46,10 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
     void action.run(async () => {
       await savePreferences(
         {
-          travelStyle: form.travelStyle.trim() || null,
+          travelStyle: form.travelStyle || null,
           preferredTransport: form.preferredTransport || null,
           preferredBudgetLevel: form.preferredBudgetLevel || null,
-          dietary: toList(form.dietary),
-          accessibility: toList(form.accessibility),
+          ...writeNeeds(needs),
         },
         token,
       )
@@ -55,14 +60,18 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <label className={labelClass}>
-        How do you like to travel?
-        <input
+        How busy should each day be?
+        <select
           className={`${inputClass} mt-1.5`}
-          maxLength={50}
-          placeholder="Slow and relaxed"
           value={form.travelStyle}
           onChange={(event) => change('travelStyle', event.target.value)}
-        />
+        >
+          {PACES.map(([pace, text]) => (
+            <option key={pace} value={text}>
+              {text}
+            </option>
+          ))}
+        </select>
       </label>
       <label className={labelClass}>
         Preferred transport
@@ -90,24 +99,13 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
           <option value="PREMIUM">Luxury</option>
         </select>
       </label>
-      <label className={labelClass}>
-        Food needs, separated by commas
-        <input
-          className={`${inputClass} mt-1.5`}
-          placeholder="Vegetarian, no nuts"
-          value={form.dietary}
-          onChange={(event) => change('dietary', event.target.value)}
-        />
-      </label>
-      <label className={labelClass}>
-        Accessibility needs, separated by commas
-        <input
-          className={`${inputClass} mt-1.5`}
-          placeholder="Step-free access"
-          value={form.accessibility}
-          onChange={(event) => change('accessibility', event.target.value)}
-        />
-      </label>
+      <NeedsChoice
+        value={needs}
+        onChange={(next) => {
+          setNeeds((old) => ({ ...old, ...next }))
+          setIsSaved(false)
+        }}
+      />
       <Problem text={action.error} />
       <button type="submit" className={primaryButton} disabled={action.isBusy}>
         {isSaved ? 'Saved' : 'Save preferences'}
@@ -124,7 +122,7 @@ function PreferencesPage() {
   return (
     <Page
       title="Travel preferences"
-      text="The AI planner uses these unless you tell it otherwise."
+      text="We fill these in for every new trip. You can change them each time."
       isNarrow
     >
       <Problem text={error} onRetry={reload} />

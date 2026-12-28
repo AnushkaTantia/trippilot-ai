@@ -4,6 +4,21 @@ export type Pace = 'RELAXED' | 'MODERATE' | 'PACKED'
 export type Interest =
   | 'SIGHTS' | 'NATURE' | 'BEACHES' | 'TEMPLES' | 'HISTORY' | 'FUN'
 
+export type Walking = 'NORMAL' | 'LITTLE' | 'WHEELCHAIR'
+export type Food = 'VEGETARIAN' | 'JAIN' | 'VEGAN' | 'HALAL'
+
+/** What the people who travel need */
+export interface Needs {
+  /** The children are part of the number of travellers. */
+  childAges: number[]
+  /** How many are 60 or older */
+  seniors: number
+  walking: Walking
+  food: Food[]
+  /** Allergies and other wishes */
+  foodNote: string | null
+}
+
 export interface PlanRequest {
   origin: string
   destination: string
@@ -15,6 +30,7 @@ export interface PlanRequest {
   comfort: Comfort
   pace: Pace
   interests: Interest[]
+  needs: Needs
 }
 
 /** What the server is doing while it makes a plan, in this order */
