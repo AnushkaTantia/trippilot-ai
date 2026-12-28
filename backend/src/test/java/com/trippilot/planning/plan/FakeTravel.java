@@ -24,6 +24,7 @@ import com.trippilot.places.WeatherService;
 import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.travel.Offer;
 import com.trippilot.travel.OfferType;
+import com.trippilot.travel.Party;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -37,11 +38,14 @@ public class FakeTravel implements PlaceProvider {
 
     int flightPrice = 6000;
     int flightHour = 10;
+    /** A second flight at five in the morning, if there is one. */
+    int earlyFlightPrice;
     int trainHours = 30;
     Point famousSight;
     VisitInfo famousVisit;
     VisitInfo sightsVisit;
     Climate climate;
+    List<Place> restaurants;
 
     public PlanAssembler assembler() {
         ProviderCalls calls = new ProviderCalls();
@@ -74,6 +78,9 @@ public class FakeTravel implements PlaceProvider {
 
     @Override
     public List<Place> findNearby(Point center, PlaceKind kind, int limit) {
+        if (restaurants != null && kind == PlaceKind.RESTAURANT) {
+            return restaurants;
+        }
         List<Place> places = new ArrayList<>();
         if (famousSight != null && kind == PlaceKind.SIGHTS) {
             places.add(new Place("famous", "Famous Palace", "India", famousSight.latitude(),
@@ -91,32 +98,37 @@ public class FakeTravel implements PlaceProvider {
         return new Place(id, name, name + ", India", point.latitude(), point.longitude(), "test");
     }
 
-    List<Offer> flights(Point from, Point to, LocalDate date, int travelers) {
-        return List.of(journey(OfferType.FLIGHT, "Economy", date.atTime(flightHour, 0), 3, flightPrice, from, to, travelers));
+    List<Offer> flights(Point from, Point to, LocalDate date, Party party) {
+        List<Offer> offers = new ArrayList<>();
+        offers.add(journey(OfferType.FLIGHT, "Economy", date.atTime(flightHour, 0), 3, flightPrice, from, to, party));
+        if (earlyFlightPrice > 0) {
+            offers.add(journey(OfferType.FLIGHT, "Economy", date.atTime(5, 0), 3, earlyFlightPrice, from, to, party));
+        }
+        return offers;
     }
 
-    List<Offer> trains(Point from, Point to, LocalDate date, int travelers) {
+    List<Offer> trains(Point from, Point to, LocalDate date, Party party) {
         return List.of(
-                journey(OfferType.TRAIN, "Sleeper (SL)", date.atTime(13, 0), trainHours, 900, from, to, travelers),
-                journey(OfferType.TRAIN, "AC 3 Tier (3A)", date.atTime(13, 0), trainHours, 2300, from, to, travelers));
+                journey(OfferType.TRAIN, "Sleeper (SL)", date.atTime(13, 0), trainHours, 900, from, to, party),
+                journey(OfferType.TRAIN, "AC 3 Tier (3A)", date.atTime(13, 0), trainHours, 2300, from, to, party));
     }
 
     private static Offer journey(OfferType type, String travelClass, LocalDateTime departure, int hours,
-            int price, Point from, Point to, int travelers) {
-        return offer(type, type + " " + travelClass, price * travelers, Map.of(
+            int price, Point from, Point to, Party party) {
+        return offer(type, type + " " + travelClass, price * party.travelers(), Map.of(
                 "number", "X1", "travelClass", travelClass, "fromCity", "A", "toCity", "B",
                 "fromLatitude", from.latitude() + 0.05, "fromLongitude", from.longitude(),
                 "toLatitude", to.latitude() + 0.05, "toLongitude", to.longitude(),
                 "departure", departure.toString(), "arrival", departure.plusHours(hours).toString()));
     }
 
-    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int travelers) {
+    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, Party party) {
         long nights = checkOut.toEpochDay() - checkIn.toEpochDay();
         List<Offer> offers = new ArrayList<>();
         String[] comforts = {"BUDGET", "STANDARD", "PREMIUM"};
         for (int i = 0; i < 3; i++) {
-            offers.add(offer(OfferType.HOTEL, hotels.get(i).name(), (int) nights * 1500 * (i + 1), Map.of(
-                    "placeId", hotels.get(i).id(), "comfort", comforts[i], "nights", nights, "rooms", 1)));
+            offers.add(offer(OfferType.HOTEL, hotels.get(i).name(), (int) nights * 1500 * (i + 1) * party.rooms(), Map.of(
+                    "placeId", hotels.get(i).id(), "comfort", comforts[i], "nights", nights, "rooms", party.rooms())));
         }
         return offers;
     }

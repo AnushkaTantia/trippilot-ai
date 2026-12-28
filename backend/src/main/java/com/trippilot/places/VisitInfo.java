@@ -13,11 +13,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *
  * @param fee     rupees for one adult from India
  * @param ticket  sights with the same ticket are paid once a day
+ * @param freeUnder children below this age need no ticket
  * @param notices rules that replace the normal ones for some weeks
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record VisitInfo(Integer fee, Source source, String hours, Integer minutes, String ticket, String tip,
-        List<Notice> notices) {
+        List<Notice> notices, Walk walk, Integer freeUnder) {
+
+    /** Small children go in free almost everywhere. */
+    private static final int USUALLY_FREE_UNDER = 5;
 
     /** CHECKED: looked up for TripPilot. MAP: from the free map. USUAL: places like this one are free. */
     public enum Source { CHECKED, MAP, USUAL }
@@ -30,6 +34,11 @@ public record VisitInfo(Integer fee, Source source, String hours, Integer minute
 
     public static final VisitInfo USUALLY_FREE = new VisitInfo(0, Source.USUAL, null, null, null, null, List.of());
 
+    public VisitInfo(Integer fee, Source source, String hours, Integer minutes, String ticket, String tip,
+            List<Notice> notices) {
+        this(fee, source, hours, minutes, ticket, tip, notices, null, null);
+    }
+
     public VisitInfo {
         notices = notices == null ? List.of() : List.copyOf(notices);
     }
@@ -38,8 +47,23 @@ public record VisitInfo(Integer fee, Source source, String hours, Integer minute
     public VisitInfo on(LocalDate date) {
         return notices.stream().filter(notice -> notice.contains(date)).findFirst()
                 .map(notice -> new VisitInfo(notice.fee(), source, hours, minutes, notice.ticket(), notice.tip(),
-                        List.of()))
+                        List.of(), walk, freeUnder))
                 .orElse(this);
+    }
+
+    public int ageOfFirstTicket() {
+        return freeUnder == null ? USUALLY_FREE_UNDER : freeUnder;
+    }
+
+    /** Adds what only somebody else knows. */
+    VisitInfo completedBy(VisitInfo other) {
+        return new VisitInfo(fee == null ? other.fee : fee, fee == null && other.fee != null ? other.source : source,
+                hours == null ? other.hours : hours, minutes == null ? other.minutes : minutes, ticket, tip, notices,
+                walk == null ? other.walk : walk, freeUnder);
+    }
+
+    VisitInfo with(Walk newWalk) {
+        return new VisitInfo(fee, source, hours, minutes, ticket, tip, notices, newWalk, freeUnder);
     }
 
     @JsonIgnore

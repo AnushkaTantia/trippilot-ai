@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,11 +25,13 @@ import com.trippilot.places.Point;
 import com.trippilot.places.RouteService;
 import com.trippilot.places.RouteService.Route;
 import com.trippilot.places.Seasons;
+import com.trippilot.places.Walk;
 import com.trippilot.places.WeatherService;
 import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.places.WeatherService.DailyWeather;
 import com.trippilot.planning.plan.JourneyPlanner.Journey;
 import com.trippilot.planning.plan.JourneyPlanner.RoundTrip;
+import com.trippilot.planning.plan.Needs.Walking;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.planning.plan.PlanRequest.Transport;
 import com.trippilot.planning.plan.TripPlan.Alternative;
@@ -55,11 +58,13 @@ public class PlanAssembler {
             DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH);
 
     private static final double END_OF_THE_ROAD_KM = 5;
+    /** People wonder why one of these is missing. */
+    private static final int FAMOUS_SIGHTS = 8;
 
     /** Results that stay the same whichever comfort level is chosen. */
     private record Ingredients(Place home, Place destination, List<Place> hotels,
             List<Place> restaurants, List<Place> sights, Map<LocalDate, DailyWeather> weather,
-            Climate climate, List<String> notes) { }
+            Climate climate, List<String> notes, List<Place> withSteps) { }
 
     private final PlaceProvider places;
     private final RouteService routes;
@@ -144,6 +149,12 @@ public class PlanAssembler {
         if (request.startDate().isBefore(LocalDate.now(clock))) {
             throw new IllegalArgumentException("The trip cannot start in the past");
         }
+        if (request.party().adults() < 1) {
+            throw new IllegalArgumentException("At least one adult has to travel with the children");
+        }
+        if (request.needs().seniors() > request.party().adults()) {
+            throw new IllegalArgumentException("There are more people over 60 than travellers. Check the numbers.");
+        }
         long nights = ChronoUnit.DAYS.between(request.startDate(), request.endDate());
         if (nights < 1) {
             throw new IllegalArgumentException("The trip must include at least one night");
@@ -170,11 +181,14 @@ public class PlanAssembler {
             throw new IllegalArgumentException("No hotels were found near " + destination.name());
         }
         progress.accept(PlanStep.SIGHTS);
-        List<Place> sights = sights(request, destination);
+        List<Place> allSights = sights(request, destination);
+        List<Place> sights = withoutSteps(request, allSights);
+        List<Place> withSteps = request.needs().walking() == Walking.NORMAL ? List.of()
+                : allSights.stream().limit(FAMOUS_SIGHTS).filter(PlanAssembler::hasSteps).toList();
         List<String> notes = new ArrayList<>();
         understood(request.origin(), home).ifPresent(notes::add);
         understood(request.destination(), destination).ifPresent(notes::add);
-        if (sights.isEmpty()) {
+        if (allSights.isEmpty()) {
             notes.add("We do not know the sights near %s yet, so your days there are free."
                     .formatted(destination.name()));
         }
@@ -184,8 +198,10 @@ public class PlanAssembler {
             notes.addAll(climate.tips());
         }
         return new Ingredients(home, destination, hotelPlaces,
-                places.findNearby(destination.point(), PlaceKind.RESTAURANT, 20), sights,
-                weather.forecast(destination.point(), request.startDate(), request.endDate()), climate, notes);
+                Restaurants.suitable(places.findNearby(destination.point(), PlaceKind.RESTAURANT,
+                        request.needs().food().isEmpty() ? 20 : 80), request.needs()), sights,
+                weather.forecast(destination.point(), request.startDate(), request.endDate()), climate, notes,
+                withSteps);
     }
 
     private Place locate(String text) {
@@ -230,6 +246,28 @@ public class PlanAssembler {
         return List.copyOf(unique);
     }
 
+    private static String count(double number, String word) {
+        return "%.0f %s%s".formatted(number, word, number == 1 ? "" : "s");
+    }
+
+    private static boolean hasSteps(Place place) {
+        return Walk.to(place) == Walk.STEPS || Walk.to(place) == Walk.HARD;
+    }
+
+    /** Sights with a long climb are nothing for people who cannot walk far, unless they ask for them. */
+    private static List<Place> withoutSteps(PlanRequest request, List<Place> sights) {
+        Walking walking = request.needs().walking();
+        if (walking == Walking.NORMAL) {
+            return sights;
+        }
+        return sights.stream()
+                .filter(place -> request.includePlaceIds().contains(place.id()) || Walk.to(place) != Walk.HARD
+                        && (walking == Walking.LITTLE || Walk.to(place) != Walk.STEPS))
+                // With little walking, steps are possible but not the first choice.
+                .sorted(Comparator.comparing(place -> !request.includePlaceIds().contains(place.id())
+                        && Walk.to(place) == Walk.STEPS)).toList();
+    }
+
     private static void addOnce(Place place, List<Place> unique) {
         if (unique.stream().noneMatch(known -> known.id().equals(place.id()) || known.isSameSightAs(place))) {
             unique.add(place);
@@ -256,7 +294,7 @@ public class PlanAssembler {
         LocalDate checkIn = out.arrival().getHour() < 6 && out.arrival().toLocalDate().isAfter(request.startDate())
                 ? out.arrival().toLocalDate().minusDays(1) : out.arrival().toLocalDate();
         LocalDate checkOut = back.departure().toLocalDate();
-        Offer room = chooseHotel(hotels.search(found.hotels(), checkIn, checkOut, request.travelers()),
+        Offer room = chooseHotel(hotels.search(found.hotels(), checkIn, checkOut, request.party()),
                 request.comfort());
         Place hotel = found.hotels().stream()
                 .filter(place -> place.id().equals(room.text("placeId"))).findFirst().orElseThrow();
@@ -272,7 +310,7 @@ public class PlanAssembler {
                     .formatted(toHotel, found.destination().name()));
         }
         items.add(new Item(ItemType.STAY, Category.STAY, "Check in at " + hotel.name(),
-                "%.0f nights, %.0f room(s)".formatted(room.number("nights"), room.number("rooms")),
+                count(room.number("nights"), "night") + ", " + count(room.number("rooms"), "room"),
                 atHotel, atHotel.plusMinutes(30), hotel, room.price(), CostSource.PROVIDER, room));
         if (atHotel.getHour() < 12 && checkIn.equals(atHotel.toLocalDate())) {
             warnings.add("You arrive before noon. Ask the hotel for early check-in.");
@@ -283,6 +321,14 @@ public class PlanAssembler {
                 atHotel.plusMinutes(60), leaveHotel.minusMinutes(45));
         items.addAll(days.items());
         warnings.addAll(days.warnings());
+        List<String> leftOut = found.withSteps().stream()
+                .filter(place -> items.stream().noneMatch(item -> place.equals(item.place())))
+                .map(Place::name).limit(3).toList();
+        if (!leftOut.isEmpty()) {
+            warnings.add("Not in this plan because of the steps or the long walk: %s."
+                    .formatted(String.join(", ", leftOut)));
+        }
+        warnings.addAll(FamilyTips.of(request, EnumSet.of(out.offer().type(), back.offer().type())));
 
         items.sort(Comparator.comparing(Item::start));
         Map<Category, BigDecimal> costs = new EnumMap<>(Category.class);

@@ -44,6 +44,8 @@ class JourneyPlanner {
 
     private static final double MAX_ROAD_KM = 450;
     private static final int LATEST_RETURN_SEARCH_DAYS = 3;
+    /** What it is worth to one person, in rupees, to be in bed an hour earlier or longer. */
+    private static final int NIGHT_HOUR_COST = 500;
 
     private final TransportProvider flights;
     private final TransportProvider trains;
@@ -69,7 +71,7 @@ class JourneyPlanner {
             LocalDate date = request.endDate().minusDays(back);
             if (date.isAfter(request.startDate())) {
                 search(request, destination, home, date).stream()
-                        .filter(journey -> !homeAt(journey, home).toLocalDate().isAfter(request.endDate()))
+                        .filter(journey -> !arriveAt(journey, home).toLocalDate().isAfter(request.endDate()))
                         .forEach(inbound::add);
             }
         }
@@ -83,7 +85,9 @@ class JourneyPlanner {
                     // Time not spent at the destination counts as lost, whichever leg causes it.
                     double score = cost(out, home, destination, request) + cost(in, destination, home, request)
                             - hours(out.arrival(), in.departure()) * hourValue(request.comfort())
-                                    * request.travelers() * 0.5;
+                                    * request.travelers() * 0.5
+                            + atNight(request, leaveBy(out, home), arriveAt(out, destination))
+                            + atNight(request, leaveBy(in, destination), arriveAt(in, home));
                     if (score < bestScore) {
                         bestScore = score;
                         best = new RoundTrip(out, in);
@@ -94,14 +98,26 @@ class JourneyPlanner {
         return Optional.ofNullable(best);
     }
 
+    /** Small children and older people should not have to leave before six or arrive after ten at night. */
+    private static double atNight(PlanRequest request, LocalDateTime leave, LocalDateTime arrive) {
+        return request.needs().wantsCalmDays()
+                ? (hoursIntoTheNight(leave) + hoursIntoTheNight(arrive)) * NIGHT_HOUR_COST * request.travelers() : 0;
+    }
+
+    /** 23:00 and 05:00 are bad, 02:00 is worse. */
+    private static double hoursIntoTheNight(LocalDateTime time) {
+        double hour = time.getHour() + time.getMinute() / 60.0;
+        return hour >= 22 ? hour - 22 : Math.max(0, Math.min(hour + 2, 6 - hour));
+    }
+
     private List<Journey> search(PlanRequest request, Point from, Point to, LocalDate date) {
         List<Journey> results = new ArrayList<>();
         Transport wanted = request.transport();
         if (wanted == Transport.ANY || wanted == Transport.FLIGHT) {
-            flights.search(from, to, date, request.travelers()).forEach(offer -> results.add(scheduled(offer)));
+            flights.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
         }
         if (wanted == Transport.ANY || wanted == Transport.TRAIN) {
-            trains.search(from, to, date, request.travelers()).stream()
+            trains.search(from, to, date, request.party()).stream()
                     .filter(offer -> request.comfort() == Comfort.BUDGET
                             || !offer.text("travelClass").startsWith("Sleeper"))
                     .forEach(offer -> results.add(scheduled(offer)));
@@ -126,17 +142,17 @@ class JourneyPlanner {
                 new Point(offer.number("toLatitude"), offer.number("toLongitude")));
     }
 
-    private static LocalDateTime leaveBy(Journey journey, Point home) {
+    private static LocalDateTime leaveBy(Journey journey, Point start) {
         if (journey.byRoad()) {
             return journey.departure();
         }
         return journey.departure().minusMinutes(
-                journey.bufferMinutes() + RouteService.estimate(home, journey.from()).minutes() + 60L);
+                journey.bufferMinutes() + RouteService.estimate(start, journey.from()).minutes() + 60L);
     }
 
-    private static LocalDateTime homeAt(Journey journey, Point home) {
+    private static LocalDateTime arriveAt(Journey journey, Point end) {
         return journey.byRoad() ? journey.arrival()
-                : journey.arrival().plusMinutes(45L + RouteService.estimate(journey.to(), home).minutes());
+                : journey.arrival().plusMinutes(45L + RouteService.estimate(journey.to(), end).minutes());
     }
 
     private static double cost(Journey journey, Point start, Point end, PlanRequest request) {

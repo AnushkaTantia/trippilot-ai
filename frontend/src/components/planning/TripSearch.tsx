@@ -1,11 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { people } from '../../lib/format'
+import { NO_AGE } from '../../lib/needs'
 import { EMPTY_REQUEST, planLink } from '../../lib/planLink'
 import { today } from '../../lib/trips'
-import { accentButton, inputClass, labelClass } from '../ui/basics'
+import { accentButton, inputClass, labelClass, Problem } from '../ui/basics'
 import TownInput from './TownInput'
+import Travellers from './Travellers'
 
 const field = `${inputClass} mt-1.5`
 
@@ -13,6 +16,10 @@ const field = `${inputClass} mt-1.5`
 function TripSearch() {
   const navigate = useNavigate()
   const [answers, setAnswers] = useState(EMPTY_REQUEST)
+  const [isOpen, setIsOpen] = useState(false)
+  const [isAgeMissing, setIsAgeMissing] = useState(false)
+  const panel = useId()
+  const { travelers, needs } = answers
 
   function change(next: Partial<typeof answers>) {
     setAnswers((old) => ({ ...old, ...next }))
@@ -20,6 +27,11 @@ function TripSearch() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (needs.childAges.includes(NO_AGE)) {
+      setIsAgeMissing(true)
+      setIsOpen(true)
+      return
+    }
     navigate(planLink(answers))
   }
 
@@ -63,20 +75,37 @@ function TripSearch() {
           className={field}
         />
       </label>
-      <label className={labelClass}>
-        Travellers
-        <select
-          value={answers.travelers}
-          onChange={(event) => change({ travelers: Number(event.target.value) })}
-          className={field}
+      <div className="sm:col-span-2 lg:col-span-1">
+        <p className={labelClass}>Travellers</p>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={panel}
+          onClick={() => setIsOpen(!isOpen)}
+          className={`${field} flex items-center justify-between gap-2 text-left`}
         >
-          {Array.from({ length: 12 }, (_, index) => (
-            <option key={index} value={index + 1}>
-              {people(index + 1)}
-            </option>
-          ))}
-        </select>
-      </label>
+          <span>
+            <span className="sr-only">Travellers: </span>
+            {people(travelers)}
+          </span>
+          <ChevronDown aria-hidden className={`size-5 shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+      {isOpen && (
+        <div id={panel} className="rounded-2xl bg-slate-50 px-4 py-2 sm:col-span-2 lg:col-span-5 lg:px-6">
+          <Travellers
+            value={{ ...needs, travelers }}
+            onChange={(next) => {
+              setIsAgeMissing(false)
+              change({
+                travelers: next.travelers,
+                needs: { ...needs, seniors: next.seniors, childAges: next.childAges },
+              })
+            }}
+          />
+          {isAgeMissing && <Problem text="Please choose the age of each child." />}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:col-span-2 lg:col-span-5">
         <p className="text-slate-600">Free, and no account needed. Nothing is booked until you book it yourself.</p>
         <button

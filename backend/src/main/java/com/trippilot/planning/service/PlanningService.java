@@ -3,7 +3,9 @@ package com.trippilot.planning.service;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -291,7 +293,7 @@ public class PlanningService {
             for (int i = 0; i < planned.size(); i++) {
                 Item item = planned.get(i);
                 if (item.offer() != null) {
-                    Long offerId = offers.save(travelOffer(tripId, item)).getId();
+                    Long offerId = offers.save(travelOffer(tripId, item, plan.request().needs().childAges())).getId();
                     itineraryItems.findById(saved.getDays().get(day).getItems().get(i).getId())
                             .orElseThrow().setTravelOfferId(offerId);
                 }
@@ -299,8 +301,11 @@ public class PlanningService {
         }
     }
 
-    private TravelOffer travelOffer(Long tripId, Item item) {
+    private TravelOffer travelOffer(Long tripId, Item item, List<Integer> childAges) {
         Offer offer = item.offer();
+        // Booking websites ask for the ages again.
+        Map<String, Object> details = new LinkedHashMap<>(offer.details());
+        details.put("childAges", childAges);
         TravelOffer saved = new TravelOffer();
         saved.setTripId(tripId);
         saved.setType(offer.type());
@@ -309,7 +314,7 @@ public class PlanningService {
         saved.setTitle(item.title());
         saved.setPrice(offer.price());
         saved.setCurrency(offer.currency());
-        saved.setDetails(json.writeValueAsString(offer.details()));
+        saved.setDetails(json.writeValueAsString(details));
         saved.setStartsAt(item.start());
         saved.setExpiresAt(LocalDateTime.ofInstant(offer.expiresAt(), ZoneOffset.UTC));
         return saved;

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,17 @@ class BookingSitesTest {
     }
 
     @Test
+    void linksKnowAboutTheChildren() {
+        Details details = new Details("Puri", "Kochi", START, null, null, "Lake View", LocalDate.of(2027, 2, 10),
+                LocalDate.of(2027, 2, 12), 1, null, 4, List.of(4, 9));
+
+        assertThat(BookingSites.forBooking(OfferType.HOTEL, details, "Kochi").getFirst().url())
+                .contains("group_adults=2&no_rooms=1&group_children=2&age=4&age=9");
+        assertThat(BookingSites.forBooking(OfferType.FLIGHT, details, "Kochi").getFirst().url())
+                .contains("for+2+adults+and+2+children");
+    }
+
+    @Test
     void longRidesAreOutstationCabs() {
         assertThat(BookingSites.forBooking(OfferType.CAB, ride(12), "Puri")).extracting(Site::name)
                 .containsExactly("Uber", "Ola");
@@ -44,10 +56,10 @@ class BookingSitesTest {
 
     private static Details place(String name) {
         return new Details(null, null, START, null, null, name, LocalDate.of(2027, 2, 10), LocalDate.of(2027, 2, 12),
-                1, null, 2);
+                1, null, 2, List.of());
     }
 
     private static Details ride(double kilometres) {
-        return new Details(null, null, START, null, null, null, null, null, null, kilometres, 2);
+        return new Details(null, null, START, null, null, null, null, null, null, kilometres, 2, List.of());
     }
 }

@@ -42,6 +42,19 @@ http://localhost:8080/swagger-ui.html.
 
 ## Progress of a plan
 
+Only `origin`, `destination`, `startDate`, `endDate` and `travelers` are needed to plan. `needs` says who travels:
+
+```json
+{
+  "origin": "Lucknow", "destination": "Agra", "startDate": "2027-02-10", "endDate": "2027-02-13",
+  "travelers": 5,
+  "needs": { "childAges": [4, 9], "seniors": 1, "walking": "LITTLE", "food": ["VEGETARIAN"], "foodNote": "no nuts" }
+}
+```
+
+`travelers` counts everybody, also the children. `walking` is `NORMAL`, `LITTLE` or `WHEELCHAIR`. `food` can contain
+`VEGETARIAN`, `JAIN`, `VEGAN` and `HALAL`.
+
 The first plan for a town can take a while. With `Accept: text/event-stream`, `POST /planning/plans` and
 `POST /planning/guest-plans` answer with server-sent events instead of waiting until the plan is ready.
 

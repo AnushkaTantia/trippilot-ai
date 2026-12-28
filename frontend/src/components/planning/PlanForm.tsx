@@ -1,4 +1,3 @@
-import { Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { DESTINATIONS } from '../../lib/destinations'
@@ -7,12 +6,15 @@ import { today } from '../../lib/trips'
 import type {
   Comfort,
   Interest,
+  Needs,
   Pace,
   PlanRequest,
   Transport,
 } from '../../types/planning'
 import { chipClass, chosenChipClass, inputClass, labelClass, primaryButton, Problem } from '../ui/basics'
+import NeedsChoice from './NeedsChoice'
 import TownInput from './TownInput'
+import Travellers from './Travellers'
 
 const INTERESTS: [Interest, string][] = [
   ['BEACHES', 'Beaches'],
@@ -23,9 +25,6 @@ const INTERESTS: [Interest, string][] = [
 ]
 
 const POPULAR = DESTINATIONS.slice(0, 6).map(({ name }) => name)
-
-const stepButton =
-  'flex size-12 items-center justify-center rounded-full border border-slate-300 text-slate-800 hover:border-brand-600 hover:text-brand-700 disabled:opacity-40'
 
 const field = `${inputClass} mt-1.5`
 
@@ -48,6 +47,10 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
 
   function change<K extends keyof PlanRequest>(key: K, value: PlanRequest[K]) {
     setForm((old) => ({ ...old, [key]: value }))
+  }
+
+  function changeNeeds(needs: Partial<Needs>) {
+    setForm((old) => ({ ...old, needs: { ...old.needs, ...needs } }))
   }
 
   function submit(event: FormEvent) {
@@ -109,46 +112,32 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
             onChange={(event) => change('endDate', event.target.value)}
           />
         </label>
-        <div>
-          <p className={labelClass}>How many people?</p>
-          <div className="mt-1 flex items-center gap-4">
-            <button
-              type="button"
-              aria-label="One person less"
-              disabled={form.travelers <= 1}
-              onClick={() => change('travelers', form.travelers - 1)}
-              className={stepButton}
-            >
-              <Minus aria-hidden className="size-5" />
-            </button>
-            <span aria-live="polite" className="w-8 text-center text-xl font-semibold">
-              {form.travelers}
-            </span>
-            <button
-              type="button"
-              aria-label="One person more"
-              disabled={form.travelers >= 12}
-              onClick={() => change('travelers', form.travelers + 1)}
-              className={stepButton}
-            >
-              <Plus aria-hidden className="size-5" />
-            </button>
-          </div>
-        </div>
-        <label className={labelClass}>
-          Budget in ₹ (optional)
-          <input
-            type="number"
-            className={field}
-            min={0}
-            placeholder="50000"
-            value={form.budget ?? ''}
-            onChange={(event) =>
-              change('budget', event.target.value ? Number(event.target.value) : null)
-            }
-          />
-        </label>
       </div>
+
+      <fieldset>
+        <legend className={labelClass}>Who is travelling?</legend>
+        <Travellers
+          value={{ ...form.needs, travelers: form.travelers }}
+          onChange={({ travelers, seniors, childAges }) => {
+            change('travelers', travelers)
+            changeNeeds({ seniors, childAges })
+          }}
+        />
+      </fieldset>
+
+      <label className={labelClass}>
+        Budget in ₹ (optional)
+        <input
+          type="number"
+          className={field}
+          min={0}
+          placeholder="50000"
+          value={form.budget ?? ''}
+          onChange={(event) =>
+            change('budget', event.target.value ? Number(event.target.value) : null)
+          }
+        />
+      </label>
 
       <fieldset>
         <legend className={labelClass}>What do you like? (optional)</legend>
@@ -176,6 +165,8 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
           })}
         </div>
       </fieldset>
+
+      <NeedsChoice value={form.needs} onChange={changeNeeds} />
 
       <details className="rounded-xl border border-slate-200 p-4">
         <summary className="cursor-pointer text-base font-medium text-slate-800">

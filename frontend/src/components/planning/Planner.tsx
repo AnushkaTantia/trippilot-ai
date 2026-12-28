@@ -23,7 +23,8 @@ import { useLoad } from '../../hooks/useLoad'
 import { usePlanning } from '../../hooks/usePlanning'
 import { ApiError } from '../../lib/api'
 import { errorText } from '../../lib/format'
-import { isComplete, readPlanLink } from '../../lib/planLink'
+import { withPreferences } from '../../lib/needs'
+import { EMPTY_REQUEST, isComplete, readPlanLink } from '../../lib/planLink'
 import {
   approvePlan,
   getPlannerStatus,
@@ -33,6 +34,7 @@ import {
   sendMessage,
   startSession,
 } from '../../services/planningService'
+import { getPreferences } from '../../services/tripDetailsService'
 import type { PlanningSession, PlanRequest } from '../../types/planning'
 
 const EMPTY: PlanningSession = {
@@ -65,8 +67,13 @@ function Planner({ pageKey }: { pageKey: string }) {
 
   const loadStatus = useCallback(() => getPlannerStatus(token), [token])
   const loadSessions = useCallback(() => getSessions(token), [token])
+  const loadPreferences = useCallback(() => getPreferences(token), [token])
   const planner = useLoad(loadStatus)
   const previous = useLoad(loadSessions)
+  const preferences = useLoad(loadPreferences)
+  // Without the preferences, planning still works.
+  const hasPreferences = preferences.data !== null || preferences.error !== null
+  const start = preferences.data ? withPreferences(wanted ?? EMPTY_REQUEST, preferences.data) : wanted
 
   const aiEnabled = planner.data?.aiEnabled ?? false
   // The chat comes first when it works. The form is always there.
@@ -152,11 +159,11 @@ function Planner({ pageKey }: { pageKey: string }) {
   }
 
   const planWanted = useEffectEvent(() => {
-    if (hasStarted.current || !wanted || !isComplete(wanted)) return
+    if (hasStarted.current || !hasPreferences || !wanted || !start || !isComplete(start)) return
     hasStarted.current = true
-    submitForm(wanted)
+    submitForm(start)
   })
-  useEffect(() => planWanted(), [])
+  useEffect(() => planWanted(), [hasPreferences])
 
   function approve() {
     void approving.run(async () => {
@@ -204,10 +211,10 @@ function Planner({ pageKey }: { pageKey: string }) {
         editor={
           <>
             <ModeSwitch mode={activeMode} onChange={setMode} />
-            {activeMode === 'form' && (
+            {activeMode === 'form' && (plan || hasPreferences) && (
               <PlanForm
                 key={session.id}
-                initial={plan?.request ?? wanted ?? undefined}
+                initial={plan?.request ?? start ?? undefined}
                 isBusy={planning.inProgress !== null}
                 error={planning.error}
                 onSubmit={submitForm}
@@ -225,7 +232,7 @@ function Planner({ pageKey }: { pageKey: string }) {
               />
             )}
             {activeMode === 'chat' && <Problem text={planner.error} />}
-            {activeMode === null && <Hint>One moment...</Hint>}
+            {(activeMode === null || (activeMode === 'form' && !plan && !hasPreferences)) && <Hint>One moment...</Hint>}
           </>
         }
         aside={

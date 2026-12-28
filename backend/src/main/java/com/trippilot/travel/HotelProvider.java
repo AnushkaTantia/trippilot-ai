@@ -7,5 +7,5 @@ import com.trippilot.places.Place;
 
 @FunctionalInterface
 public interface HotelProvider {
-    List<Offer> search(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int travelers);
+    List<Offer> search(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, Party party);
 }

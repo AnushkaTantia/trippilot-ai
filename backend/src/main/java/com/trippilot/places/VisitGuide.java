@@ -23,7 +23,8 @@ class VisitGuide {
     private static final double SAME_GROUNDS_KM = 0.3;
 
     record Sight(String name, List<String> names, double lat, double lon, Double km, Integer fee, Boolean usual,
-            String hours, Integer minutes, String ticket, String tip, List<Notice> notices, String source) {
+            String hours, Integer minutes, String ticket, String tip, List<Notice> notices, Walk walk,
+            Integer freeUnder, String source) {
 
         private boolean is(Place place) {
             return place.point().distanceTo(new Point(lat, lon)) <= (km == null ? DEFAULT_KM : km)
@@ -33,7 +34,7 @@ class VisitGuide {
 
         private VisitInfo info() {
             return new VisitInfo(fee, Boolean.TRUE.equals(usual) ? Source.USUAL : Source.CHECKED, hours, minutes,
-                    ticket, tip, notices);
+                    ticket, tip, notices, walk, freeUnder);
         }
     }
 
@@ -63,6 +64,7 @@ class VisitGuide {
     /** What we looked up ourselves is better than what the map says. */
     Place describe(Place place) {
         return data.sights().stream().filter(sight -> sight.is(place)).findFirst()
-                .map(sight -> place.with(sight.info())).orElse(place);
+                .map(Sight::info).map(info -> place.with(info.walk() == null && place.visit() != null
+                        ? info.with(place.visit().walk()) : info)).orElse(place);
     }
 }

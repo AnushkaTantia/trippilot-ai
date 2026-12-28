@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 
 import type { PlanInProgress } from '../../hooks/usePlanning'
 import { findDestination } from '../../lib/destinations'
-import { dateRange, people } from '../../lib/format'
+import { dateRange } from '../../lib/format'
+import { party } from '../../lib/needs'
 import type { PlanStep } from '../../types/planning'
 import DestinationPhoto from '../destinations/DestinationPhoto'
 
@@ -43,7 +44,7 @@ function PlanProgress({ request, step }: PlanInProgress) {
         </h2>
         <p className="mt-1 text-slate-600">
           From {request.origin}, {dateRange(request.startDate, request.endDate)},{' '}
-          {people(request.travelers)}
+          {party(request.travelers, request.needs.childAges)}
         </p>
         <p role="status" className="sr-only">
           {STEPS[current][1]}

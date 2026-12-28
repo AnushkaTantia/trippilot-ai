@@ -136,6 +136,29 @@ class SimulatorApiTest {
         double perNight = ((Number) JsonPath.read(result, "$[0].details.pricePerRoomPerNight")).doubleValue();
         double total = ((Number) JsonPath.read(result, "$[0].price")).doubleValue();
         assertThat(total).isEqualTo(perNight * 3 * 2);
+
+        String oneRoom = body(mvc.perform(post("/v1/hotels/search")
+                .header("X-Api-Key", "dev-simulator-key").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"hotels":[{"id":"h1","name":"Lake View"}],"checkIn":"2027-02-10",
+                         "checkOut":"2027-02-13","travelers":3,"rooms":1}""")).andExpect(status().isOk()));
+        assertThat(((Number) JsonPath.read(oneRoom, "$[0].price")).doubleValue()).isEqualTo(perNight * 3);
+    }
+
+    @Test
+    void childrenPayLess() throws Exception {
+        String family = ROUTE.replace("travelers=2", "travelers=5") + "&childAges=1,4,9";
+        double train = price("/v1/trains" + ROUTE) / 2;
+        double flight = price("/v1/flights" + ROUTE) / 2;
+
+        assertThat(price("/v1/trains" + family)).isEqualTo(train * 3);
+        assertThat(price("/v1/flights" + family)).isEqualTo(flight * 4 + 3000);
+        mvc.perform(get("/v1/trains" + ROUTE + "&childAges=40").header("X-Api-Key", "dev-simulator-key"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private double price(String path) throws Exception {
+        return ((Number) JsonPath.read(search(path), "$[0].price")).doubleValue();
     }
 
     private void enable(String scenario) throws Exception {

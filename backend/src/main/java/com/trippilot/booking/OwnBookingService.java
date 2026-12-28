@@ -43,7 +43,13 @@ public class OwnBookingService {
 
     /** What to type on the website. Fields that do not apply are null. */
     public record Details(String from, String to, LocalDateTime departure, LocalDateTime arrival, String travelClass,
-            String place, LocalDate checkIn, LocalDate checkOut, Integer rooms, Double distanceKm, int travelers) { }
+            String place, LocalDate checkIn, LocalDate checkOut, Integer rooms, Double distanceKm, int travelers,
+            List<Integer> childAges) {
+
+        int adults() {
+            return travelers - childAges.size();
+        }
+    }
 
     public record OwnBooking(Long id, String type, String title, LocalDateTime startsAt, String reference,
             BigDecimal amount) { }
@@ -129,7 +135,15 @@ public class OwnBookingService {
                 found.get("arrival") instanceof String time ? LocalDateTime.parse(time) : null,
                 text(found, "travelClass"), place, checkIn, checkOut,
                 hotel ? found.get("rooms") instanceof Number rooms ? rooms.intValue() : 1 : null,
-                found.get("distanceKm") instanceof Number km ? km.doubleValue() : null, trip.getTravelerCount());
+                found.get("distanceKm") instanceof Number km ? km.doubleValue() : null, trip.getTravelerCount(),
+                childAges(found, trip.getTravelerCount()));
+    }
+
+    /** The number of travellers can be changed later. Ages that no longer fit are left out. */
+    private static List<Integer> childAges(Map<?, ?> details, int travelers) {
+        List<Integer> ages = details.get("childAges") instanceof List<?> list
+                ? list.stream().filter(Integer.class::isInstance).map(Integer.class::cast).toList() : List.of();
+        return ages.size() < travelers ? ages : List.of();
     }
 
     private static String text(Map<?, ?> details, String key) {
