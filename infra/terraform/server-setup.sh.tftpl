@@ -32,7 +32,7 @@ umask 077
 aws ssm get-parameter --region ${region} --name ${env_parameter} --with-decryption \
   --query Parameter.Value --output text > .env
 
-export DOMAIN="${domain}" ALLOWED_ORIGINS="https://${domain}" IMAGE_TAG="$commit"
+export DOMAIN="${domain}" ALLOWED_ORIGINS="https://${domain}" WEB_URL="https://${domain}" IMAGE_TAG="$commit"
 export IMAGE_PREFIX="ghcr.io/${lower(repository)}"
 compose() {
   docker compose -p trippilot --env-file .env --profile apps \

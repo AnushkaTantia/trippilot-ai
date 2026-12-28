@@ -21,7 +21,8 @@ public class JwtService {
         this.jwtEncoder = jwtEncoder;
     }
 
-    public String generateToken(Long userId, String email, String role) {
+    /** @param sessionId the login that this token belongs to */
+    public String generateToken(Long userId, String email, String role, Long sessionId) {
 
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(jwtExpiration);
@@ -33,6 +34,7 @@ public class JwtService {
                 .subject(email)
                 .claim("userId", userId)
                 .claim("role", role)
+                .claim("sid", sessionId)
                 .build();
 
         JwsHeader header = JwsHeader.with(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256)

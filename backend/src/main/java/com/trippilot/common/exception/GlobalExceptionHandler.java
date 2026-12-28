@@ -28,11 +28,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ProblemDetail handleDuplicateEmail(DuplicateEmailException exception) {
-        return problem(HttpStatus.CONFLICT, exception.getMessage());
-    }
-
     @ExceptionHandler(TripNotFoundException.class)
     public ProblemDetail handleTripNotFound(TripNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, exception.getMessage());

@@ -62,6 +62,8 @@ class RateLimitFilterTest {
         assertThat(refused.getContentAsString()).contains("Too many requests");
 
         assertThat(send("POST", "/api/v1/auth/login", "10.0.0.2", null).getStatus()).isEqualTo(200);
+        assertThat(send("POST", "/api/v1/auth/refresh", "10.0.0.1", null).getStatus())
+                .as("staying signed in is not limited").isEqualTo(200);
     }
 
     @Test

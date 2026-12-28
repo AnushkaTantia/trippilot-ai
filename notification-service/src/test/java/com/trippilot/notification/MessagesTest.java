@@ -21,6 +21,17 @@ class MessagesTest {
     }
 
     @Test
+    void accountEmailsSayWhatToDoWhenItWasSomebodyElse() {
+        for (String type : List.of("RegistrationCode", "AlreadyRegistered", "PasswordForgotten", "PasswordChanged")) {
+            Map<String, Object> data = type.equals("RegistrationCode") ? Map.of("code", "012345")
+                    : Map.of("link", "https://trips.example.com/page");
+            String text = Messages.describe(event(type, data)).orElseThrow().text();
+            assertThat(text).contains("If this was not you", data.values().iterator().next().toString())
+                    .hasSizeLessThan(1000);
+        }
+    }
+
+    @Test
     void unknownEventsAreIgnored() {
         assertThat(Messages.describe(event("SomethingNew", Map.of()))).isEmpty();
     }

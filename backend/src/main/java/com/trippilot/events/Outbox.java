@@ -22,6 +22,8 @@ public class Outbox {
 
     public static final String BOOKING_TOPIC = "booking.events";
     public static final String TRIP_TOPIC = "trip.events";
+    /** Emails about somebody's account. They can hold codes and links, so nothing keeps them for long. */
+    public static final String ACCOUNT_TOPIC = "account.events";
 
     public record Recipient(String email, String name) { }
 
@@ -51,7 +53,19 @@ public class Outbox {
         TripEvent event = new TripEvent(UUID.randomUUID().toString(), type, clock.instant(), tripId, title,
                 members, data);
         // Events of one trip share a key, so Kafka keeps them in order.
+        store(topic, "trip-" + tripId, event);
+    }
+
+    /** Tells one person something about their account. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void addForPerson(String type, String email, Map<String, Object> data) {
+        store(ACCOUNT_TOPIC, "account-" + Integer.toHexString(email.hashCode()),
+                new TripEvent(UUID.randomUUID().toString(), type, clock.instant(), null, null,
+                        List.of(new Recipient(email, "traveller")), data));
+    }
+
+    private void store(String topic, String key, TripEvent event) {
         jdbc.sql("INSERT INTO outbox_events (event_id, topic, event_key, payload) VALUES (?, ?, ?, ?)")
-                .params(event.eventId(), topic, "trip-" + tripId, json.writeValueAsString(event)).update();
+                .params(event.eventId(), topic, key, json.writeValueAsString(event)).update();
     }
 }

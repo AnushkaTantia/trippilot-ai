@@ -36,19 +36,7 @@ class TripIntegrationTest extends MySqlTest {
         String email = "integrationtest@example.com";
 
         // 1. Register a real user in MySQL
-        String registerRequest = """
-                {
-                    "email": "integrationtest@example.com",
-                    "password": "TestPassword123!",
-                    "firstName": "Integration",
-                    "lastName": "Tester"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(registerRequest))
-                .andExpect(status().isCreated());
+        register("integrationtest@example.com", "TestPassword123!");
 
         // 2. Create a trip using authenticated test JWT
         String tripRequest = """
@@ -121,19 +109,7 @@ class TripIntegrationTest extends MySqlTest {
         
         String secondUserEmail = "integrationuser2@example.com";
 
-        String secondUserRequest = """
-                {
-                    "email": "integrationuser2@example.com",
-                    "password": "TestPassword123!",
-                    "firstName": "Second",
-                    "lastName": "User"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(secondUserRequest))
-                .andExpect(status().isCreated());
+        register("integrationuser2@example.com", "TestPassword123!");
         
         mockMvc.perform(get("/api/v1/trips/" + tripId)
                 .with(jwt().jwt(jwt -> jwt.subject(secondUserEmail))))
@@ -170,19 +146,7 @@ class TripIntegrationTest extends MySqlTest {
         String password = "JwtTestPassword123!";
 
         // 1. Register user
-        String registerRequest = """
-                {
-                    "email": "jwtintegration@example.com",
-                    "password": "JwtTestPassword123!",
-                    "firstName": "JWT",
-                    "lastName": "Tester"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(registerRequest))
-                .andExpect(status().isCreated());
+        register("jwtintegration@example.com", "JwtTestPassword123!");
 
         // 2. Login using actual credentials
         String loginRequest = """
@@ -225,19 +189,7 @@ class TripIntegrationTest extends MySqlTest {
     void shouldRejectLoginWithIncorrectPassword() throws Exception {
 
         // Arrange: Register a user
-        String registerRequest = """
-                {
-                    "email": "wrongpassword@example.com",
-                    "password": "CorrectPassword123!",
-                    "firstName": "Test",
-                    "lastName": "User"
-                }
-                """;
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(registerRequest))
-                .andExpect(status().isCreated());
+        register("wrongpassword@example.com", "CorrectPassword123!");
 
         // Act: Attempt login with incorrect password
         String loginRequest = """

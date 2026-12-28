@@ -131,6 +131,7 @@ services:
       <<: *database
       JWT_SECRET: ${JWT_SECRET:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      WEB_URL: ${WEB_URL:-http://localhost:5173}
       FORWARD_HEADERS: native
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       REDIS_ENABLED: "true"
@@ -175,6 +176,10 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       MAIL_HOST: ${MAIL_HOST:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_LOGIN: ${MAIL_LOGIN:-false}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-TripPilot <no-reply@trippilot.example>}
     ports:
       - "127.0.0.1:8091:8091"
     healthcheck:

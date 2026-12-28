@@ -53,6 +53,20 @@ class OutboxRelayIntegrationTest extends MySqlTest {
         verify(kafka, times(2)).send(eq("trip.events"), eq("trip-" + trip), contains("\"First\""));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void codesAndLinksAreDeletedOnceTheyAreSent() throws Exception {
+        String email = register();
+        assertThat(emailed(email, "code")).isNotEmpty();
+        KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
+        when(kafka.send(any(), any(), any())).thenReturn(CompletableFuture.completedFuture(null));
+        OutboxRelay relay = new OutboxRelay(jdbc, kafka);
+        while (waiting() > 0) {
+            relay.publish();
+        }
+        assertThat(emailed(email, "code")).isEmpty();
+    }
+
     private int waiting() {
         return jdbc.sql("SELECT COUNT(*) FROM outbox_events WHERE published_at IS NULL")
                 .query(Integer.class).single();

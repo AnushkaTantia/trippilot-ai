@@ -85,7 +85,7 @@ class NotificationStore {
     List<Notification> latest(String recipient) {
         return jdbc.sql("""
                 SELECT id, trip_id, title, message, visible_at, is_read AS `read` FROM notifications
-                WHERE recipient = ? AND visible_at <= ? ORDER BY visible_at DESC, id DESC LIMIT 30
+                WHERE recipient = ? AND trip_id IS NOT NULL AND visible_at <= ? ORDER BY visible_at DESC, id DESC LIMIT 30
                 """).params(recipient, now()).query(Notification.class).list();
     }
 
@@ -97,18 +97,27 @@ class NotificationStore {
     List<Email> dueEmails() {
         return jdbc.sql("""
                 SELECT id, recipient, title, message, email_attempts AS attempts FROM notifications
-                WHERE email_status = 'PENDING' AND visible_at <= ? ORDER BY visible_at LIMIT 20
-                """).param(now()).query(Email.class).list();
+                WHERE email_status = 'PENDING' AND visible_at <= ? AND (email_retry_at IS NULL OR email_retry_at <= ?)
+                ORDER BY visible_at LIMIT 20
+                """).params(now(), now()).query(Email.class).list();
     }
 
     void emailSent(Long id) {
+        // Codes and links do not stay in the database.
+        jdbc.sql("DELETE FROM notifications WHERE id = ? AND trip_id IS NULL").param(id).update();
         jdbc.sql("UPDATE notifications SET email_status = 'SENT' WHERE id = ?").param(id).update();
     }
 
+    /** Tries again after 30 seconds, then 2, 8 and 32 minutes. */
     void emailFailed(Email email) {
         int attempts = email.attempts() + 1;
-        jdbc.sql("UPDATE notifications SET email_attempts = ?, email_status = ? WHERE id = ?")
-                .params(attempts, attempts >= MAX_EMAIL_ATTEMPTS ? "FAILED" : "PENDING", email.id()).update();
+        boolean givesUp = attempts >= MAX_EMAIL_ATTEMPTS;
+        if (givesUp) {
+            jdbc.sql("DELETE FROM notifications WHERE id = ? AND trip_id IS NULL").param(email.id()).update();
+        }
+        jdbc.sql("UPDATE notifications SET email_attempts = ?, email_status = ?, email_retry_at = ? WHERE id = ?")
+                .params(attempts, givesUp ? "FAILED" : "PENDING",
+                        now().plusSeconds(30L << 2 * (attempts - 1)), email.id()).update();
     }
 
     /** Whole seconds, because the database would round a fraction up into the future. */

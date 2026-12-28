@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.config.TopicConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -50,7 +51,9 @@ class OutboxRelay {
             if (!send(event)) {
                 return;
             }
-            jdbc.sql("UPDATE outbox_events SET published_at = CURRENT_TIMESTAMP WHERE id = ?")
+            // Codes and links do not stay in the database.
+            jdbc.sql(event.topic().equals(Outbox.ACCOUNT_TOPIC) ? "DELETE FROM outbox_events WHERE id = ?"
+                    : "UPDATE outbox_events SET published_at = CURRENT_TIMESTAMP WHERE id = ?")
                     .param(event.id()).update();
         }
     }
@@ -71,6 +74,12 @@ class OutboxRelay {
     @Bean
     static NewTopic bookingTopic() {
         return TopicBuilder.name(Outbox.BOOKING_TOPIC).partitions(3).build();
+    }
+
+    @Bean
+    static NewTopic accountTopic() {
+        return TopicBuilder.name(Outbox.ACCOUNT_TOPIC).partitions(3)
+                .config(TopicConfig.RETENTION_MS_CONFIG, Long.toString(TimeUnit.DAYS.toMillis(1))).build();
     }
 
     @Bean
