@@ -26,7 +26,6 @@ import com.trippilot.disruption.DelayPlanner.Action;
 import com.trippilot.disruption.DelayPlanner.Change;
 import com.trippilot.disruption.DelayPlanner.Entry;
 import com.trippilot.events.Outbox;
-import com.trippilot.travel.OfferType;
 import com.trippilot.trip.service.TripAccess;
 
 import tools.jackson.core.type.TypeReference;
@@ -82,7 +81,7 @@ public class DisruptionService {
         List<Booking> bookings = booked.bookedWith(reference);
         Booking late = bookings.stream().filter(booking -> reference.equals(booking.getProviderReference()))
                 .findFirst().orElseThrow();
-        boolean journey = late.getType() == OfferType.FLIGHT || late.getType() == OfferType.TRAIN;
+        boolean journey = late.getType().hasTimetable();
         LocalDateTime arrival = journey ? arrival(late) : late.getStartsAt();
         List<Change> changes = journey
                 ? DelayPlanner.plan(arrival, delayMinutes, entries(tripId, bookings)) : List.of();

@@ -29,6 +29,8 @@ class OfferSearchService {
 
     private record TrainClass(String code, String label, double ratePerKm, double minimumFare) { }
 
+    private record BusClass(String label, double ratePerKm, double minimumFare) { }
+
     private record CabClass(String label, int seats, double baseFare, double ratePerKm) { }
 
     private static final Duration OFFER_VALIDITY = Duration.ofMinutes(60);
@@ -47,6 +49,20 @@ class OfferSearchService {
             new TrainClass("SL", "Sleeper", 0.60, 150),
             new TrainClass("3A", "AC 3 Tier", 1.55, 500),
             new TrainClass("2A", "AC 2 Tier", 2.20, 750));
+    private static final double ROAD_DETOUR_FACTOR = 1.3;
+    private static final double SHORTEST_BUS_KM = 30;
+    private static final double LONGEST_BUS_KM = 900;
+    /** Further away than this, for example on an island, a bus stand is of no use. */
+    private static final double BUS_STAND_KM = 75;
+    /** The last part of the road, up into the hills. */
+    private static final int HILL_MINUTES = 90;
+    private static final int LONG_RIDE_MINUTES = 5 * 60;
+    private static final int NIGHT_STARTS = 19;
+    private static final int[] SHORT_BUS_HOURS = {6, 9, 13, 17};
+    private static final int[] LONG_BUS_HOURS = {6, 9, 19, 21};
+    private static final BusClass ORDINARY = new BusClass("Ordinary seat", 1.45, 40);
+    private static final BusClass AC_SEAT = new BusClass("AC seat", 2.10, 120);
+    private static final BusClass AC_SLEEPER = new BusClass("AC sleeper", 2.80, 400);
     private static final List<CabClass> CABS = List.of(
             new CabClass("Hatchback", 4, 80, 12),
             new CabClass("Sedan", 4, 120, 15),
@@ -111,6 +127,35 @@ class OfferSearchService {
                 results.add(build(OfferType.TRAIN, "SimRail",
                         from.city() + " → " + to.city() + " train",
                         perPerson.multiply(BigDecimal.valueOf(travelers - younger(childAges, FREE_TRAIN_AGE))), details));
+            }
+        }
+        return offers.saveAll(results);
+    }
+
+    /** Children count like adults, because every bus company has its own rule for them. */
+    List<Offer> buses(double fromLat, double fromLon, double toLat, double toLon, LocalDate date, int travelers) {
+        Hub from = Hub.nearestBusStand(fromLat, fromLon);
+        Hub to = Hub.nearestBusStand(toLat, toLon);
+        double km = from.distanceTo(to) * ROAD_DETOUR_FACTOR;
+        if (km < SHORTEST_BUS_KM || km > LONGEST_BUS_KM
+                || Hub.distanceKm(fromLat, fromLon, from.latitude(), from.longitude()) > BUS_STAND_KM
+                || Hub.distanceKm(toLat, toLon, to.latitude(), to.longitude()) > BUS_STAND_KM) {
+            return List.of();
+        }
+
+        int climb = from.hills() || to.hills() ? HILL_MINUTES : 0;
+        int[] hours = km / 44 * 60 + climb < LONG_RIDE_MINUTES ? SHORT_BUS_HOURS : LONG_BUS_HOURS;
+        List<Offer> results = new ArrayList<>();
+        for (int i = 0; i < hours.length; i++) {
+            Random random = seeded("bus", from.city(), to.city(), date, i);
+            int minutes = (int) Math.round(km / (40 + random.nextInt(9)) * 60) + climb;
+            LocalDateTime departure = date.atTime(hours[i], random.nextInt(12) * 5);
+            for (BusClass busClass : List.of(ORDINARY, hours[i] < NIGHT_STARTS ? AC_SEAT : AC_SLEEPER)) {
+                BigDecimal perPerson = money(Math.max(busClass.minimumFare(), km * busClass.ratePerKm()));
+                Map<String, Object> details = journey(from, to, departure, minutes, km, travelers, perPerson);
+                details.put("travelClass", busClass.label());
+                results.add(build(OfferType.BUS, "SimBus", from.city() + " → " + to.city() + " bus",
+                        perPerson.multiply(BigDecimal.valueOf(travelers)), details));
             }
         }
         return offers.saveAll(results);

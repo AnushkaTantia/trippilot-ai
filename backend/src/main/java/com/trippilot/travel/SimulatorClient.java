@@ -56,6 +56,10 @@ class SimulatorClient {
         return journeys("trains", from, to, date, party);
     }
 
+    List<Offer> buses(Point from, Point to, LocalDate date, Party party) {
+        return journeys("buses", from, to, date, party);
+    }
+
     private List<Offer> journeys(String kind, Point from, Point to, LocalDate date, Party party) {
         return call(() -> client.get()
                 .uri("/v1/{kind}?fromLat={a}&fromLon={b}&toLat={c}&toLon={d}&date={date}&travelers={n}"

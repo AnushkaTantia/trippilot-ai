@@ -85,6 +85,26 @@ class OwnBookingIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void busesAreBookedOnBusSitesAndGetAReminder() throws Exception {
+        trip = approveTrip(owner, """
+                {"origin":"Bhubaneswar","destination":"Rayagada","startDate":"2027-02-10","endDate":"2027-02-13",
+                 "travelers":2,"transport":"BUS"}""");
+        String list = list(owner);
+
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.ahead == true)].type"))
+                .containsExactly("BUS", "HOTEL", "BUS");
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'BUS')].sites[*].name"))
+                .contains("redBus", "AbhiBus");
+        assertThat(list).contains("\"travelClass\":\"AC seat\"");
+
+        save(owner, offer("BUS"), "{\"reference\":\"TK42\"}", 204);
+        assertThat(jdbc.sql("""
+                SELECT JSON_UNQUOTE(JSON_EXTRACT(payload, '$.data.departures[0].startsAt')) FROM outbox_events
+                WHERE event_key = ?""").param("trip-" + trip).query(String.class).list())
+                .containsExactly("2027-02-10T09:00");
+    }
+
+    @Test
     void keepsBookingsThatAreNoLongerInThePlan() throws Exception {
         save(owner, offer("HOTEL"), "{\"reference\":\"H1\"}", 204);
         save(owner, offer("FLIGHT"), "{}", 204);

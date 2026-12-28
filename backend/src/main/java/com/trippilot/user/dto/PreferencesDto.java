@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 
 public record PreferencesDto(
         @Size(max = 50) String travelStyle,
-        @Pattern(regexp = "ANY|TRAIN|FLIGHT|ROAD") String preferredTransport,
+        @Pattern(regexp = "ANY|TRAIN|FLIGHT|BUS|ROAD") String preferredTransport,
         @Pattern(regexp = "BUDGET|STANDARD|PREMIUM") String preferredBudgetLevel,
         @Size(max = 10) List<@Size(max = 100) String> dietary,
         @Size(max = 10) List<@Size(max = 100) String> accessibility) {

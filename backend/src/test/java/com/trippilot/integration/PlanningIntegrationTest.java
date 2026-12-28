@@ -77,10 +77,10 @@ class PlanningIntegrationTest extends MySqlTest {
     @Test
     void preferencesAreSavedAndValidated() throws Exception {
         mvc.perform(json(put("/api/v1/users/me/preferences"),
-                "{\"preferredTransport\":\"TRAIN\",\"dietary\":[\"Vegetarian\"]}").with(user(owner)))
+                "{\"preferredTransport\":\"BUS\",\"dietary\":[\"Vegetarian\"]}").with(user(owner)))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/users/me/preferences").with(user(owner)))
-                .andExpect(jsonPath("$.preferredTransport").value("TRAIN"))
+                .andExpect(jsonPath("$.preferredTransport").value("BUS"))
                 .andExpect(jsonPath("$.dietary[0]").value("Vegetarian"));
         mvc.perform(json(put("/api/v1/users/me/preferences"), "{\"preferredTransport\":\"ROCKET\"}")
                 .with(user(owner)))

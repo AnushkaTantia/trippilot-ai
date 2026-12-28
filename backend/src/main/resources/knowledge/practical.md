@@ -6,6 +6,9 @@ Indian trains have several classes. Sleeper (SL) has no air conditioning; AC 3 T
 ## Flights
 Reach the airport about two hours before a domestic flight, and earlier around festivals. Carry government photo ID. Check the airline's baggage limit before you pack.
 
+## Buses
+Many hill towns and villages have no railway, so buses are the usual way there. Ordinary buses are cheap and stop often; AC buses are faster and more comfortable, and overnight ones have beds. Most have no toilet but stop for food every few hours. Roads in the hills wind a lot, so sit near the front and carry medicine if you get travel sick. Be at the bus stand 30 minutes early, and check on your ticket where you get on, since it is often not the main bus stand.
+
 ## Health
 Drink bottled or filtered water, eat food that is freshly cooked and hot, and carry basic medicine. See a doctor before travelling if you have a medical condition.
 

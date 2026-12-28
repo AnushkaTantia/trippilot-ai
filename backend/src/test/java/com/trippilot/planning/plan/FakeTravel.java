@@ -34,6 +34,10 @@ public class FakeTravel implements PlaceProvider {
     public static final Clock CLOCK = Clock.fixed(
             Instant.parse("2027-01-01T04:00:00Z"), ZoneId.of("Asia/Kolkata"));
     static final Point HOME = new Point(20.29, 85.82);
+    /** Near enough to go there by cab. */
+    static final Point RAYAGADA = new Point(19.17, 83.42);
+    /** Too far for a cab. */
+    static final Point KORAPUT = new Point(18.81, 82.71);
     static final Point KOCHI = new Point(9.96, 76.24);
 
     int flightPrice = 6000;
@@ -41,6 +45,9 @@ public class FakeTravel implements PlaceProvider {
     /** A second flight at five in the morning, if there is one. */
     int earlyFlightPrice;
     int trainHours = 30;
+    int busHours = 4;
+    /** Where the bus stand is the only thing nearby: planes and trains end far away. */
+    boolean isFarFromTheRailway;
     Point famousSight;
     VisitInfo famousVisit;
     VisitInfo sightsVisit;
@@ -61,7 +68,7 @@ public class FakeTravel implements PlaceProvider {
                 return Optional.ofNullable(climate);
             }
         };
-        JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::cabs, routes);
+        JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::buses, this::cabs, routes);
         return new PlanAssembler(this, routes, weather, journeys, this::hotels, this::cabs,
                 new SightseeingPlanner(this::cabs, this::tables), new Seasons(new JsonMapper()), CLOCK);
     }
@@ -71,6 +78,8 @@ public class FakeTravel implements PlaceProvider {
         return switch (text) {
             case "Bhubaneswar" -> List.of(place("home", text, HOME));
             case "Kochi", "Cochin" -> List.of(place("kochi", "Kochi", KOCHI));
+            case "Rayagada" -> List.of(place("rayagada", text, RAYAGADA));
+            case "Koraput" -> List.of(place("koraput", text, KORAPUT));
             case "Kedarnath" -> List.of(place("kedarnath", text, new Point(30.735, 79.067)));
             default -> List.of();
         };
@@ -99,6 +108,9 @@ public class FakeTravel implements PlaceProvider {
     }
 
     List<Offer> flights(Point from, Point to, LocalDate date, Party party) {
+        if (isFarFromTheRailway) {
+            return List.of();
+        }
         List<Offer> offers = new ArrayList<>();
         offers.add(journey(OfferType.FLIGHT, "Economy", date.atTime(flightHour, 0), 3, flightPrice, from, to, party));
         if (earlyFlightPrice > 0) {
@@ -108,9 +120,22 @@ public class FakeTravel implements PlaceProvider {
     }
 
     List<Offer> trains(Point from, Point to, LocalDate date, Party party) {
+        if (isFarFromTheRailway) {
+            return List.of();
+        }
         return List.of(
                 journey(OfferType.TRAIN, "Sleeper (SL)", date.atTime(13, 0), trainHours, 900, from, to, party),
                 journey(OfferType.TRAIN, "AC 3 Tier (3A)", date.atTime(13, 0), trainHours, 2300, from, to, party));
+    }
+
+    /** Not to Kochi, which is too far away. */
+    List<Offer> buses(Point from, Point to, LocalDate date, Party party) {
+        if (from.distanceTo(to) > 700) {
+            return List.of();
+        }
+        return List.of(
+                journey(OfferType.BUS, "Ordinary seat", date.atTime(9, 0), busHours, 400, from, to, party),
+                journey(OfferType.BUS, "AC seat", date.atTime(9, 0), busHours, 700, from, to, party));
     }
 
     private static Offer journey(OfferType type, String travelClass, LocalDateTime departure, int hours,

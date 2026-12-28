@@ -37,6 +37,16 @@ final class FamilyTips {
                         + "get a lower berth if one is free.");
             }
         }
+        if (booked.contains(OfferType.BUS)) {
+            if (party.youngerThan(FREE_TRAIN_AGE) > 0) {
+                tips.add("Small children often ride free on a bus if they sit on your lap, but every company has its own "
+                        + "rule. This plan counts a seat for each child.");
+            }
+            if (needs.wantsCalmDays()) {
+                tips.add("On the bus, choose seats near the front, or lower beds. Most buses have no toilet, "
+                        + "so ask where they stop.");
+            }
+        }
         if (booked.contains(OfferType.FLIGHT) && party.youngerThan(LAP_AGE) > 0) {
             tips.add("Babies under 2 fly on your lap. Airlines take a fee for that, about ₹3,000 for each flight.");
         }
@@ -49,6 +59,9 @@ final class FamilyTips {
             }
             if (booked.contains(OfferType.TRAIN)) {
                 tips.add("Ask the station a day before about a wheelchair and help with boarding.");
+            }
+            if (booked.contains(OfferType.BUS)) {
+                tips.add("Most long-distance buses have steps at the door. Ask the bus company before you book.");
             }
         } else if (booked.contains(OfferType.HOTEL)
                 && (needs.walking() == Walking.LITTLE || needs.seniors() > 0)) {

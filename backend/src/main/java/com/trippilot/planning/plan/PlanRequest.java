@@ -32,7 +32,8 @@ public record PlanRequest(
         @Valid Needs needs,
         @Valid Choices choices) {
 
-    public enum Transport { ANY, TRAIN, FLIGHT, ROAD }
+    /** ROAD is a cab or their own car. */
+    public enum Transport { ANY, TRAIN, FLIGHT, BUS, ROAD }
 
     public enum Comfort { BUDGET, STANDARD, PREMIUM }
 
