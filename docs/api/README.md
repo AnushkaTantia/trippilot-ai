@@ -51,6 +51,16 @@ The first plan for a town can take a while. With `Accept: text/event-stream`, `P
 | `done` | The same answer as without events |
 | `error` | Why there is no plan, as a text for the user |
 
+## Fees, opening hours and weather in a plan
+
+- `costSource` of an item: `PROVIDER` is an offer, `CHECKED` an entry fee that was looked up, `ESTIMATE` our own guess,
+  and `NONE` means there is nothing to pay.
+- `place.visit` has the fee for one adult and the opening hours in the
+  [OpenStreetMap format](https://wiki.openstreetmap.org/wiki/Key:opening_hours). It is missing if nothing is known.
+- `climate` is the usual weather of these days in past years. It is `null` when the forecast
+  reaches the whole trip, or when nothing is known.
+- A trip to a place that is closed for the season gets status 400 with the reason.
+
 ## Messages from the agent
 
 `POST /planning/sessions/{id}/messages` answers with server-sent events.
