@@ -2,6 +2,17 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-28: Change your days by hand
+
+- Every day has a "Change this day" button: take things out, change their order, or move them to another day.
+- Add any sight we know near the town, with its fee, opening hours and the days on which it is closed.
+- Add lunch, a restaurant for dinner, or something of your own, such as a wedding or a visit to friends.
+- Set when something starts and how long you stay, also early in the morning for the sunrise.
+- TripPilot works out the times, the cabs and the costs again. It tells you when a sight is closed, when you cannot be
+  there in time, and when a day is too full.
+- Every change can be undone, also another train or hotel.
+- Days that you changed stay as they are when you choose another train or hotel. One click gives you new ones.
+
 ## 2026-12-28: Compare and choose
 
 - Compare every train, flight and cab for the way there and the way back: times, the way from door to door, and the
