@@ -27,6 +27,7 @@ class PlacesConfig {
             GeoapifyPlacesClient places, ProviderCalls calls, JsonMapper json,
             JsonCache cache, OpenMapProperties openMaps) {
         BuiltInPlaceProvider builtIn = new BuiltInPlaceProvider(json);
+        VisitGuide guide = new VisitGuide(json);
         PlaceProvider maps;
         if (geoapify.key() != null && !geoapify.key().isBlank()) {
             maps = new GeoapifyPlaceProvider(locations, places, calls);
@@ -35,16 +36,27 @@ class PlacesConfig {
                     "GEOAPIFY_API_KEY is not set: using the free OpenStreetMap services for places");
             maps = new OpenMapPlaceProvider(openMaps, calls, cache);
         } else {
-            return builtIn;
+            return new SightInfoProvider(builtIn, guide);
         }
-        return new ForgivingPlaceProvider(new CachedPlaceProvider(maps, cache), builtIn);
+        return new SightInfoProvider(
+                new ForgivingPlaceProvider(new CachedPlaceProvider(maps, cache), builtIn), guide);
     }
 
     @Bean
     RestClient weatherRestClient() {
+        return openMeteo("https://api.open-meteo.com");
+    }
+
+    /** The same service keeps the weather of past years on another server. */
+    @Bean
+    RestClient climateRestClient() {
+        return openMeteo("https://archive-api.open-meteo.com");
+    }
+
+    private static RestClient openMeteo(String url) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
         factory.setReadTimeout(Duration.ofSeconds(5));
-        return RestClient.builder().baseUrl("https://api.open-meteo.com").requestFactory(factory).build();
+        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
 }

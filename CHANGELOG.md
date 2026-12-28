@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-27: Plans that are right
+
+- Real entry fees for more than 70 well-known sights. Public beaches and most temples are free. Other fees are marked as an estimate.
+- A sight is only planned on a day and at a time when it is open. The Taj Mahal is never on a Friday.
+- Each visit says what it costs, when the sight is open and what to know before going.
+- One ticket for several sights is paid once a day.
+- No trip to a place that is closed for the season, such as Kedarnath in January. You get the reason and the months that work.
+- What the weather is usually like in the weeks of your trip, with a hint about heat, rain, cold nights or thin air.
+- Famous sights come first in every town, and long visits get more time.
+
 ## 2026-12-27: The new plan page
 
 - The whole trip at a glance, with a photo for each day. A click opens the day.

@@ -1,0 +1,25 @@
+{
+ "checked": "2026-12-27",
+ "seasons": [
+  {"place": "Kedarnath", "lat": 30.7352, "lon": 79.0669, "km": 14, "from": "11-15", "to": "04-18", "closed": true, "tip": "Kedarnath is closed in winter because of snow. The temple usually opens in late April or early May and closes in early November. Please choose dates between May and October."},
+  {"place": "Badrinath", "lat": 30.7433, "lon": 79.4938, "km": 14, "from": "11-20", "to": "04-20", "closed": true, "tip": "Badrinath is closed in winter because of snow. The temple usually opens in late April or early May and closes in November. Please choose dates between May and October."},
+  {"place": "Gangotri", "lat": 30.9947, "lon": 78.9398, "km": 14, "from": "11-15", "to": "04-17", "closed": true, "tip": "Gangotri is closed in winter because of snow. The temple usually opens in late April or early May and closes in early November. Please choose dates between May and October."},
+  {"place": "Yamunotri", "lat": 31.0140, "lon": 78.4600, "km": 14, "from": "11-15", "to": "04-17", "closed": true, "tip": "Yamunotri is closed in winter because of snow. The temple usually opens in late April or early May and closes in early November. Please choose dates between May and October."},
+  {"place": "Hemkund Sahib", "lat": 30.6997, "lon": 79.6169, "km": 12, "from": "10-12", "to": "05-15", "closed": true, "tip": "Hemkund Sahib is closed in winter because of snow. It usually opens in the second half of May and closes around 10 October. Please choose dates between June and September."},
+  {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "04-18", "to": "05-10", "tip": "The four temples of the Char Dham open on another day every year. Check the opening day before you book."},
+  {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "11-01", "to": "11-19", "tip": "The four temples of the Char Dham close for the winter in these weeks. Check the closing day before you book."},
+  {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "07-01", "to": "09-15", "tip": "In the monsoon, landslides can block the mountain roads here. Keep a spare day."},
+  {"place": "Leh", "lat": 34.1526, "lon": 77.5771, "km": 150, "from": "11-15", "to": "05-10", "tip": "The mountain roads to Ladakh are closed in winter, so the only sure way is to fly. Many hotels are closed too."},
+  {"place": "Rohtang Pass", "lat": 32.3716, "lon": 77.2466, "km": 45, "from": "11-20", "to": "05-15", "tip": "Rohtang Pass is closed because of snow at this time of year. Solang Valley stays open."},
+  {"place": "Goa", "lat": 15.4000, "lon": 73.9500, "km": 70, "from": "06-01", "to": "09-30", "tip": "This is the monsoon in Goa: the sea is dangerous for swimming and many beach cafés are closed. Hotels cost less."},
+  {"place": "Kaziranga National Park", "lat": 26.5775, "lon": 93.1711, "km": 50, "from": "05-15", "to": "10-01", "tip": "Kaziranga National Park is closed to visitors in the monsoon. It usually opens again in October."},
+  {"place": "Gir National Park", "lat": 21.1243, "lon": 70.8242, "km": 50, "from": "06-16", "to": "10-15", "tip": "The lion safari in Gir is closed from 16 June to 15 October every year. The Devaliya safari park stays open."},
+  {"place": "Kanha National Park", "lat": 22.3345, "lon": 80.6115, "km": 45, "from": "07-01", "to": "09-30", "tip": "Kanha National Park is closed in the monsoon, from July to September."},
+  {"place": "Bandhavgarh National Park", "lat": 23.7225, "lon": 81.0242, "km": 45, "from": "07-01", "to": "09-30", "tip": "Bandhavgarh National Park is closed in the monsoon, from July to September."},
+  {"place": "Ranthambore National Park", "lat": 26.0173, "lon": 76.5026, "km": 40, "from": "07-01", "to": "09-30", "tip": "The best known zones of Ranthambore National Park are closed in the monsoon, from July to September."},
+  {"place": "Rann of Kutch", "lat": 23.8500, "lon": 69.6500, "km": 70, "from": "06-15", "to": "10-31", "tip": "The white desert of Kutch is under water in the monsoon. It is at its best from November to February."},
+  {"place": "Kedarnath", "lat": 30.7352, "lon": 79.0669, "km": 14, "from": "04-19", "to": "11-14", "tip": "The road ends at Gaurikund. The last 16 km or so to Kedarnath are on foot (6 to 8 hours up), by pony or by helicopter. This plan does not count that way, so keep a day free for each direction."},
+  {"place": "Yamunotri", "lat": 31.014, "lon": 78.46, "km": 14, "from": "04-18", "to": "11-14", "tip": "The road ends at Janki Chatti. The last part to Yamunotri is a steep walk of some hours, or by pony. This plan does not count that way."},
+  {"place": "Hemkund Sahib", "lat": 30.6997, "lon": 79.6169, "km": 12, "from": "05-16", "to": "10-11", "tip": "There is no road to Hemkund Sahib. The walk from Govindghat takes two days, with a night in Ghangaria. This plan does not count that way."}
+ ]
+}

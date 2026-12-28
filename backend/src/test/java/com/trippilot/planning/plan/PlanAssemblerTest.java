@@ -4,16 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.trippilot.places.OpeningHours;
 import com.trippilot.places.PlaceKind;
 import com.trippilot.places.Point;
+import com.trippilot.places.VisitInfo;
+import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.planning.plan.PlanRequest.Pace;
 import com.trippilot.planning.plan.PlanRequest.Transport;
@@ -105,6 +110,104 @@ class PlanAssemblerTest {
         TripPlan plan = world.assembler().assemble(request(Transport.FLIGHT, Comfort.STANDARD, Pace.RELAXED, null, List.of()));
 
         assertThat(items(plan)).extracting(Item::title).contains("Famous Palace");
+    }
+
+    private TripPlan planWithPalace(VisitInfo visit, PlanRequest request) {
+        world.famousSight = new Point(FakeTravel.KOCHI.latitude() + 0.05, FakeTravel.KOCHI.longitude());
+        world.famousVisit = visit;
+        return world.assembler().assemble(request);
+    }
+
+    private static VisitInfo visit(Integer fee, String hours, String ticket) {
+        return new VisitInfo(fee, VisitInfo.Source.CHECKED, hours, null, ticket, null, null);
+    }
+
+    private static Item palace(TripPlan plan) {
+        return items(plan).stream().filter(item -> item.title().equals("Famous Palace")).findFirst().orElseThrow();
+    }
+
+    /** The trip goes from Wednesday to Monday. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Fr-Su 06:00-18:30 | FRIDAY", "Sa 06:00-18:30 | SATURDAY",
+            "Mo-We,Su 06:00-18:30 | SUNDAY"})
+    void goesToASightOnADayWhenItIsOpen(String hours, DayOfWeek day) {
+        TripPlan plan = planWithPalace(visit(250, hours, null),
+                request(Transport.FLIGHT, Comfort.STANDARD, Pace.MODERATE, null, List.of()));
+
+        assertThat(palace(plan).start().getDayOfWeek()).isEqualTo(day);
+        assertThat(palace(plan).note()).startsWith("Entry ₹250 a person. Open 06:00 to 18:30, closed on");
+        assertThat(palace(plan).cost()).isEqualByComparingTo("500");
+        assertThat(palace(plan).costSource()).isEqualTo(TripPlan.CostSource.CHECKED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15:00-18:00", "'09:00-10:30,14:00-17:00'", "11:00-12:45", "16:30-18:15"})
+    void staysWithinTheOpeningHours(String hours) {
+        TripPlan plan = planWithPalace(visit(0, hours, null),
+                request(Transport.FLIGHT, Comfort.STANDARD, Pace.MODERATE, null, List.of("famous")));
+
+        Item palace = palace(plan);
+        assertThat(OpeningHours.parse(hours).orElseThrow().on(palace.start().toLocalDate())).anyMatch(period ->
+                !palace.start().toLocalTime().isBefore(period.from()) && !palace.end().toLocalTime().isAfter(period.to()));
+        assertThat(palace.costSource()).isEqualTo(TripPlan.CostSource.NONE);
+        LocalDateTime busyUntil = START.atStartOfDay();
+        for (Item item : items(plan)) {
+            if (item.end() != null) {
+                assertThat(item.start()).as(item.title()).isAfterOrEqualTo(busyUntil);
+                busyUntil = item.end();
+            }
+        }
+    }
+
+    @Test
+    void saysWhyAFamousSightIsMissing() {
+        TripPlan plan = planWithPalace(visit(100, "Jun-Oct 09:00-17:00", null),
+                request(Transport.FLIGHT, Comfort.STANDARD, Pace.MODERATE, null, List.of()));
+
+        assertThat(items(plan)).extracting(Item::title).doesNotContain("Famous Palace");
+        assertThat(plan.warnings()).containsOnlyOnce(
+                "Famous Palace is closed on the days you are there, so it is not in this plan.");
+    }
+
+    @Test
+    void sightsWithTheSameTicketArePaidOnceADay() {
+        world.sightsVisit = visit(40, null, "Kochi ticket");
+        TripPlan plan = world.assembler().assemble(new PlanRequest("Bhubaneswar", "Kochi", START, START.plusDays(5),
+                2, null, Transport.FLIGHT, null, Pace.PACKED, null, null, null));
+
+        assertThat(plan.days()).allSatisfy(day -> {
+            List<Item> withTicket = day.items().stream().filter(item -> item.title().startsWith("SIGHTS")).toList();
+            assertThat(withTicket.stream().map(Item::cost).reduce(BigDecimal.ZERO, BigDecimal::add))
+                    .isEqualByComparingTo(withTicket.isEmpty() ? "0" : "80");
+        });
+        assertThat(items(plan)).anyMatch(item -> item.note().startsWith("Included in the Kochi ticket"));
+    }
+
+    @Test
+    void doesNotPlanATripToAPlaceThatIsClosed() {
+        PlanRequest inWinter = new PlanRequest("Bhubaneswar", "Kedarnath", START, START.plusDays(5), 2, null,
+                null, null, null, null, null, null);
+        assertThatThrownBy(() -> world.assembler().assemble(inWinter))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("between May and October");
+    }
+
+    @Test
+    void staysInTheValleyAtTheEndOfTheRoad() {
+        world.famousSight = new Point(30.735, 79.2);
+        TripPlan plan = world.assembler().assemble(new PlanRequest("Bhubaneswar", "Kedarnath", LocalDate.of(2027, 6, 7),
+                LocalDate.of(2027, 6, 11), 2, null, null, null, null, null, null, null));
+
+        assertThat(items(plan)).extracting(Item::title).contains("SIGHTS 1").doesNotContain("Famous Palace");
+        assertThat(plan.warnings()).anyMatch(warning -> warning.contains("on foot"));
+    }
+
+    @Test
+    void tellsWhatTheWeatherIsUsuallyLike() {
+        world.climate = new Climate(26, 40, 1, 10);
+        TripPlan plan = world.assembler().assemble(request(Transport.FLIGHT, Comfort.STANDARD, Pace.RELAXED, null, List.of()));
+
+        assertThat(plan.climate()).isEqualTo(world.climate);
+        assertThat(plan.warnings()).anyMatch(warning -> warning.contains("very hot"));
     }
 
     @Test

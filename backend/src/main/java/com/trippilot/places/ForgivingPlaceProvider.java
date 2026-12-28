@@ -76,8 +76,10 @@ class ForgivingPlaceProvider implements PlaceProvider {
         if (kind == PlaceKind.HOTEL || kind == PlaceKind.RESTAURANT) {
             return found.isEmpty() ? builtIn.findNearby(center, kind, limit) : found;
         }
-        // The built-in sights were chosen by hand, so they come first.
-        List<Place> sights = new ArrayList<>(builtIn.findNearby(center, kind, limit));
+        // The built-in sights were chosen by hand, so they come first. The map may know their opening hours.
+        List<Place> sights = new ArrayList<>(builtIn.findNearby(center, kind, limit).stream()
+                .map(sight -> found.stream().filter(place -> place.visit() != null && place.isSameSightAs(sight))
+                        .findFirst().map(place -> sight.with(place.visit())).orElse(sight)).toList());
         found.stream().filter(place -> sights.stream().noneMatch(place::isSameSightAs)).forEach(sights::add);
         return sights.stream().limit(limit).toList();
     }

@@ -25,6 +25,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 - **Easy to follow.** One page for each day with photos, a map with the same numbers, and the price always in view.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.
+- **Knows when to go.** Checked entry fees, closed days and opening hours for well-known sights, seasons in which a
+  place is closed, and the usual weather.
 - **Takes you to the real sites to book.** A checklist of what to book, with links to IRCTC, Google Flights, Booking.com
   and others, and one place for booking numbers and what you paid.
 - **Works for groups.** Invite links with roles, everyone's wishes, votes, comments, shared costs and who owes whom.
@@ -42,7 +44,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 | Real | Simulated |
 |---|---|
 | Any town or village in India, with its sights and hotels (OpenStreetMap, or Geoapify with a key) | Trains, flights, rooms, cabs and tables, and their prices |
-| Weather (Open-Meteo), photos of sights (Wikimedia Commons) | Demo bookings and provider delays |
+| Forecast and usual weather (Open-Meteo), photos (Wikimedia Commons), how well known a sight is (Wikidata) | Demo bookings and provider delays |
+| Entry fees and opening hours of more than 70 well-known sights, each with its source (`backend/src/main/resources/places`) | |
 | AI planning (OpenAI) | |
 | Links to the websites where you book | Demo payments, or Razorpay in **test mode**: no money moves |
 
@@ -66,7 +69,7 @@ flowchart LR
     end
 
     core <-->|REST, signed webhooks| sim[provider-simulator]
-    core --> ext[OpenAI · Geoapify · Open-Meteo<br/>Wikipedia · Razorpay]
+    core --> ext[OpenAI · Geoapify · Open-Meteo<br/>Wikipedia · Wikidata · Razorpay]
     core --> mysql[(MySQL)]
     core --> redis[(Redis)]
     notify --> mysql

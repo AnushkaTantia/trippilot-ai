@@ -19,12 +19,17 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class BuiltInPlaceProvider implements PlaceProvider {
 
-    private static final String SOURCE = "TripPilot";
+    static final String SOURCE = "TripPilot";
     private static final double MAX_DISTANCE_KM = 60;
 
     record City(String name, String state, double lat, double lon, List<Sight> sights) { }
 
-    record Sight(String name, double lat, double lon, List<PlaceKind> kinds) { }
+    record Sight(String name, double lat, double lon, List<PlaceKind> kinds) {
+
+        private boolean isUsuallyFree() {
+            return kinds.contains(PlaceKind.BEACHES) || kinds.contains(PlaceKind.TEMPLES);
+        }
+    }
 
     record DataSet(List<City> cities, Map<String, String> aliases) { }
 
@@ -81,7 +86,8 @@ class BuiltInPlaceProvider implements PlaceProvider {
         for (Sight sight : city.sights()) {
             if (kind == PlaceKind.SIGHTS || sight.kinds().contains(kind)) {
                 result.add(new Place("demo-" + sight.name().toLowerCase(Locale.ROOT).replace(' ', '-'),
-                        sight.name(), sight.name() + ", " + city.name(), sight.lat(), sight.lon(), SOURCE));
+                        sight.name(), sight.name() + ", " + city.name(), sight.lat(), sight.lon(), SOURCE,
+                        sight.isUsuallyFree() ? VisitInfo.USUALLY_FREE : null));
             }
         }
         return result.stream().limit(limit).toList();
