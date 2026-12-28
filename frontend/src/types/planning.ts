@@ -1,4 +1,4 @@
-export type Transport = 'ANY' | 'TRAIN' | 'FLIGHT' | 'ROAD'
+export type Transport = 'ANY' | 'TRAIN' | 'BUS' | 'FLIGHT' | 'ROAD'
 export type Comfort = 'BUDGET' | 'STANDARD' | 'PREMIUM'
 export type Pace = 'RELAXED' | 'MODERATE' | 'PACKED'
 export type Interest =
@@ -124,7 +124,7 @@ export interface TripPlan {
   } | null
 }
 
-/** The price for everybody in one class of a train, or in one kind of car */
+/** The price for everybody in one class of a train or bus, or in one kind of car */
 export interface Fare {
   key: string
   name: string
@@ -133,13 +133,13 @@ export interface Fare {
 }
 
 export interface JourneyOption {
-  type: 'FLIGHT' | 'TRAIN' | 'CAB'
+  type: 'FLIGHT' | 'TRAIN' | 'BUS' | 'CAB'
   from: string
   to: string
   departure: string
   arrival: string
   minutes: number
-  /** With the ways to and from the station or airport, and the time to wait there */
+  /** With the ways to and from the station, bus stand or airport, and the time to wait there */
   doorToDoorMinutes: number
   /** A website with the real prices */
   priceUrl: string | null

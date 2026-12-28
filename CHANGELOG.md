@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-28: Buses
+
+- Plans can go by bus. Many towns have no railway, such as Munnar, Ooty, Manali and Gangtok, and a bus is often the best
+  way there.
+- Compare ordinary buses, AC buses and night buses with beds next to trains, flights and cabs, or ask for a bus right
+  away.
+- Long bus rides are not suggested to families with small children, older people and people in a wheelchair, unless there
+  is no other way or they ask for a bus. The plan tells them what to look for when they book.
+- The checklist links to redBus and AbhiBus, and a booked bus gets a reminder the day before, like trains and flights.
+
 ## 2026-12-28: Change your days by hand
 
 - Every day has a "Change this day" button: take things out, change their order, or move them to another day.

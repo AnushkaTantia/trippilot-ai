@@ -39,6 +39,7 @@ export interface MapPoint extends StopPlace {
 export function kindOf({ type, title }: { type: string; title: string }): string {
   if (type !== 'TRAVEL') return type
   if (/flight/i.test(title)) return 'FLIGHT'
+  if (/\bbus\b/i.test(title)) return 'BUS'
   return /train/i.test(title) ? 'TRAIN' : type
 }
 

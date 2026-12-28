@@ -73,6 +73,14 @@ class ProviderController {
         return search.trains(fromLat, fromLon, toLat, toLon, date, travelers, childAges);
     }
 
+    @GetMapping("/buses")
+    List<Offer> buses(@RequestParam double fromLat, @RequestParam double fromLon,
+            @RequestParam double toLat, @RequestParam double toLon,
+            @RequestParam LocalDate date, @RequestParam @Min(1) @Max(20) int travelers) {
+        scenarios.beforeProviderCall();
+        return search.buses(fromLat, fromLon, toLat, toLon, date, travelers);
+    }
+
     @PostMapping("/hotels/search")
     List<Offer> hotels(@Valid @RequestBody HotelSearch request) {
         scenarios.beforeProviderCall();

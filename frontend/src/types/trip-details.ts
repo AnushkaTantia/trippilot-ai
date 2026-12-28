@@ -71,7 +71,7 @@ export interface OwnBooking {
 
 export interface ToBook {
   offerId: number
-  type: 'FLIGHT' | 'TRAIN' | 'HOTEL' | 'CAB' | 'RESTAURANT'
+  type: 'FLIGHT' | 'TRAIN' | 'BUS' | 'HOTEL' | 'CAB' | 'RESTAURANT'
   title: string
   startsAt: string
   /** Book it before the trip, not on the day. */

@@ -108,7 +108,7 @@ public class OwnBookingService {
         Details details = details(trip, offer);
         OfferType type = offer.getType();
         boolean ahead = switch (type) {
-            case FLIGHT, TRAIN, HOTEL -> true;
+            case FLIGHT, TRAIN, BUS, HOTEL -> true;
             case CAB -> BookingSites.isOutstation(details);
             case RESTAURANT -> false;
         };
@@ -181,11 +181,11 @@ public class OwnBookingService {
         updateReminders(tripId);
     }
 
-    /** Sends all booked trains and flights, so that the reminders can simply be replaced. */
+    /** Sends all booked trains, buses and flights, so that the reminders can simply be replaced. */
     private void updateReminders(Long tripId) {
         List<Map<String, String>> departures = jdbc.sql("""
                 SELECT title, starts_at FROM own_bookings
-                WHERE trip_id = ? AND type IN ('FLIGHT', 'TRAIN') ORDER BY starts_at
+                WHERE trip_id = ? AND type IN ('FLIGHT', 'TRAIN', 'BUS') ORDER BY starts_at
                 """).param(tripId).query((row, number) -> Map.of("title", row.getString("title"),
                         "startsAt", row.getObject("starts_at", LocalDateTime.class).toString())).list();
         outbox.add(Outbox.BOOKING_TOPIC, "OwnTravelChanged", tripId, Map.of("departures", departures));

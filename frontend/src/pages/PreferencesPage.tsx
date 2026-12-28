@@ -82,8 +82,9 @@ function PreferencesForm({ saved }: { saved: Preferences }) {
         >
           <option value="">No preference</option>
           <option value="TRAIN">Train</option>
+          <option value="BUS">Bus</option>
           <option value="FLIGHT">Flight</option>
-          <option value="ROAD">Road</option>
+          <option value="ROAD">Cab or car</option>
         </select>
       </label>
       <label className={labelClass}>

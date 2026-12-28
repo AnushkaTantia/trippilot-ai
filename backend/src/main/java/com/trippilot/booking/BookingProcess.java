@@ -22,7 +22,6 @@ import com.trippilot.booking.payment.PaymentGateway;
 import com.trippilot.common.provider.ProviderException;
 import com.trippilot.events.Outbox;
 import com.trippilot.travel.BookingGateway;
-import com.trippilot.travel.OfferType;
 import com.trippilot.travel.OfferUnavailableException;
 import com.trippilot.trip.entity.Trip;
 import com.trippilot.trip.repository.TripRepository;
@@ -202,7 +201,7 @@ public class BookingProcess {
     /** So that travellers can be reminded. */
     private List<Map<String, String>> departures(Checkout checkout) {
         return bookingsOf(checkout).stream()
-                .filter(booking -> booking.getType() == OfferType.FLIGHT || booking.getType() == OfferType.TRAIN)
+                .filter(booking -> booking.getType().hasTimetable())
                 .map(booking -> Map.of("title", booking.getTitle(), "startsAt", booking.getStartsAt().toString()))
                 .toList();
     }

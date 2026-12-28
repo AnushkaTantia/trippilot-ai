@@ -22,6 +22,9 @@ public final class BookingSites {
         return switch (type) {
             // IRCTC has no links to a filled-in search.
             case TRAIN -> List.of(new Site("IRCTC", "https://www.irctc.co.in/nget/train-search"));
+            // Their pages for one route stay empty for many towns, as if there were no buses.
+            case BUS -> List.of(new Site("redBus", "https://www.redbus.in/"),
+                    new Site("AbhiBus", "https://www.abhibus.com/"));
             case FLIGHT -> List.of(new Site("Google Flights", flights(details.from(), details.to(),
                     details.departure().toLocalDate(), details.adults(), details.childAges().size())));
             case HOTEL -> List.of(

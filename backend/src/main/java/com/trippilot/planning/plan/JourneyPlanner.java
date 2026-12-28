@@ -36,6 +36,7 @@ class JourneyPlanner {
             return offer == null;
         }
 
+        /** In a car from door to door. A bus is not one, it has stops and a timetable. */
         boolean byRoad() {
             return !isOwn() && offer.type() == OfferType.CAB;
         }
@@ -49,16 +50,17 @@ class JourneyPlanner {
             return "%s|%s|%s".formatted(offer.type(), departure, name(offer));
         }
 
-        /** The class of a train or flight, or the kind of car. */
+        /** The class of a train, bus or flight, or the kind of car. */
         static String name(Offer offer) {
             return offer.text("travelClass") == null ? offer.title() : offer.text("travelClass");
         }
 
-        /** How long before departure to be at the airport or station. */
+        /** How long before departure to be at the airport, station or bus stand. */
         int bufferMinutes() {
             return isOwn() ? 0 : switch (offer.type()) {
                 case FLIGHT -> 120;
                 case TRAIN -> 45;
+                case BUS -> 30;
                 default -> 0;
             };
         }
@@ -70,21 +72,27 @@ class JourneyPlanner {
     record Journeys(List<Journey> outbound, List<Journey> inbound) { }
 
     private static final double MAX_ROAD_KM = 450;
+    /** Buses have no toilet and little room to move, so families and older people take them for short rides only. */
+    private static final int CALM_BUS_MINUTES = 5 * 60;
     private static final int LATEST_RETURN_SEARCH_DAYS = 3;
     /** What it is worth to one person, in rupees, to be in bed an hour earlier or longer. */
     private static final int NIGHT_HOUR_COST = 500;
     /** More than any trip costs: what people chose themselves always wins. */
     private static final double IGNORED_CHOICE = 1e9;
+    /** Only if there is no other way. */
+    private static final double HARD_RIDE = 1e6;
 
     private final TransportProvider flights;
     private final TransportProvider trains;
+    private final TransportProvider buses;
     private final CabProvider cabs;
     private final RouteService routes;
 
     JourneyPlanner(TransportProvider flightProvider, TransportProvider trainProvider,
-            CabProvider cabs, RouteService routes) {
+            TransportProvider busProvider, CabProvider cabs, RouteService routes) {
         this.flights = flightProvider;
         this.trains = trainProvider;
+        this.buses = busProvider;
         this.cabs = cabs;
         this.routes = routes;
     }
@@ -133,11 +141,22 @@ class JourneyPlanner {
             case TRAIN -> (wanted == Transport.ANY || wanted == Transport.TRAIN)
                     && (request.comfort() == Comfort.BUDGET
                             || !journey.offer().text("travelClass").startsWith("Sleeper"));
+            case BUS -> (wanted == Transport.ANY || wanted == Transport.BUS)
+                    && (request.comfort() == Comfort.BUDGET || journey.offer().text("travelClass").startsWith("AC"));
             default -> (wanted == Transport.ANY || wanted == Transport.ROAD)
                     && journey.offer().equals(pick(all.stream().filter(other -> other.byRoad()
                             && other.departure().equals(journey.departure())).map(Journey::offer).toList(),
                             request.comfort()));
         };
+    }
+
+    private static double hardRide(PlanRequest request, Journey journey) {
+        if (journey.isOwn() || journey.offer().type() != OfferType.BUS || request.transport() == Transport.BUS) {
+            return 0;
+        }
+        Needs needs = request.needs();
+        boolean isLong = ChronoUnit.MINUTES.between(journey.departure(), journey.arrival()) > CALM_BUS_MINUTES;
+        return needs.walking() == Needs.Walking.WHEELCHAIR || needs.wantsCalmDays() && isLong ? HARD_RIDE : 0;
     }
 
     static boolean staysOvernight(Journey out, Journey in) {
@@ -157,6 +176,7 @@ class JourneyPlanner {
         if (!in.isOwn()) {
             score += atNight(request, leaveBy(in, destination), arriveAt(in, home));
         }
+        score += hardRide(request, out) + hardRide(request, in);
         return score + ignored(request.choices().outbound(), out) + ignored(request.choices().inbound(), in);
     }
 
@@ -187,6 +207,7 @@ class JourneyPlanner {
         List<Journey> results = new ArrayList<>();
         flights.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
         trains.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
+        buses.search(from, to, date, request.party()).forEach(offer -> results.add(scheduled(offer)));
         if (RouteService.estimate(from, to).distanceKm() <= MAX_ROAD_KM) {
             Route route = routes.drive(from, to);
             LocalDateTime departure = date.atTime(8, 0);

@@ -26,7 +26,7 @@ http://localhost:8080/swagger-ui.html.
 | `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
 | `POST /planning/guest-plans/{key}/claim` | Move such a plan into the account of whoever is logged in |
 | `POST /planning/plans` | Plan from a form |
-| `GET /planning/sessions/{id}/options`, `GET /planning/guest-plans/{key}/options` | Trains, flights, cabs and hotels to choose from |
+| `GET /planning/sessions/{id}/options`, `GET /planning/guest-plans/{key}/options` | Trains, buses, flights, cabs and hotels to choose from |
 | `GET /planning/sessions/{id}/places`, `GET /planning/guest-plans/{key}/places` | Sights and restaurants to add to a day |
 | `PUT /planning/sessions/{id}/choices`, `PUT /planning/guest-plans/{key}/choices` | Choose, leave something out, or arrange the days by hand |
 | `POST /planning/sessions`, `POST /planning/sessions/{id}/messages` | Talk to the agent |

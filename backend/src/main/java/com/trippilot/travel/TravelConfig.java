@@ -40,6 +40,11 @@ class TravelConfig {
     }
 
     @Bean
+    TransportProvider busProvider(SimulatorClient simulator) {
+        return simulator::buses;
+    }
+
+    @Bean
     HotelProvider hotelProvider(SimulatorClient simulator) {
         return simulator::hotels;
     }

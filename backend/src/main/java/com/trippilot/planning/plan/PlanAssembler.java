@@ -362,7 +362,8 @@ public class PlanAssembler {
                     .orElseThrow(() -> new IllegalArgumentException(
                             "This journey needs more time. Add a day or two to your trip."));
             warnings.add("Going by %s does not fit this trip, so we chose another way to travel."
-                    .formatted(request.transport().name().toLowerCase(Locale.ROOT)));
+                    .formatted(request.transport() == Transport.ROAD ? "car"
+                            : request.transport().name().toLowerCase(Locale.ROOT)));
             return other;
         });
         List<Item> items = new ArrayList<>();
@@ -533,6 +534,7 @@ public class PlanAssembler {
     private static String hubName(Journey journey, String key) {
         return journey.offer().text(key) + switch (journey.offer().type()) {
             case FLIGHT -> " airport";
+            case BUS -> " bus stand";
             default -> " station";
         };
     }
@@ -540,7 +542,7 @@ public class PlanAssembler {
     private static Item mainLeg(Journey journey, String from, String to) {
         Offer offer = journey.offer();
         String title = journey.byRoad() ? "Drive from " + from + " to " + to : offer.title();
-        // Times are examples until they come from a real timetable, so no train or flight number is shown.
+        // Times are examples until they come from a real timetable, so no number of a train, bus or flight is shown.
         String note = (journey.byRoad() ? offer.title() : offer.text("travelClass"))
                 + ". Arrives about " + ARRIVAL.format(journey.arrival());
         return new Item(ItemType.TRAVEL, Category.TRANSPORT, title, note, journey.departure(),

@@ -62,6 +62,35 @@ class SimulatorApiTest {
     }
 
     @Test
+    void busesGoToTownsWithoutARailway() throws Exception {
+        // Kochi to Munnar
+        String result = search("/v1/buses?fromLat=9.96&fromLon=76.28&toLat=10.09&toLon=77.06&date=2027-02-10&travelers=2");
+
+        assertThat((String) JsonPath.read(result, "$[0].title")).isEqualTo("Kochi → Munnar bus");
+        assertThat((int) JsonPath.read(result, "$[0].details.durationMinutes")).isBetween(200, 330);
+        assertThat(JsonPath.<java.util.List<String>>read(result, "$[*].details.travelClass"))
+                .contains("Ordinary seat", "AC seat").doesNotContain("AC sleeper");
+    }
+
+    @Test
+    void longBusRidesAtNightHaveBeds() throws Exception {
+        // Delhi to Manali
+        String result = search("/v1/buses?fromLat=28.61&fromLon=77.21&toLat=32.24&toLon=77.19&date=2027-02-10&travelers=1");
+
+        assertThat(JsonPath.<java.util.List<String>>read(result, "$[*].details.travelClass")).contains("AC sleeper");
+        assertThat((int) JsonPath.read(result, "$[0].details.durationMinutes")).isBetween(660, 960);
+    }
+
+    @Test
+    void noBusCrossesTheSeaOrTheWholeCountry() throws Exception {
+        for (String route : new String[] {ROUTE, "?fromLat=13.08&fromLon=80.27&toLat=11.62&toLon=92.73&date=2027-02-10&travelers=2",
+                "?fromLat=9.96&fromLon=76.28&toLat=10.57&toLon=72.64&date=2027-02-10&travelers=2"}) {
+            mvc.perform(get("/v1/buses" + route).header("X-Api-Key", "dev-simulator-key"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        }
+    }
+
+    @Test
     void repeatedBookingRequestDoesNotBookTwice() throws Exception {
         String offer = firstTrain();
         String first = body(book(offer, "key-1").andExpect(status().isCreated()));

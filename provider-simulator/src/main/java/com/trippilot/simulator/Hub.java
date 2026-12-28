@@ -4,8 +4,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** An Indian city with an airport, a railway station, or both. Coordinates are approximate. */
-public record Hub(String city, double latitude, double longitude, boolean airport, boolean station) {
+/**
+ * An Indian town where long journeys start and end. Every one of them has a bus stand. Coordinates are approximate.
+ *
+ * @param hills the road climbs up to it, so buses are slow
+ */
+public record Hub(String city, double latitude, double longitude, boolean airport, boolean station, boolean hills) {
 
     static final List<Hub> ALL = List.of(
             both("Delhi", 28.61, 77.21), both("Mumbai", 19.08, 72.88),
@@ -80,18 +84,54 @@ public record Hub(String city, double latitude, double longitude, boolean airpor
             station("Mysuru", 12.30, 76.64),
             station("Jamshedpur", 22.80, 86.20),
             station("Puri", 19.81, 85.83),
-            station("Rameswaram", 9.29, 79.31));
+            station("Rameswaram", 9.29, 79.31),
+            // Towns that people reach by bus, because the railway ends far away.
+            hillTown("Munnar", 10.09, 77.06), hillTown("Kumily", 9.61, 77.17),
+            hillTown("Ooty", 11.41, 76.70), hillTown("Kodaikanal", 10.24, 77.49),
+            hillTown("Yercaud", 11.78, 78.21), hillTown("Madikeri", 12.42, 75.74),
+            hillTown("Kalpetta", 11.61, 76.08), hillTown("Chikkamagaluru", 13.32, 75.77),
+            hillTown("Araku", 18.33, 82.87), hillTown("Srisailam", 16.07, 78.87),
+            hillTown("Mahabaleshwar", 17.92, 73.66), hillTown("Saputara", 20.58, 73.75),
+            hillTown("Mount Abu", 24.59, 72.71), hillTown("Pachmarhi", 22.47, 78.43),
+            hillTown("Nainital", 29.39, 79.45), hillTown("Almora", 29.60, 79.66),
+            hillTown("Mussoorie", 30.46, 78.07), hillTown("Joshimath", 30.55, 79.56),
+            hillTown("Uttarkashi", 30.73, 78.44), hillTown("Guptkashi", 30.52, 79.08),
+            hillTown("Manali", 32.24, 77.19), hillTown("Dalhousie", 32.54, 75.97),
+            hillTown("Reckong Peo", 31.54, 78.27), hillTown("Kaza", 32.23, 78.07),
+            hillTown("Kargil", 34.56, 76.13), hillTown("Pahalgam", 34.01, 75.32),
+            hillTown("Darjeeling", 27.04, 88.26), hillTown("Kalimpong", 27.06, 88.47),
+            hillTown("Gangtok", 27.33, 88.61), hillTown("Pelling", 27.30, 88.24),
+            hillTown("Tawang", 27.59, 91.86), hillTown("Kohima", 25.67, 94.11),
+            town("Rishikesh", 30.09, 78.27), town("Pushkar", 26.49, 74.55),
+            town("Sawai Madhopur", 26.02, 76.35), town("Orchha", 25.35, 78.64),
+            town("Chitrakoot", 25.18, 80.86), town("Omkareshwar", 22.24, 76.15),
+            town("Mandu", 22.34, 75.40), town("Bodh Gaya", 24.70, 84.99),
+            town("Konark", 19.89, 86.09), town("Alibag", 18.64, 72.87),
+            town("Malvan", 16.06, 73.47), town("Gokarna", 14.55, 74.32),
+            town("Udupi", 13.34, 74.74), town("Mahabalipuram", 12.62, 80.19),
+            town("Alappuzha", 9.50, 76.34), town("Diu", 20.71, 70.98),
+            town("Daman", 20.41, 72.83), town("Tezpur", 26.63, 92.80),
+            town("Kaziranga", 26.64, 93.60));
 
     private static Hub both(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, true, true);
+        return new Hub(city, latitude, longitude, true, true, false);
     }
 
+    /** Where only planes go, there are mountains. */
     private static Hub airport(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, true, false);
+        return new Hub(city, latitude, longitude, true, false, true);
     }
 
     private static Hub station(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, false, true);
+        return new Hub(city, latitude, longitude, false, true, false);
+    }
+
+    private static Hub town(String city, double latitude, double longitude) {
+        return new Hub(city, latitude, longitude, false, false, false);
+    }
+
+    private static Hub hillTown(String city, double latitude, double longitude) {
+        return new Hub(city, latitude, longitude, false, false, true);
     }
 
     static Hub nearestAirport(double latitude, double longitude) {
@@ -100,6 +140,10 @@ public record Hub(String city, double latitude, double longitude, boolean airpor
 
     static Hub nearestStation(double latitude, double longitude) {
         return nearest(latitude, longitude, Hub::station);
+    }
+
+    static Hub nearestBusStand(double latitude, double longitude) {
+        return nearest(latitude, longitude, hub -> true);
     }
 
     private static Hub nearest(double latitude, double longitude, Predicate<Hub> filter) {

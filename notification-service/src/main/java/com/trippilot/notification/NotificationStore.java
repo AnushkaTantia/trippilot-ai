@@ -64,7 +64,7 @@ class NotificationStore {
         LocalDateTime startsAt = LocalDateTime.parse(departure.get("startsAt").toString());
         LocalDateTime remindAt = startsAt.minusHours(REMINDER_HOURS).atZone(INDIA)
                 .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
-        // Only the ticket knows when a train or flight that was booked elsewhere really leaves.
+        // Only the ticket knows when a train, bus or flight that was booked elsewhere really leaves.
         String text = event.type().equals(OWN_TRAVEL)
                 ? departure.get("title") + " is tomorrow. Check the exact time and place on your ticket."
                 : departure.get("title") + " leaves at " + startsAt.toLocalTime() + " tomorrow.";
