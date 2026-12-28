@@ -103,7 +103,7 @@ class PlannerTools {
         List<Option> options = new ArrayList<>();
         for (String destination : destinations.stream().distinct().limit(MAX_COMPARED).toList()) {
             try {
-                TripPlan plan = assembler.assemble(check(forDestination(trip, destination)));
+                TripPlan plan = assembler.assemble(check(trip.withDestination(destination)));
                 String travel = plan.days().stream().flatMap(day -> day.items().stream())
                         .filter(item -> item.type() == ItemType.TRAVEL).map(Item::title)
                         .collect(Collectors.joining(", "));
@@ -150,11 +150,5 @@ class PlannerTools {
                     .sorted().collect(Collectors.joining("; ")));
         }
         return request;
-    }
-
-    private static PlanRequest forDestination(PlanRequest trip, String destination) {
-        return new PlanRequest(trip.origin(), destination, trip.startDate(), trip.endDate(),
-                trip.travelers(), trip.budget(), trip.transport(), trip.comfort(), trip.pace(),
-                trip.interests(), List.of(), List.of());
     }
 }

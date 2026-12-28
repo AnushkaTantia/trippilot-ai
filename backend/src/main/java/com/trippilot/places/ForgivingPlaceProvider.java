@@ -79,7 +79,8 @@ class ForgivingPlaceProvider implements PlaceProvider {
         // The built-in sights were chosen by hand, so they come first. The map may know their opening hours.
         List<Place> sights = new ArrayList<>(builtIn.findNearby(center, kind, limit).stream()
                 .map(sight -> found.stream().filter(place -> place.visit() != null && place.isSameSightAs(sight))
-                        .findFirst().map(place -> sight.with(place.visit())).orElse(sight)).toList());
+                        .findFirst().map(place -> sight.with(sight.visit() == null
+                                ? place.visit() : place.visit().completedBy(sight.visit()))).orElse(sight)).toList());
         found.stream().filter(place -> sights.stream().noneMatch(place::isSameSightAs)).forEach(sights::add);
         return sights.stream().limit(limit).toList();
     }

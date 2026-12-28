@@ -33,7 +33,7 @@ import jakarta.validation.constraints.Size;
 class ProviderController {
 
     record HotelSearch(@NotEmpty @Size(max = 30) List<Place> hotels, @NotNull LocalDate checkIn,
-            @NotNull LocalDate checkOut, @Min(1) @Max(20) int travelers) { }
+            @NotNull LocalDate checkOut, @Min(1) @Max(20) int travelers, @Min(1) @Max(20) Integer rooms) { }
 
     record CabSearch(@Positive double distanceKm, @Min(1) @Max(20) int passengers,
             @NotNull LocalDateTime pickup) { }
@@ -58,23 +58,26 @@ class ProviderController {
     @GetMapping("/flights")
     List<Offer> flights(@RequestParam double fromLat, @RequestParam double fromLon,
             @RequestParam double toLat, @RequestParam double toLon,
-            @RequestParam LocalDate date, @RequestParam @Min(1) @Max(20) int travelers) {
+            @RequestParam LocalDate date, @RequestParam @Min(1) @Max(20) int travelers,
+            @RequestParam(defaultValue = "") List<@Min(0) @Max(17) Integer> childAges) {
         scenarios.beforeProviderCall();
-        return search.flights(fromLat, fromLon, toLat, toLon, date, travelers);
+        return search.flights(fromLat, fromLon, toLat, toLon, date, travelers, childAges);
     }
 
     @GetMapping("/trains")
     List<Offer> trains(@RequestParam double fromLat, @RequestParam double fromLon,
             @RequestParam double toLat, @RequestParam double toLon,
-            @RequestParam LocalDate date, @RequestParam @Min(1) @Max(20) int travelers) {
+            @RequestParam LocalDate date, @RequestParam @Min(1) @Max(20) int travelers,
+            @RequestParam(defaultValue = "") List<@Min(0) @Max(17) Integer> childAges) {
         scenarios.beforeProviderCall();
-        return search.trains(fromLat, fromLon, toLat, toLon, date, travelers);
+        return search.trains(fromLat, fromLon, toLat, toLon, date, travelers, childAges);
     }
 
     @PostMapping("/hotels/search")
     List<Offer> hotels(@Valid @RequestBody HotelSearch request) {
         scenarios.beforeProviderCall();
-        return search.hotels(request.hotels(), request.checkIn(), request.checkOut(), request.travelers());
+        return search.hotels(request.hotels(), request.checkIn(), request.checkOut(),
+                request.rooms() == null ? (request.travelers() + 1) / 2 : request.rooms());
     }
 
     @PostMapping("/cabs/search")

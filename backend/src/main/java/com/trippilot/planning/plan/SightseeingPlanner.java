@@ -21,12 +21,15 @@ import com.trippilot.places.Point;
 import com.trippilot.places.RouteService;
 import com.trippilot.places.VisitInfo;
 import com.trippilot.places.VisitInfo.Source;
+import com.trippilot.places.Walk;
+import com.trippilot.planning.plan.Needs.Walking;
 import com.trippilot.planning.plan.TripPlan.Category;
 import com.trippilot.planning.plan.TripPlan.CostSource;
 import com.trippilot.planning.plan.TripPlan.Item;
 import com.trippilot.planning.plan.TripPlan.ItemType;
 import com.trippilot.travel.CabProvider;
 import com.trippilot.travel.Offer;
+import com.trippilot.travel.Party;
 import com.trippilot.travel.TableProvider;
 
 /** Fills the days between check-in and the way home: which sight on which day, and at what time. */
@@ -41,9 +44,14 @@ class SightseeingPlanner {
     private static final LocalTime DINNER = LocalTime.of(19, 30);
     private static final int VISIT_MINUTES = 90;
     private static final int MEAL_MINUTES = 60;
+    private static final int REST_MINUTES = 60;
+    private static final LocalTime CALM_DAY_END = LocalTime.of(17, 30);
+    private static final LocalTime EARLY_DINNER = LocalTime.of(19, 0);
     /** Nobody wants to stand in front of a closed gate for longer than this in the morning. */
     private static final int LONGEST_WAIT_MINUTES = 60;
     private static final int UNKNOWN_FEE = 50;
+    private static final int BABY = 3;
+    private static final int SMALL_EATER = 12;
     private static final int FAMOUS_SIGHTS = 3;
 
     record Result(List<Item> items, List<String> warnings) { }
@@ -73,7 +81,7 @@ class SightseeingPlanner {
             dates.add(date);
         }
         List<LocalDate> sightseeingDates = dates.stream().filter(date -> !later(date.atTime(DAY_START), from)
-                .plusMinutes(VISIT_MINUTES).isAfter(earlier(date.atTime(DAY_END), until))).toList();
+                .plusMinutes(VISIT_MINUTES).isAfter(earlier(date.atTime(endOfDay(request)), until))).toList();
         List<Place> remaining = new ArrayList<>(sights.stream()
                 .filter(place -> sightseeingDates.stream().anyMatch(date -> isOpen(place, date))).toList());
         List<Item> items = new ArrayList<>();
@@ -83,9 +91,9 @@ class SightseeingPlanner {
         for (LocalDate date : dates) {
             if (sightseeingDates.contains(date)) {
                 items.addAll(day(request, hotel, later(date.atTime(DAY_START), from),
-                        earlier(date.atTime(DAY_END), until), remaining, daysLeft--));
+                        earlier(date.atTime(endOfDay(request)), until), remaining, daysLeft--));
             }
-            LocalDateTime dinnerTime = date.atTime(DINNER);
+            LocalDateTime dinnerTime = date.atTime(request.needs().hasSmallChild() ? EARLY_DINNER : DINNER);
             boolean isFreeForDinner = !dinnerTime.isBefore(from)
                     && !dinnerTime.plusMinutes(MEAL_MINUTES).isAfter(until);
             if (isFreeForDinner && !restaurants.isEmpty()) {
@@ -94,6 +102,14 @@ class SightseeingPlanner {
         }
         return new Result(items, sightseeingDates.isEmpty() ? List.of()
                 : closedSights(request, sights, remaining, items));
+    }
+
+    private static LocalTime endOfDay(PlanRequest request) {
+        return request.needs().wantsCalmDays() ? CALM_DAY_END : DAY_END;
+    }
+
+    private static int lunchMinutes(PlanRequest request) {
+        return request.needs().wantsCalmDays() ? MEAL_MINUTES + REST_MINUTES : MEAL_MINUTES;
     }
 
     /** People come for the famous sights, so they should know why one is missing. */
@@ -134,8 +150,8 @@ class SightseeingPlanner {
         double kilometres = 0;
         boolean isLunchDone = !start.toLocalTime().isBefore(LATEST_LUNCH);
 
-        for (int visit = 0; visit < request.pace().visitsPerDay; visit++) {
-            int room = request.pace().visitsPerDay * daysLeft - visit;
+        for (int visit = 0; visit < request.visitsPerDay(); visit++) {
+            int room = request.visitsPerDay() * daysLeft - visit;
             Optional<Stop> next = next(request, remaining, room, here, hotel, time, end, isLunchDone, visit == 0);
             if (next.isEmpty()) {
                 break;
@@ -154,6 +170,10 @@ class SightseeingPlanner {
         if (visits.isEmpty()) {
             return visits;
         }
+        LocalDateTime lunch = later(time, start.toLocalDate().atTime(EARLIEST_LUNCH));
+        if (!isLunchDone && !lunch.plusMinutes(lunchMinutes(request)).isAfter(end)) {
+            visits.add(lunch(request, lunch));
+        }
         double total = kilometres + RouteService.estimate(here, hotel.point()).distanceKm();
         Offer cab = JourneyPlanner.pick(cabs.search(total, request.travelers(), start), request.comfort());
         // No end time: the cab stays with you, so it overlaps the visits on purpose.
@@ -166,7 +186,7 @@ class SightseeingPlanner {
     private static Optional<Stop> next(PlanRequest request, List<Place> remaining, int room, Point here,
             Place hotel, LocalDateTime time, LocalDateTime end, boolean isLunchDone, boolean isFirst) {
         List<Stop> possible = remaining.stream()
-                .flatMap(place -> stop(place, here, hotel, time, end, isLunchDone).stream()).toList();
+                .flatMap(place -> stop(place, here, hotel, time, end, isLunchDone, lunchMinutes(request)).stream()).toList();
         if (isFirst) {
             // For a place that somebody asked for, a free hour more in the morning is fine.
             Optional<Stop> best = possible.stream().filter(stop -> stop.isWithoutLongWait()
@@ -185,7 +205,7 @@ class SightseeingPlanner {
     }
 
     private static Optional<Stop> stop(Place place, Point here, Place hotel, LocalDateTime time,
-            LocalDateTime end, boolean isLunchDone) {
+            LocalDateTime end, boolean isLunchDone, int lunchMinutes) {
         RouteService.Route route = RouteService.estimate(here, place.point());
         int minutes = place.visit() == null || place.visit().minutes() == null
                 ? VISIT_MINUTES : place.visit().minutes();
@@ -194,7 +214,7 @@ class SightseeingPlanner {
         Optional<LocalDateTime> start = startOfVisit(place, arrival, minutes);
         if (!isLunchDone && start.isPresent() && !start.get().toLocalTime().isBefore(LUNCH)) {
             lunch = later(time, time.toLocalDate().atTime(EARLIEST_LUNCH));
-            arrival = lunch.plusMinutes(MEAL_MINUTES + route.minutes());
+            arrival = lunch.plusMinutes(lunchMinutes + route.minutes());
             start = startOfVisit(place, arrival, minutes);
         }
         if (start.isEmpty()) {
@@ -224,12 +244,38 @@ class SightseeingPlanner {
         VisitInfo info = stop.place().visit() == null ? null : stop.place().visit().on(date);
         boolean isPaid = info != null && info.ticket() != null && !tickets.add(info.ticket());
         int fee = isPaid ? 0 : info == null || info.fee() == null ? UNKNOWN_FEE : info.fee();
-        String note = info == null ? "Entry fee is an estimate" : info.describe(date, isPaid);
+        String note = info == null ? "Entry fee is an estimate." : info.describe(date, isPaid);
         CostSource source = fee == 0 ? CostSource.NONE
                 : info != null && info.fee() != null && info.source() == Source.CHECKED ? CostSource.CHECKED
                 : CostSource.ESTIMATE;
-        return new Item(ItemType.VISIT, Category.ACTIVITIES, stop.place().name(), note, stop.start(), stop.end(),
-                stop.place(), perPerson(fee, request), source, null);
+        return new Item(ItemType.VISIT, Category.ACTIVITIES, stop.place().name(),
+                note + familyNote(request, stop.place(), info, fee), stop.start(), stop.end(),
+                stop.place(), fee(fee, info, request.party()), source, null);
+    }
+
+    private static BigDecimal fee(int fee, VisitInfo info, Party party) {
+        int people = party.travelers() - party.youngerThan(ageOfFirstTicket(info));
+        return BigDecimal.valueOf((long) fee * people).setScale(2);
+    }
+
+    private static int ageOfFirstTicket(VisitInfo info) {
+        return (info == null ? VisitInfo.USUALLY_FREE : info).ageOfFirstTicket();
+    }
+
+    private static String familyNote(PlanRequest request, Place place, VisitInfo info, int fee) {
+        List<String> parts = new ArrayList<>();
+        int age = ageOfFirstTicket(info);
+        if (fee > 0 && request.party().youngerThan(age) > 0) {
+            parts.add("Children under %d go in free".formatted(age));
+        }
+        Walk walk = Walk.to(place);
+        Walking walking = request.needs().walking();
+        if (walk == Walk.STEPS || walk == Walk.HARD || walk != null && walking != Walking.NORMAL) {
+            parts.add(walk.words());
+        } else if (walk == null && walking == Walking.WHEELCHAIR) {
+            parts.add("Ask before you go whether a wheelchair can get in");
+        }
+        return parts.isEmpty() ? "" : " " + String.join(". ", parts) + ".";
     }
 
     private static Item lunch(PlanRequest request, LocalDateTime time) {
@@ -238,19 +284,29 @@ class SightseeingPlanner {
             case STANDARD -> 300;
             case PREMIUM -> 700;
         };
-        return new Item(ItemType.MEAL, Category.FOOD, "Lunch nearby", "Cost is an estimate", time,
-                time.plusMinutes(MEAL_MINUTES), null, perPerson(perPerson, request), CostSource.ESTIMATE, null);
+        int minutes = lunchMinutes(request);
+        return new Item(ItemType.MEAL, Category.FOOD, minutes > MEAL_MINUTES ? "Lunch nearby and a rest" : "Lunch nearby",
+                mealNote("Cost is an estimate", null, request), time, time.plusMinutes(minutes), null,
+                mealCost(perPerson, request), CostSource.ESTIMATE, null);
     }
 
     private Item dinner(PlanRequest request, Place restaurant, LocalDateTime time) {
         Offer table = tables.search(List.of(restaurant), time, request.travelers()).getFirst();
         return new Item(ItemType.MEAL, Category.FOOD, "Dinner at " + restaurant.name(),
-                "Table reserved free; you pay for food at the restaurant", time, time.plusMinutes(MEAL_MINUTES),
-                restaurant, perPerson(table.number("averageCostPerPerson"), request), CostSource.ESTIMATE, table);
+                mealNote("You pay at the restaurant. Cost is an estimate", restaurant, request), time, time.plusMinutes(MEAL_MINUTES),
+                restaurant, mealCost(table.number("averageCostPerPerson"), request), CostSource.ESTIMATE, table);
     }
 
-    private static BigDecimal perPerson(double amount, PlanRequest request) {
-        return BigDecimal.valueOf(amount * request.travelers()).setScale(2, RoundingMode.HALF_UP);
+    private static String mealNote(String cost, Place restaurant, PlanRequest request) {
+        String food = Restaurants.note(restaurant, request.needs());
+        return food == null ? cost : food + ". " + cost;
+    }
+
+    /** Babies eat with their parents, and children eat half. */
+    private static BigDecimal mealCost(double perPerson, PlanRequest request) {
+        Party party = request.party();
+        double portions = party.travelers() - (party.youngerThan(BABY) + party.youngerThan(SMALL_EATER)) / 2.0;
+        return BigDecimal.valueOf(perPerson * portions).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static LocalDateTime later(LocalDateTime a, LocalDateTime b) {

@@ -309,11 +309,32 @@ class OpenMapPlaceProvider implements PlaceProvider {
         String id = "osm-" + element.path("type").asString("").charAt(0) + element.path("id").asLong();
         String town = tags.path("addr:city").asString("");
         sights.add(new Sight(new Place(id, name, town.isBlank() ? name : name + ", " + town,
-                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE, visit(tags)), kinds,
+                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE, visit(tags), serves(tags)), kinds,
                 wikidataId.matches("Q\\d+") ? wikidataId : null, names));
     }
 
+    private static List<Food> serves(JsonNode tags) {
+        List<Food> served = Stream.of(Food.values()).filter(food -> Set.of("yes", "only").contains(
+                tags.path("diet:" + food.name().toLowerCase(Locale.ROOT)).asString(""))).toList();
+        return served.isEmpty() ? null : served;
+    }
+
+    private static Walk walk(JsonNode tags) {
+        return switch (tags.path("wheelchair").asString("")) {
+            case "yes", "designated" -> Walk.STEP_FREE;
+            case "no" -> Walk.STEPS;
+            default -> null;
+        };
+    }
+
     private static VisitInfo visit(JsonNode tags) {
+        VisitInfo info = fees(tags);
+        Walk walk = walk(tags);
+        return walk == null ? info : info == null
+                ? new VisitInfo(null, Source.MAP, null, null, null, null, null, walk, null) : info.with(walk);
+    }
+
+    private static VisitInfo fees(JsonNode tags) {
         String hours = OpeningHours.parse(tags.path("opening_hours").asString(""))
                 .map(known -> tags.path("opening_hours").asString()).orElse(null);
         Matcher charge = RUPEES.matcher(tags.path("charge").asString(""));

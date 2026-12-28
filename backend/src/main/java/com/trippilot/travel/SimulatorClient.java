@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -47,24 +48,27 @@ class SimulatorClient {
         this.calls = calls;
     }
 
-    List<Offer> flights(Point from, Point to, LocalDate date, int travelers) {
-        return journeys("flights", from, to, date, travelers);
+    List<Offer> flights(Point from, Point to, LocalDate date, Party party) {
+        return journeys("flights", from, to, date, party);
     }
 
-    List<Offer> trains(Point from, Point to, LocalDate date, int travelers) {
-        return journeys("trains", from, to, date, travelers);
+    List<Offer> trains(Point from, Point to, LocalDate date, Party party) {
+        return journeys("trains", from, to, date, party);
     }
 
-    private List<Offer> journeys(String kind, Point from, Point to, LocalDate date, int travelers) {
+    private List<Offer> journeys(String kind, Point from, Point to, LocalDate date, Party party) {
         return call(() -> client.get()
-                .uri("/v1/{kind}?fromLat={a}&fromLon={b}&toLat={c}&toLon={d}&date={date}&travelers={n}",
-                        kind, from.latitude(), from.longitude(), to.latitude(), to.longitude(), date, travelers)
+                .uri("/v1/{kind}?fromLat={a}&fromLon={b}&toLat={c}&toLon={d}&date={date}&travelers={n}"
+                                + "&childAges={ages}",
+                        kind, from.latitude(), from.longitude(), to.latitude(), to.longitude(), date, party.travelers(),
+                        party.childAges().stream().map(String::valueOf).collect(Collectors.joining(",")))
                 .retrieve().body(OFFERS));
     }
 
-    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int travelers) {
+    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, Party party) {
         return search("hotels", Map.of("hotels", refs(hotels),
-                "checkIn", checkIn, "checkOut", checkOut, "travelers", travelers));
+                "checkIn", checkIn, "checkOut", checkOut,
+                "travelers", party.travelers(), "rooms", party.rooms()));
     }
 
     List<Offer> cabs(double distanceKm, int passengers, LocalDateTime pickup) {

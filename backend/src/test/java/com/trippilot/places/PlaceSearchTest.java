@@ -171,6 +171,19 @@ class PlaceSearchTest {
                 .containsExactly("Hotel One");
     }
 
+    @Test
+    void knowsWhatTheMapSaysAboutStepsAndFood() {
+        overpass = "{\"elements\":[" + String.join(",", sight(1, "Museum", "\"wheelchair\":\"yes\",\"fee\":\"no\""),
+                sight(2, "River Fort", "\"wheelchair\":\"no\""), sight(3, "Rose Garden", "\"wheelchair\":\"limited\""), """
+                {"type":"node","id":4,"lat":22.25,"lon":84.89,"tags":{"name":"Green Leaf","amenity":"restaurant",
+                 "diet:vegetarian":"only","diet:vegan":"yes","diet:halal":"no"}}""") + "]}";
+
+        assertThat(places.findNearby(ROURKELA, PlaceKind.SIGHTS, 10)).extracting(Walk::to)
+                .containsExactly(Walk.STEP_FREE, Walk.STEPS, null);
+        assertThat(places.findNearby(ROURKELA, PlaceKind.RESTAURANT, 10)).singleElement()
+                .extracting(Place::serves).isEqualTo(List.of(Food.VEGETARIAN, Food.VEGAN));
+    }
+
     private static String sight(int id, String name, String tags) {
         return """
                 {"type":"node","id":%d,"lat":%s,"lon":84.88,"tags":{"name":"%s","tourism":"attraction"%s}}"""

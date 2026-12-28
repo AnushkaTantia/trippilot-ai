@@ -9,9 +9,13 @@ import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** The visit is only known for sights, and not for all of them. */
+/**
+ * @param visit only known for sights, and not for all of them
+ * @param serves food that a restaurant is known to have, otherwise null
+ */
 public record Place(String id, String name, String address, double latitude, double longitude,
-        String source, @JsonInclude(JsonInclude.Include.NON_NULL) VisitInfo visit) {
+        String source, @JsonInclude(JsonInclude.Include.NON_NULL) VisitInfo visit,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<Food> serves) {
 
     private static final String AT = "at:";
     private static final double SAME_SIGHT_KM = 1;
@@ -24,8 +28,13 @@ public record Place(String id, String name, String address, double latitude, dou
         this(id, name, address, latitude, longitude, source, null);
     }
 
+    public Place(String id, String name, String address, double latitude, double longitude, String source,
+            VisitInfo visit) {
+        this(id, name, address, latitude, longitude, source, visit, null);
+    }
+
     Place with(VisitInfo newVisit) {
-        return new Place(id, name, address, latitude, longitude, source, newVisit);
+        return new Place(id, name, address, latitude, longitude, source, newVisit, serves);
     }
 
     public Point point() {

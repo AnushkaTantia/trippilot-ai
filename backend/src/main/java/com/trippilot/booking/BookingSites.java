@@ -3,6 +3,7 @@ package com.trippilot.booking;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.trippilot.booking.OwnBookingService.Details;
 import com.trippilot.booking.OwnBookingService.Site;
@@ -21,13 +22,15 @@ final class BookingSites {
             // IRCTC has no links to a filled-in search.
             case TRAIN -> List.of(new Site("IRCTC", "https://www.irctc.co.in/nget/train-search"));
             case FLIGHT -> List.of(new Site("Google Flights", "https://www.google.com/travel/flights?q="
-                    + encode("One way flights from %s to %s on %s for %d adults".formatted(details.from(),
-                            details.to(), details.departure().toLocalDate(), details.travelers()))));
+                    + encode("One way flights from %s to %s on %s for %d adults%s".formatted(details.from(),
+                            details.to(), details.departure().toLocalDate(), details.adults(), children(details)))));
             case HOTEL -> List.of(
                     new Site("Booking.com", ("https://www.booking.com/searchresults.html?ss=%s&checkin=%s&checkout=%s"
-                            + "&group_adults=%d&no_rooms=%d&group_children=0").formatted(
+                            + "&group_adults=%d&no_rooms=%d&group_children=%d%s").formatted(
                                     encode(details.place() + ", " + city), details.checkIn(), details.checkOut(),
-                                    details.travelers(), details.rooms())),
+                                    details.adults(), details.rooms(), details.childAges().size(),
+                                    details.childAges().stream().map(age -> "&age=" + age)
+                                            .collect(Collectors.joining()))),
                     map(details.place(), city));
             case CAB -> isOutstation(details)
                     ? List.of(new Site("Savaari", "https://www.savaari.com/"))
@@ -35,6 +38,11 @@ final class BookingSites {
                             new Site("Ola", "https://www.olacabs.com/"));
             case RESTAURANT -> List.of(map(details.place(), city));
         };
+    }
+
+    private static String children(Details details) {
+        int number = details.childAges().size();
+        return number == 0 ? "" : " and %d %s".formatted(number, number == 1 ? "child" : "children");
     }
 
     static boolean isOutstation(Details details) {

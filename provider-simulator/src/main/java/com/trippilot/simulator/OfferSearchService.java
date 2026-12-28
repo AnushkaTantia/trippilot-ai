@@ -34,6 +34,11 @@ class OfferSearchService {
     private static final Duration OFFER_VALIDITY = Duration.ofMinutes(60);
     private static final String CURRENCY = "INR";
     private static final double RAIL_DETOUR_FACTOR = 1.25;
+    /** Below this age, children fly on the lap of an adult for a fixed fee. */
+    private static final int LAP_AGE = 2;
+    private static final BigDecimal LAP_FEE = new BigDecimal("3000.00");
+    /** Below this age, children go by train for free, without a berth. */
+    private static final int FREE_TRAIN_AGE = 5;
 
     private static final List<String> AIRLINES = List.of("SimAir", "BlueKite", "Marigold Airways", "Monsoon Jet");
     private static final int[] FLIGHT_HOURS = {6, 10, 15, 19};
@@ -56,7 +61,7 @@ class OfferSearchService {
     }
 
     List<Offer> flights(double fromLat, double fromLon, double toLat, double toLon,
-            LocalDate date, int travelers) {
+            LocalDate date, int travelers, List<Integer> childAges) {
 
         Hub from = Hub.nearestAirport(fromLat, fromLon);
         Hub to = Hub.nearestAirport(toLat, toLon);
@@ -74,14 +79,14 @@ class OfferSearchService {
             Map<String, Object> details = journey(from, to, departure, minutes, km, travelers, perPerson);
             details.put("number", "SM-" + (100 + random.nextInt(900)));
             details.put("travelClass", "Economy");
-            results.add(offer(OfferType.FLIGHT, AIRLINES.get(i),
-                    from.city() + " → " + to.city() + " flight", perPerson, travelers, details));
+            results.add(build(OfferType.FLIGHT, AIRLINES.get(i),
+                    from.city() + " → " + to.city() + " flight", flightPrice(perPerson, travelers, childAges), details));
         }
         return offers.saveAll(results);
     }
 
     List<Offer> trains(double fromLat, double fromLon, double toLat, double toLon,
-            LocalDate date, int travelers) {
+            LocalDate date, int travelers, List<Integer> childAges) {
 
         Hub from = Hub.nearestStation(fromLat, fromLon);
         Hub to = Hub.nearestStation(toLat, toLon);
@@ -103,19 +108,19 @@ class OfferSearchService {
                         journey(from, to, departure, minutes, km, travelers, perPerson);
                 details.put("number", number);
                 details.put("travelClass", trainClass.label() + " (" + trainClass.code() + ")");
-                results.add(offer(OfferType.TRAIN, "SimRail",
-                        from.city() + " → " + to.city() + " train", perPerson, travelers, details));
+                results.add(build(OfferType.TRAIN, "SimRail",
+                        from.city() + " → " + to.city() + " train",
+                        perPerson.multiply(BigDecimal.valueOf(travelers - younger(childAges, FREE_TRAIN_AGE))), details));
             }
         }
         return offers.saveAll(results);
     }
 
-    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int travelers) {
+    List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, int rooms) {
         long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
         if (nights < 1) {
             throw new IllegalArgumentException("Check-out must be after check-in");
         }
-        int rooms = (travelers + 1) / 2;
 
         return offers.saveAll(hotels.stream().map(hotel -> {
             Random random = seeded("hotel", hotel.id());
@@ -182,10 +187,14 @@ class OfferSearchService {
         return details;
     }
 
-    private Offer offer(OfferType type, String provider, String title, BigDecimal perPerson,
-            int travelers, Map<String, Object> details) {
-        return build(type, provider, title,
-                perPerson.multiply(BigDecimal.valueOf(travelers)), details);
+    /** Each adult can take one baby on the lap. Another one needs a seat. */
+    private static BigDecimal flightPrice(BigDecimal perPerson, int travelers, List<Integer> childAges) {
+        int onLap = Math.min(younger(childAges, LAP_AGE), travelers - childAges.size());
+        return perPerson.multiply(BigDecimal.valueOf(travelers - onLap)).add(LAP_FEE.multiply(BigDecimal.valueOf(onLap)));
+    }
+
+    private static int younger(List<Integer> childAges, int age) {
+        return (int) childAges.stream().filter(child -> child < age).count();
     }
 
     private Offer build(OfferType type, String provider, String title, BigDecimal price,

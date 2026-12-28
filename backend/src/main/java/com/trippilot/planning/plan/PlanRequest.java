@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 import com.trippilot.places.PlaceKind;
+import com.trippilot.travel.Party;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -26,7 +28,8 @@ public record PlanRequest(
         Pace pace,
         @Size(max = 6) List<PlaceKind> interests,
         @Size(max = 20) List<String> includePlaceIds,
-        @Size(max = 50) List<String> excludePlaceIds) {
+        @Size(max = 50) List<String> excludePlaceIds,
+        @Valid Needs needs) {
 
     public enum Transport { ANY, TRAIN, FLIGHT, ROAD }
 
@@ -42,6 +45,13 @@ public record PlanRequest(
         }
     }
 
+    public PlanRequest(String origin, String destination, LocalDate startDate, LocalDate endDate, int travelers,
+            BigDecimal budget, Transport transport, Comfort comfort, Pace pace, List<PlaceKind> interests,
+            List<String> includePlaceIds, List<String> excludePlaceIds) {
+        this(origin, destination, startDate, endDate, travelers, budget, transport, comfort, pace, interests,
+                includePlaceIds, excludePlaceIds, null);
+    }
+
     public PlanRequest {
         transport = transport == null ? Transport.ANY : transport;
         comfort = comfort == null ? Comfort.STANDARD : comfort;
@@ -49,15 +59,30 @@ public record PlanRequest(
         interests = interests == null ? List.of() : List.copyOf(interests);
         includePlaceIds = includePlaceIds == null ? List.of() : List.copyOf(includePlaceIds);
         excludePlaceIds = excludePlaceIds == null ? List.of() : List.copyOf(excludePlaceIds);
+        needs = needs == null ? Needs.NONE : needs;
+    }
+
+    Party party() {
+        return new Party(travelers, needs.childAges());
+    }
+
+    int visitsPerDay() {
+        return needs.wantsCalmDays() ? Math.max(Pace.RELAXED.visitsPerDay, pace.visitsPerDay - 1) : pace.visitsPerDay;
+    }
+
+    /** The same trip to another place, without the sights that were chosen for this one. */
+    public PlanRequest withDestination(String newDestination) {
+        return new PlanRequest(origin, newDestination, startDate, endDate, travelers, budget, transport,
+                comfort, pace, interests, List.of(), List.of(), needs);
     }
 
     PlanRequest withTransport(Transport newTransport) {
         return new PlanRequest(origin, destination, startDate, endDate, travelers, budget, newTransport,
-                comfort, pace, interests, includePlaceIds, excludePlaceIds);
+                comfort, pace, interests, includePlaceIds, excludePlaceIds, needs);
     }
 
     PlanRequest withComfort(Comfort newComfort) {
         return new PlanRequest(origin, destination, startDate, endDate, travelers, budget, transport,
-                newComfort, pace, interests, includePlaceIds, excludePlaceIds);
+                newComfort, pace, interests, includePlaceIds, excludePlaceIds, needs);
     }
 }

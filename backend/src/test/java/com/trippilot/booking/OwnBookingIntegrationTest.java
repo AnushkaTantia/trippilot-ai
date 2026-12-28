@@ -47,6 +47,21 @@ class OwnBookingIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void remembersTheAgesOfTheChildren() throws Exception {
+        trip = approveTrip(owner, """
+                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10","endDate":"2027-02-15",
+                 "travelers":4,"transport":"FLIGHT","needs":{"childAges":[4,9],"walking":"LITTLE","food":["JAIN"]}}""");
+        String list = list(owner);
+
+        assertThat(JsonPath.<List<Integer>>read(list, "$.toBook[0].details.childAges[*]")).containsExactly(4, 9);
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'HOTEL')].sites[0].url").getFirst())
+                .contains("group_adults=2&no_rooms=1&group_children=2&age=4&age=9");
+        mvc.perform(json(post("/api/v1/planning/plans"), """
+                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10","endDate":"2027-02-15",
+                 "travelers":2,"needs":{"childAges":[19]}}""").with(user(owner))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void recordsABookingAndSharesItsCost() throws Exception {
         int flight = offer("FLIGHT");
         save(owner, flight, "{\"reference\":\" PNR123 \",\"amount\":8400.50}", 204);

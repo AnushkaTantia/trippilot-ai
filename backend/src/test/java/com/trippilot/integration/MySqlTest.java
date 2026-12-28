@@ -123,14 +123,22 @@ public abstract class MySqlTest {
         return email;
     }
 
-    protected int createPlan(String email) throws Exception {
-        return JsonPath.read(body(mvc.perform(json(post("/api/v1/planning/plans"), PLAN).with(user(email)))
+    protected int createPlan(String email, String plan) throws Exception {
+        return JsonPath.read(body(mvc.perform(json(post("/api/v1/planning/plans"), plan).with(user(email)))
                 .andExpect(status().isCreated())), "$.id");
     }
 
+    protected int createPlan(String email) throws Exception {
+        return createPlan(email, PLAN);
+    }
+
     protected int approveTrip(String email) throws Exception {
+        return approveTrip(email, PLAN);
+    }
+
+    protected int approveTrip(String email, String plan) throws Exception {
         return JsonPath.read(body(mvc.perform(
-                post("/api/v1/planning/sessions/{id}/approve", createPlan(email)).with(user(email)))
+                post("/api/v1/planning/sessions/{id}/approve", createPlan(email, plan)).with(user(email)))
                 .andExpect(status().isCreated())), "$.tripId");
     }
 

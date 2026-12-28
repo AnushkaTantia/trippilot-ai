@@ -8,5 +8,5 @@ import com.trippilot.places.Point;
 /** Long-distance travel between the stations or airports nearest to two points. */
 @FunctionalInterface
 public interface TransportProvider {
-    List<Offer> search(Point from, Point to, LocalDate date, int travelers);
+    List<Offer> search(Point from, Point to, LocalDate date, Party party);
 }
