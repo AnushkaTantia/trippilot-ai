@@ -22,11 +22,14 @@ import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
 import { usePlanning } from '../../hooks/usePlanning'
 import { ApiError } from '../../lib/api'
+import { keepFitting, type ChoiceActions } from '../../lib/choices'
 import { errorText } from '../../lib/format'
 import { withPreferences } from '../../lib/needs'
 import { EMPTY_REQUEST, isComplete, readPlanLink } from '../../lib/planLink'
 import {
   approvePlan,
+  choose,
+  getOptions,
   getPlannerStatus,
   getSession,
   getSessions,
@@ -179,6 +182,14 @@ function Planner({ pageKey }: { pageKey: string }) {
 
   const { plan } = session
 
+  const choices: ChoiceActions = {
+    load: () => getOptions(session.id, token),
+    save: async (chosen) => {
+      const changed = await choose(session.id, chosen, token)
+      setSession((old) => (old.id === changed.id ? changed : old))
+    },
+  }
+
   if (loadError) {
     return (
       <FullPageMessage icon={ClipboardList} title="We cannot open this plan" text={loadError}>
@@ -217,7 +228,7 @@ function Planner({ pageKey }: { pageKey: string }) {
                 initial={plan?.request ?? start ?? undefined}
                 isBusy={planning.inProgress !== null}
                 error={planning.error}
-                onSubmit={submitForm}
+                onSubmit={(details) => submitForm(plan ? keepFitting(plan.request, details) : details)}
               />
             )}
             {activeMode === 'chat' && planner.data && !aiEnabled && (
@@ -278,6 +289,7 @@ function Planner({ pageKey }: { pageKey: string }) {
             ? 'This plan is saved.'
             : 'Saving books nothing. You can still change everything.'
         }
+        choices={session.tripId ? undefined : choices}
         problem={approving.error && <Problem text={approving.error} />}
       />
     </Page>

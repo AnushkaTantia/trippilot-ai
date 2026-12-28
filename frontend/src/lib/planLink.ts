@@ -1,4 +1,5 @@
 import type { PlanRequest } from '../types/planning'
+import { NO_CHOICES } from './choices'
 import { MAX_TRAVELLERS, NO_NEEDS } from './needs'
 import { today } from './trips'
 
@@ -14,6 +15,7 @@ export const EMPTY_REQUEST: PlanRequest = {
   pace: 'MODERATE',
   interests: [],
   needs: NO_NEEDS,
+  choices: NO_CHOICES,
 }
 
 type Basics = Pick<

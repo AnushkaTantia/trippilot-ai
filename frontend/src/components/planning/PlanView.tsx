@@ -1,15 +1,17 @@
-import { CloudSun, HeartHandshake } from 'lucide-react'
-import { useMemo, type ReactNode, type Ref } from 'react'
+import { ArrowLeftRight, CloudSun, HeartHandshake } from 'lucide-react'
+import { useMemo, useState, type ReactNode, type Ref } from 'react'
 
+import { itemOf, type ChoiceActions, type ChoicePart } from '../../lib/choices'
 import { findDestination } from '../../lib/destinations'
 import { dateRange, money } from '../../lib/format'
 import { needsText, party } from '../../lib/needs'
-import type { TripDay } from '../../lib/tripDays'
-import type { Comfort, PlanDay, TripPlan } from '../../types/planning'
+import type { Stop, TripDay } from '../../lib/tripDays'
+import type { Comfort, PlanDay, PlanItem, TripPlan } from '../../types/planning'
 import DestinationPhoto from '../destinations/DestinationPhoto'
 import PriceCard from '../trip/PriceCard'
 import TripDays from '../trip/TripDays'
-import { Notice } from '../ui/basics'
+import { Notice, textButton } from '../ui/basics'
+import PlanChoices from './PlanChoices'
 
 const COST_LABELS: Record<string, string> = {
   TRANSPORT: 'Getting there and back',
@@ -38,12 +40,14 @@ function climateText({ minCelsius, maxCelsius, rainyDaysInTen }: NonNullable<Tri
   return `Usually ${minCelsius} to ${maxCelsius} °C at this time of year, ${rain}`
 }
 
+const keyOf = ({ start, title }: PlanItem) => `${start}-${title}`
+
 const toTripDay = (day: PlanDay): TripDay => ({
   number: day.number,
   date: day.date,
   title: day.title,
   weather: weatherText(day.weather),
-  stops: day.items.map((item) => ({ ...item, key: `${item.start}-${item.title}` })),
+  stops: day.items.map((item) => ({ ...item, key: keyOf(item) })),
 })
 
 interface PlanViewProps {
@@ -55,13 +59,36 @@ interface PlanViewProps {
   action: ReactNode
   /** What the action means, in a sentence */
   actionNote?: string
+  /** Left out for a saved plan, which cannot be changed here. */
+  choices?: ChoiceActions
 }
 
-function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanViewProps) {
+function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }: PlanViewProps) {
   const destination = findDestination(plan.destination.name)
   const { startDate, endDate, travelers, budget, needs } = plan.request
   const plannedFor = needsText(needs)
   const days = useMemo(() => plan.days.map(toTripDay), [plan])
+  const [open, setOpen] = useState<ChoicePart | null>(null)
+
+  function renderChange({ key }: Stop) {
+    const part = (['outbound', 'inbound', 'hotel'] as const).find((one) => {
+      const item = itemOf(plan, one)
+      return item && keyOf(item) === key
+    })
+    return (
+      part && (
+        <button
+          type="button"
+          aria-label={part === 'hotel' ? 'Compare hotels' : 'Compare trains, flights and cabs'}
+          onClick={() => setOpen(part)}
+          className={`${textButton} min-h-9 text-sm`}
+        >
+          <ArrowLeftRight aria-hidden className="size-4" />
+          Compare and change
+        </button>
+      )
+    )
+  }
 
   return (
     <div className="space-y-5">
@@ -115,11 +142,14 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote }: PlanView
         </Notice>
       )}
 
+      {choices && <PlanChoices plan={plan} actions={choices} open={open} onOpen={setOpen} />}
+
       <TripDays
         town={plan.destination.name}
         days={days}
         total={plan.total}
         action={action}
+        renderExtra={choices && renderChange}
         price={
           <PriceCard
             total={plan.total}

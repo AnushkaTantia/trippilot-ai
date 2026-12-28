@@ -2,6 +2,7 @@ import { Pencil, Route, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { PlanInProgress } from '../../hooks/usePlanning'
+import type { ChoiceActions } from '../../lib/choices'
 import type { TripPlan } from '../../types/planning'
 import { Card, EmptyState, Loading, secondaryButton } from '../ui/basics'
 import PlanProgress from './PlanProgress'
@@ -20,6 +21,8 @@ interface PlannerLayoutProps {
   inProgress: PlanInProgress | null
   action: ReactNode
   actionNote?: string
+  /** To compare and choose. Left out for a saved plan. */
+  choices?: ChoiceActions
   /** What went wrong with the plan on the screen */
   problem?: ReactNode
 }
@@ -34,6 +37,7 @@ function PlannerLayout({
   inProgress,
   action,
   actionNote,
+  choices,
   problem,
 }: PlannerLayoutProps) {
   const [isChanging, setIsChanging] = useState(false)
@@ -99,6 +103,7 @@ function PlannerLayout({
             titleRef={title}
             action={action}
             actionNote={actionNote}
+            choices={choices}
             changeButton={
               isChatting ? (
                 <button

@@ -19,6 +19,20 @@ export interface Needs {
   foodNote: string | null
 }
 
+/** What people take care of themselves */
+export type Skip = 'CABS' | 'FOOD'
+
+/** What people decided themselves. TripPilot chooses everything that is null. "OWN" is a ticket, car or bed they have. */
+export interface Choices {
+  outbound: string | null
+  inbound: string | null
+  hotel: string | null
+  /** When they get there, and when they leave, if they have their own way to travel */
+  arriveAt: string | null
+  leaveAt: string | null
+  skip: Skip[]
+}
+
 export interface PlanRequest {
   origin: string
   destination: string
@@ -31,6 +45,7 @@ export interface PlanRequest {
   pace: Pace
   interests: Interest[]
   needs: Needs
+  choices: Choices
 }
 
 /** What the server is doing while it makes a plan, in this order */
@@ -85,6 +100,52 @@ export interface TripPlan {
     maxCelsius: number
     rainyDaysInTen: number
   } | null
+}
+
+/** The price for everybody in one class of a train, or in one kind of car */
+export interface Fare {
+  key: string
+  name: string
+  price: number
+  chosen: boolean
+}
+
+export interface JourneyOption {
+  type: 'FLIGHT' | 'TRAIN' | 'CAB'
+  from: string
+  to: string
+  departure: string
+  arrival: string
+  minutes: number
+  /** With the ways to and from the station or airport, and the time to wait there */
+  doorToDoorMinutes: number
+  /** A website with the real prices */
+  priceUrl: string | null
+  fares: Fare[]
+}
+
+export interface HotelOption {
+  id: string
+  name: string
+  kilometres: number
+  comfort: Comfort
+  checkIn: string
+  checkOut: string
+  nights: number
+  rooms: number
+  perNight: number
+  price: number
+  /** Only true if the map says so */
+  stepFree: boolean
+  priceUrl: string
+  chosen: boolean
+}
+
+/** What people can choose from, the best for them first */
+export interface TripOptions {
+  outbound: JourneyOption[]
+  inbound: JourneyOption[]
+  hotels: HotelOption[]
 }
 
 export interface PlanningMessage {

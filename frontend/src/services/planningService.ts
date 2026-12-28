@@ -1,15 +1,18 @@
 import { apiRequest } from '../lib/api'
 import { postForEvents } from '../lib/eventStream'
 import type {
+  Choices,
   GuestPlan,
   PlanningSession,
   PlanningSummary,
   PlanRequest,
   PlanStep,
+  TripOptions,
   TripPlan,
 } from '../types/planning'
 
 const BASE = '/api/v1/planning'
+const guestPlan = (key: string) => `${BASE}/guest-plans/${encodeURIComponent(key)}`
 
 export function getPlannerStatus(token: string) {
   return apiRequest<{ aiEnabled: boolean }>(`${BASE}/status`, { token })
@@ -57,13 +60,37 @@ export function planAsGuest(request: PlanRequest, onStep: OnStep) {
 }
 
 export function getGuestPlan(key: string) {
-  return apiRequest<GuestPlan>(`${BASE}/guest-plans/${encodeURIComponent(key)}`)
+  return apiRequest<GuestPlan>(guestPlan(key))
+}
+
+/** What people can choose instead of what is in the plan */
+export function getGuestOptions(key: string) {
+  return apiRequest<TripOptions>(`${guestPlan(key)}/options`)
+}
+
+export function chooseAsGuest(key: string, choices: Choices) {
+  return apiRequest<GuestPlan>(`${guestPlan(key)}/choices`, {
+    method: 'PUT',
+    body: JSON.stringify(choices),
+  })
+}
+
+export function getOptions(sessionId: number, token: string) {
+  return apiRequest<TripOptions>(`${BASE}/sessions/${sessionId}/options`, { token })
+}
+
+export function choose(sessionId: number, choices: Choices, token: string) {
+  return apiRequest<PlanningSession>(`${BASE}/sessions/${sessionId}/choices`, {
+    method: 'PUT',
+    token,
+    body: JSON.stringify(choices),
+  })
 }
 
 /** Moves a plan that was made without an account into the account. */
 export function claimGuestPlan(key: string, token: string) {
   return apiRequest<PlanningSession>(
-    `${BASE}/guest-plans/${encodeURIComponent(key)}/claim`,
+    `${guestPlan(key)}/claim`,
     { method: 'POST', token },
   )
 }
