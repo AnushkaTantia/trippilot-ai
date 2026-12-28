@@ -82,6 +82,10 @@ class RateLimitFilterTest {
         assertThat(refused.getHeader("Retry-After")).isEqualTo("3585");
         assertThat(refused.getContentAsString()).contains("Create a free account");
 
+        // Choosing another train makes no new plan.
+        assertThat(send("PUT", path + "/some-key/choices", "10.0.0.1", null).getStatus()).isEqualTo(200);
+        assertThat(send("PUT", path + "/some-key/choices", "10.0.0.1", null).getStatus()).isEqualTo(429);
+
         assertThat(send("POST", path, "10.0.0.2", null).getStatus()).isEqualTo(200);
         assertThat(send("POST", path + "/some-key/claim", "10.0.0.1", "a@example.com").getStatus()).isEqualTo(200);
     }

@@ -9,12 +9,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
@@ -29,7 +31,9 @@ import com.trippilot.places.Walk;
 import com.trippilot.places.WeatherService;
 import com.trippilot.places.WeatherService.Climate;
 import com.trippilot.places.WeatherService.DailyWeather;
+import com.trippilot.planning.plan.Choices.Skip;
 import com.trippilot.planning.plan.JourneyPlanner.Journey;
+import com.trippilot.planning.plan.JourneyPlanner.Journeys;
 import com.trippilot.planning.plan.JourneyPlanner.RoundTrip;
 import com.trippilot.planning.plan.Needs.Walking;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
@@ -56,7 +60,9 @@ public class PlanAssembler {
     private static final int FAR_KM = 25;
     private static final DateTimeFormatter ARRIVAL =
             DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH);
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
 
+    private static final String NOT_IN_COSTS = "You take care of this yourself. It is not in the costs.";
     private static final double END_OF_THE_ROAD_KM = 5;
     /** People wonder why one of these is missing. */
     private static final int FAMOUS_SIGHTS = 8;
@@ -64,7 +70,7 @@ public class PlanAssembler {
     /** Results that stay the same whichever comfort level is chosen. */
     private record Ingredients(Place home, Place destination, List<Place> hotels,
             List<Place> restaurants, List<Place> sights, Map<LocalDate, DailyWeather> weather,
-            Climate climate, List<String> notes, List<Place> withSteps) { }
+            Climate climate, List<String> notes, List<Place> withSteps, Journeys journeys) { }
 
     private final PlaceProvider places;
     private final RouteService routes;
@@ -104,11 +110,10 @@ public class PlanAssembler {
         Ingredients ingredients = gather(request, progress);
 
         Map<Comfort, TripPlan> plans = new EnumMap<>(Comfort.class);
-        progress.accept(PlanStep.TRAVEL);
         for (Comfort comfort : Comfort.values()) {
             plans.put(comfort, build(request.withComfort(comfort), ingredients));
             if (plans.size() == 1) {
-                // The journeys are found. The other levels compare the prices of the same ones.
+                // The first one takes the longest. The others compare the prices of the same journeys.
                 progress.accept(PlanStep.COSTS);
             }
         }
@@ -162,6 +167,29 @@ public class PlanAssembler {
         if (nights >= MAX_DAYS) {
             throw new IllegalArgumentException("Trips can be at most " + MAX_DAYS + " days long");
         }
+        validateOwnTimes(request);
+    }
+
+    private static void validateOwnTimes(PlanRequest request) {
+        LocalDateTime arrival = request.choices().hasOwnWayThere()
+                ? request.choices().arrival(request) : request.startDate().atStartOfDay();
+        LocalDateTime departure = request.choices().hasOwnWayBack()
+                ? request.choices().departure(request) : request.endDate().atTime(23, 59);
+        if (arrival.toLocalDate().isBefore(request.startDate())
+                || departure.toLocalDate().isAfter(request.endDate())) {
+            throw new IllegalArgumentException("You can only arrive and leave between %s and %s."
+                    .formatted(DAY.format(request.startDate()), DAY.format(request.endDate())));
+        }
+        if (!departure.toLocalDate().isAfter(arrival.toLocalDate())) {
+            throw new IllegalArgumentException("You have to stay at least one night. Check when you arrive and leave.");
+        }
+    }
+
+    /** Everything the travellers of this plan can choose instead. */
+    public TripOptions options(TripPlan plan) {
+        PlanRequest request = plan.request().withComfort(plan.comfort());
+        validate(request);
+        return new OptionLists(request, plan, hotels, journeys, places).create();
     }
 
     private Ingredients gather(PlanRequest request, Consumer<PlanStep> progress) {
@@ -192,6 +220,8 @@ public class PlanAssembler {
             notes.add("We do not know the sights near %s yet, so your days there are free."
                     .formatted(destination.name()));
         }
+        progress.accept(PlanStep.TRAVEL);
+        Journeys found = journeys.search(request, home.point(), destination.point());
         Climate climate = weather.climate(destination.point(), request.startDate(), request.endDate()).orElse(null);
         notes.addAll(seasons.tips(destination.point(), request.startDate(), request.endDate()));
         if (climate != null) {
@@ -201,7 +231,7 @@ public class PlanAssembler {
                 Restaurants.suitable(places.findNearby(destination.point(), PlaceKind.RESTAURANT,
                         request.needs().food().isEmpty() ? 20 : 80), request.needs()), sights,
                 weather.forecast(destination.point(), request.startDate(), request.endDate()), climate, notes,
-                withSteps);
+                withSteps, found);
     }
 
     private Place locate(String text) {
@@ -278,8 +308,9 @@ public class PlanAssembler {
         Point home = found.home().point();
         Point destination = found.destination().point();
         List<String> warnings = new ArrayList<>(found.notes());
-        RoundTrip trip = journeys.plan(request, home, destination).orElseGet(() -> {
-            RoundTrip other = journeys.plan(request.withTransport(Transport.ANY), home, destination)
+        Choices choices = request.choices();
+        RoundTrip trip = journeys.plan(request, found.journeys(), home, destination).orElseGet(() -> {
+            RoundTrip other = journeys.plan(request.withTransport(Transport.ANY), found.journeys(), home, destination)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "This journey needs more time. Add a day or two to your trip."));
             warnings.add("Going by %s does not fit this trip, so we chose another way to travel."
@@ -288,31 +319,36 @@ public class PlanAssembler {
         });
         List<Item> items = new ArrayList<>();
 
-        // Arriving before 6 am needs the room from the night before.
         Journey out = trip.outbound();
         Journey back = trip.inbound();
-        LocalDate checkIn = out.arrival().getHour() < 6 && out.arrival().toLocalDate().isAfter(request.startDate())
-                ? out.arrival().toLocalDate().minusDays(1) : out.arrival().toLocalDate();
-        LocalDate checkOut = back.departure().toLocalDate();
-        Offer room = chooseHotel(hotels.search(found.hotels(), checkIn, checkOut, request.party()),
-                request.comfort());
-        Place hotel = found.hotels().stream()
+        LocalDate checkIn = checkIn(request, trip);
+        Offer room = choices.hasOwnPlace() ? null : chooseHotel(hotels.search(found.hotels(), checkIn,
+                back.departure().toLocalDate(), request.party()), request.comfort(), choices.hotel());
+        Place hotel = room == null ? found.destination() : found.hotels().stream()
                 .filter(place -> place.id().equals(room.text("placeId"))).findFirst().orElseThrow();
+        if (isIgnored(choices.outbound(), out.key()) || isIgnored(choices.inbound(), back.key())
+                || room != null && isIgnored(choices.hotel(), hotel.id())) {
+            warnings.add("Something you chose is no longer possible, so we chose something else for it.");
+        }
 
         LocalDateTime atHotel = travelThere(request, found, out, hotel, items);
-        if (!out.byRoad()) {
+        if (!out.byRoad() && !out.isOwn()) {
             farFromHub(found.home(), out.from(), hubName(out, "fromCity")).ifPresent(warnings::add);
             farFromHub(found.destination(), out.to(), hubName(out, "toCity")).ifPresent(warnings::add);
         }
         double toHotel = found.destination().point().distanceTo(hotel.point());
-        if (toHotel > FAR_KM) {
+        if (room != null && toHotel > FAR_KM) {
             warnings.add("Your hotel is about %.0f km from %s, the nearest we found."
                     .formatted(toHotel, found.destination().name()));
         }
-        items.add(new Item(ItemType.STAY, Category.STAY, "Check in at " + hotel.name(),
-                count(room.number("nights"), "night") + ", " + count(room.number("rooms"), "room"),
-                atHotel, atHotel.plusMinutes(30), hotel, room.price(), CostSource.PROVIDER, room));
-        if (atHotel.getHour() < 12 && checkIn.equals(atHotel.toLocalDate())) {
+        items.add(room == null
+                // Without a place: nobody knows the address, and a pin in the middle of the town would be wrong.
+                ? new Item(ItemType.STAY, Category.STAY, "Arrive where you stay", NOT_IN_COSTS, atHotel,
+                        atHotel.plusMinutes(30), null, BigDecimal.ZERO, CostSource.NONE, null)
+                : new Item(ItemType.STAY, Category.STAY, "Check in at " + hotel.name(),
+                        count(room.number("nights"), "night") + ", " + count(room.number("rooms"), "room"),
+                        atHotel, atHotel.plusMinutes(30), hotel, room.price(), CostSource.PROVIDER, room));
+        if (room != null && atHotel.getHour() < 12 && checkIn.equals(atHotel.toLocalDate())) {
             warnings.add("You arrive before noon. Ask the hotel for early check-in.");
         }
 
@@ -328,7 +364,9 @@ public class PlanAssembler {
             warnings.add("Not in this plan because of the steps or the long walk: %s."
                     .formatted(String.join(", ", leftOut)));
         }
-        warnings.addAll(FamilyTips.of(request, EnumSet.of(out.offer().type(), back.offer().type())));
+        warnings.addAll(FamilyTips.of(request, Stream.of(out.offer(), back.offer(), room)
+                .filter(Objects::nonNull).map(Offer::type).collect(Collectors.toSet())));
+        ownParts(choices).ifPresent(warnings::add);
 
         items.sort(Comparator.comparing(Item::start));
         Map<Category, BigDecimal> costs = new EnumMap<>(Category.class);
@@ -350,7 +388,43 @@ public class PlanAssembler {
                         .formatted(name, place.name(), kilometres));
     }
 
-    private static Offer chooseHotel(List<Offer> rooms, Comfort comfort) {
+    /** Arriving before 6 am needs the room from the night before. */
+    static LocalDate checkIn(PlanRequest request, RoundTrip trip) {
+        LocalDateTime arrival = trip.outbound().arrival();
+        return arrival.getHour() < 6 && arrival.toLocalDate().isAfter(request.startDate())
+                ? arrival.toLocalDate().minusDays(1) : arrival.toLocalDate();
+    }
+
+    private static boolean isIgnored(String choice, String used) {
+        return choice != null && !choice.equals(used);
+    }
+
+    private static Optional<String> ownParts(Choices choices) {
+        List<String> parts = new ArrayList<>();
+        if (choices.hasOwnWayThere()) {
+            parts.add("the way there");
+        }
+        if (choices.hasOwnWayBack()) {
+            parts.add("the way back");
+        }
+        if (choices.hasOwnPlace()) {
+            parts.add("the hotel");
+        }
+        if (choices.skips(Skip.CABS)) {
+            parts.add("cabs");
+        }
+        if (choices.skips(Skip.FOOD)) {
+            parts.add("food");
+        }
+        return parts.isEmpty() ? Optional.empty() : Optional.of(
+                "You take care of this yourself, so it is not in the costs: " + String.join(", ", parts) + ".");
+    }
+
+    private static Offer chooseHotel(List<Offer> rooms, Comfort comfort, String choice) {
+        Optional<Offer> chosen = rooms.stream().filter(room -> room.text("placeId").equals(choice)).findFirst();
+        if (chosen.isPresent()) {
+            return chosen.get();
+        }
         List<Offer> matching = rooms.stream()
                 .filter(room -> comfort.name().equals(room.text("comfort"))).toList();
         // The cheapest premium room is still premium, so there is no need to take the dearest one.
@@ -360,6 +434,10 @@ public class PlanAssembler {
 
     private LocalDateTime travelThere(PlanRequest request, Ingredients found, Journey out, Place hotel,
             List<Item> items) {
+        if (out.isOwn()) {
+            items.add(ownWay("Your own way to " + found.destination().name(), out.arrival()));
+            return out.arrival();
+        }
         if (out.byRoad()) {
             items.add(mainLeg(out, found.home().name(), found.destination().name()));
             return out.arrival();
@@ -368,30 +446,40 @@ public class PlanAssembler {
         Route toHub = routes.drive(found.home().point(), out.from());
         LocalDateTime pickup = out.departure().minusMinutes(out.bufferMinutes() + toHub.minutes());
         LocalDateTime tripStart = request.startDate().atStartOfDay();
-        items.add(cab(request, "Cab to " + hubName(out, "fromCity"),
+        items.add(cab(request, "to " + hubName(out, "fromCity"),
                 pickup.isBefore(tripStart) ? tripStart : pickup, toHub, found.home(), Category.TRANSPORT));
         items.add(mainLeg(out, null, null));
         Route toHotel = routes.drive(out.to(), hotel.point());
         LocalDateTime leaveHub = out.arrival().plusMinutes(LEAVE_STATION_MINUTES);
-        items.add(cab(request, "Cab from " + hub + " to your hotel", leaveHub, toHotel, hotel,
+        items.add(cab(request, "from %s to %s".formatted(hub,
+                request.choices().hasOwnPlace() ? "where you stay" : "your hotel"), leaveHub, toHotel, hotel,
                 Category.TRANSPORT));
         return leaveHub.plusMinutes(toHotel.minutes());
     }
 
     private LocalDateTime travelBack(PlanRequest request, Ingredients found, Journey back, Place hotel,
             List<Item> items) {
+        if (back.isOwn()) {
+            items.add(ownWay("Your own way home", back.departure()));
+            return back.departure();
+        }
         if (back.byRoad()) {
             items.add(mainLeg(back, found.destination().name(), found.home().name()));
             return back.departure();
         }
         Route toHub = routes.drive(hotel.point(), back.from());
         LocalDateTime pickup = back.departure().minusMinutes(back.bufferMinutes() + toHub.minutes());
-        items.add(cab(request, "Cab to " + hubName(back, "fromCity"), pickup, toHub, hotel,
+        items.add(cab(request, "to " + hubName(back, "fromCity"), pickup, toHub, hotel,
                 Category.TRANSPORT));
         items.add(mainLeg(back, null, null));
-        items.add(cab(request, "Cab home", back.arrival().plusMinutes(LEAVE_STATION_MINUTES),
+        items.add(cab(request, "home", back.arrival().plusMinutes(LEAVE_STATION_MINUTES),
                 routes.drive(back.to(), found.home().point()), found.home(), Category.TRANSPORT));
         return pickup;
+    }
+
+    private static Item ownWay(String title, LocalDateTime time) {
+        return new Item(ItemType.TRAVEL, Category.TRANSPORT, title, NOT_IN_COSTS, time, null, null, BigDecimal.ZERO,
+                CostSource.NONE, null);
     }
 
     private static String hubName(Journey journey, String key) {
@@ -411,13 +499,18 @@ public class PlanAssembler {
                 journey.arrival(), null, offer.price(), CostSource.PROVIDER, offer);
     }
 
-    private Item cab(PlanRequest request, String title, LocalDateTime pickup, Route route, Place place,
+    private Item cab(PlanRequest request, String way, LocalDateTime pickup, Route route, Place place,
             Category category) {
+        if (request.choices().skips(Skip.CABS)) {
+            return new Item(ItemType.CAB, category, "Go " + way,
+                    "%.0f km, about %d minutes".formatted(route.distanceKm(), route.minutes()), pickup,
+                    pickup.plusMinutes(route.minutes()), place, BigDecimal.ZERO, CostSource.NONE, null);
+        }
         Offer offer = JourneyPlanner.pick(
                 cabs.search(route.distanceKm(), request.travelers(), pickup), request.comfort());
         String note = "%s, %.0f km%s".formatted(offer.title(), route.distanceKm(),
                 route.estimated() ? " (estimated distance)" : "");
-        return new Item(ItemType.CAB, category, title, note, pickup,
+        return new Item(ItemType.CAB, category, "Cab " + way, note, pickup,
                 pickup.plusMinutes(route.minutes()), place, offer.price(), CostSource.PROVIDER, offer);
     }
 

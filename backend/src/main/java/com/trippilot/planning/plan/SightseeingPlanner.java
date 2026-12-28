@@ -22,6 +22,7 @@ import com.trippilot.places.RouteService;
 import com.trippilot.places.VisitInfo;
 import com.trippilot.places.VisitInfo.Source;
 import com.trippilot.places.Walk;
+import com.trippilot.planning.plan.Choices.Skip;
 import com.trippilot.planning.plan.Needs.Walking;
 import com.trippilot.planning.plan.TripPlan.Category;
 import com.trippilot.planning.plan.TripPlan.CostSource;
@@ -96,7 +97,7 @@ class SightseeingPlanner {
             LocalDateTime dinnerTime = date.atTime(request.needs().hasSmallChild() ? EARLY_DINNER : DINNER);
             boolean isFreeForDinner = !dinnerTime.isBefore(from)
                     && !dinnerTime.plusMinutes(MEAL_MINUTES).isAfter(until);
-            if (isFreeForDinner && !restaurants.isEmpty()) {
+            if (isFreeForDinner && !restaurants.isEmpty() && !request.choices().skips(Skip.FOOD)) {
                 items.add(dinner(request, restaurants.get(dinner++ % restaurants.size()), dinnerTime));
             }
         }
@@ -173,6 +174,9 @@ class SightseeingPlanner {
         LocalDateTime lunch = later(time, start.toLocalDate().atTime(EARLIEST_LUNCH));
         if (!isLunchDone && !lunch.plusMinutes(lunchMinutes(request)).isAfter(end)) {
             visits.add(lunch(request, lunch));
+        }
+        if (request.choices().skips(Skip.CABS)) {
+            return visits;
         }
         double total = kilometres + RouteService.estimate(here, hotel.point()).distanceKm();
         Offer cab = JourneyPlanner.pick(cabs.search(total, request.travelers(), start), request.comfort());
@@ -285,6 +289,11 @@ class SightseeingPlanner {
             case PREMIUM -> 700;
         };
         int minutes = lunchMinutes(request);
+        if (request.choices().skips(Skip.FOOD)) {
+            return new Item(ItemType.MEAL, Category.FOOD, minutes > MEAL_MINUTES ? "Time for lunch and a rest"
+                    : "Time for lunch", "Not in the costs", time, time.plusMinutes(minutes), null, BigDecimal.ZERO,
+                    CostSource.NONE, null);
+        }
         return new Item(ItemType.MEAL, Category.FOOD, minutes > MEAL_MINUTES ? "Lunch nearby and a rest" : "Lunch nearby",
                 mealNote("Cost is an estimate", null, request), time, time.plusMinutes(minutes), null,
                 mealCost(perPerson, request), CostSource.ESTIMATE, null);

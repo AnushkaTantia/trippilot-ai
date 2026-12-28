@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLoad } from '../../hooks/useLoad'
 import { usePlanning } from '../../hooks/usePlanning'
 import { ApiError } from '../../lib/api'
+import { keepFitting } from '../../lib/choices'
 import { errorText } from '../../lib/format'
 import {
   backToGuestPlan,
@@ -14,7 +15,13 @@ import {
   rememberGuestPlan,
 } from '../../lib/guestPlan'
 import { isComplete, readPlanLink } from '../../lib/planLink'
-import { getGuestPlan, getPlannerStatus, planAsGuest } from '../../services/planningService'
+import {
+  chooseAsGuest,
+  getGuestOptions,
+  getGuestPlan,
+  getPlannerStatus,
+  planAsGuest,
+} from '../../services/planningService'
 import type { GuestPlan, PlanRequest } from '../../types/planning'
 import FullPageMessage from '../common/FullPageMessage'
 import { accentButton, Card, Page, primaryButton, secondaryButton, textButton } from '../ui/basics'
@@ -137,7 +144,7 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
                 initial={plan?.request ?? wanted ?? undefined}
                 isBusy={planning.inProgress !== null}
                 error={planning.error}
-                onSubmit={submitForm}
+                onSubmit={(details) => submitForm(plan ? keepFitting(plan.request, details) : details)}
               />
             </div>
             {mode === 'chat' && (
@@ -177,6 +184,14 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
               Save this trip
             </Link>
           )
+        }
+        choices={
+          guest
+            ? {
+                load: () => getGuestOptions(guest.key),
+                save: async (chosen) => setGuest(await chooseAsGuest(guest.key, chosen)),
+              }
+            : undefined
         }
         actionNote="Save it with a free account. Without one, we keep it for 7 days."
       />

@@ -2,6 +2,18 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-28: Compare and choose
+
+- Compare every train, flight and cab for the way there and the way back: times, the way from door to door, and the
+  price of each class.
+- Compare hotels by price, comfort and distance from the centre.
+- Filters and sorting, with the cheapest, the fastest and the nearest marked.
+- Whatever you choose, the whole plan follows: cabs, days, sights and costs. You see how much more or less it costs.
+- Leave out what you have already: your own car or ticket, a place to stay, cabs or food. It costs nothing and is not on
+  the booking list.
+- With your own car or ticket, say when you arrive and leave, and the days are planned around it.
+- Links to the real prices of a flight or hotel while you compare.
+
 ## 2026-12-28: Plans for your family
 
 - Say who is travelling: adults, people over 60, and children with their ages.

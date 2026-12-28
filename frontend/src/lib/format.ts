@@ -40,6 +40,15 @@ export function time(value: string): string {
   return (value.includes('T') ? value.split('T')[1] : value).slice(0, 5)
 }
 
+/** "2 h 55 min" */
+export function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours > 0 && `${hours} h`, (rest > 0 || hours === 0) && `${rest} min`]
+    .filter(Boolean)
+    .join(' ')
+}
+
 /** For times that the server sends in UTC without a zone. */
 export function fromUtc(value: string): string {
   return new Date(`${value}Z`).toLocaleString('en-IN', {
