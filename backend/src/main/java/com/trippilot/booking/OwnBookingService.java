@@ -20,6 +20,8 @@ import com.trippilot.events.Outbox;
 import com.trippilot.itinerary.entity.Itinerary;
 import com.trippilot.itinerary.repository.ItineraryRepository;
 import com.trippilot.travel.OfferType;
+import com.trippilot.travel.PriceRange;
+import com.trippilot.travel.TrainRide;
 import com.trippilot.travel.TravelOffer;
 import com.trippilot.travel.TravelOfferRepository;
 import com.trippilot.trip.entity.Trip;
@@ -44,7 +46,7 @@ public class OwnBookingService {
     /** What to type on the website. Fields that do not apply are null. */
     public record Details(String from, String to, LocalDateTime departure, LocalDateTime arrival, String travelClass,
             String place, LocalDate checkIn, LocalDate checkOut, Integer rooms, Double distanceKm, int travelers,
-            List<Integer> childAges) {
+            List<Integer> childAges, List<TrainRide> trains) {
 
         int adults() {
             return travelers - childAges.size();
@@ -56,7 +58,7 @@ public class OwnBookingService {
 
     /** Something in the plan to book. {@code opensOn} is set while it is too early to book. */
     public record ToBook(Long offerId, OfferType type, String title, LocalDateTime startsAt, boolean ahead,
-            BigDecimal estimate, Details details, LocalDate opensOn, List<Site> sites, OwnBooking booking) { }
+            BigDecimal estimate, PriceRange range, Details details, LocalDate opensOn, List<Site> sites, OwnBooking booking) { }
 
     /** {@code notInPlan} are bookings made for an earlier version of the plan. */
     public record BookingList(List<ToBook> toBook, List<OwnBooking> notInPlan) { }
@@ -105,7 +107,8 @@ public class OwnBookingService {
     }
 
     private ToBook toBook(Trip trip, TravelOffer offer, OwnBooking booking) {
-        Details details = details(trip, offer);
+        Map<?, ?> found = json.readValue(offer.getDetails(), Map.class);
+        Details details = details(trip, offer, found);
         OfferType type = offer.getType();
         boolean ahead = switch (type) {
             case FLIGHT, TRAIN, BUS, HOTEL -> true;
@@ -114,13 +117,13 @@ public class OwnBookingService {
         };
         LocalDate opens = type == OfferType.TRAIN
                 ? offer.getStartsAt().toLocalDate().minusDays(TRAIN_BOOKING_DAYS) : null;
-        return new ToBook(offer.getId(), type, offer.getTitle(), offer.getStartsAt(), ahead, offer.getPrice(), details,
+        return new ToBook(offer.getId(), type, offer.getTitle(), offer.getStartsAt(), ahead, offer.getPrice(), PriceRange.of(found),
+                details,
                 opens != null && opens.isAfter(LocalDate.now(clock.withZone(INDIA))) ? opens : null,
                 BookingSites.forBooking(type, details, trip.getDestination()), booking);
     }
 
-    private Details details(Trip trip, TravelOffer offer) {
-        Map<?, ?> found = json.readValue(offer.getDetails(), Map.class);
+    private static Details details(Trip trip, TravelOffer offer, Map<?, ?> found) {
         String place = switch (offer.getType()) {
             case HOTEL -> offer.getTitle().replaceFirst("^Check in at ", "");
             case RESTAURANT -> offer.getTitle().replaceFirst("^Dinner at ", "");
@@ -136,7 +139,7 @@ public class OwnBookingService {
                 text(found, "travelClass"), place, checkIn, checkOut,
                 hotel ? found.get("rooms") instanceof Number rooms ? rooms.intValue() : 1 : null,
                 found.get("distanceKm") instanceof Number km ? km.doubleValue() : null, trip.getTravelerCount(),
-                childAges(found, trip.getTravelerCount()));
+                childAges(found, trip.getTravelerCount()), TrainRide.of(found));
     }
 
     /** The number of travellers can be changed later. Ages that no longer fit are left out. */

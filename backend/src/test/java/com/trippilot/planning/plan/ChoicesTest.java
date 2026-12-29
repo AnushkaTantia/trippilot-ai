@@ -20,6 +20,8 @@ import com.trippilot.planning.plan.TripPlan.Category;
 import com.trippilot.planning.plan.TripPlan.Item;
 import com.trippilot.planning.plan.TripPlan.ItemType;
 import com.trippilot.travel.OfferType;
+import com.trippilot.travel.PriceRange;
+import com.trippilot.travel.TrainRide;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -76,6 +78,9 @@ class ChoicesTest {
         assertThat(train.minutes()).isEqualTo(30 * 60);
         assertThat(train.doorToDoorMinutes()).isGreaterThan(train.minutes() + 45);
         assertThat(train.priceUrl()).isNull();
+        assertThat(train.trains()).extracting(TrainRide::number).containsExactly("12345");
+        assertThat(train.isDirect()).isTrue();
+        assertThat(train.fares().getLast().range()).isEqualTo(PriceRange.of(3680, 6900));
         assertThat(options.inbound()).extracting(JourneyOption::departure)
                 .allMatch(departure -> departure.toLocalDate().isAfter(START));
     }
@@ -104,6 +109,10 @@ class ChoicesTest {
         List<Item> journeys = items(plan, ItemType.TRAVEL);
         assertThat(journeys).extracting(item -> item.offer().type()).containsExactly(OfferType.TRAIN, OfferType.FLIGHT);
         assertThat(journeys.getFirst().cost()).isEqualByComparingTo("4600");
+        assertThat(journeys.getFirst().note()).startsWith("12345 Test Express. AC 3 Tier (3A). Arrives about Thu 11 Feb")
+                .endsWith("Usually ₹3,700 to ₹6,900");
+        assertThat(plan.warnings()).anyMatch(warning -> warning.contains("older timetable"));
+        assertThat(plan(null).warnings()).noneMatch(warning -> warning.contains("older timetable"));
         assertThat(items(plan, ItemType.STAY).getFirst().start().toLocalDate()).isEqualTo(START.plusDays(1));
         assertThat(plan.warnings()).noneMatch(warning -> warning.contains(NOT_POSSIBLE));
 

@@ -85,6 +85,23 @@ class OwnBookingIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void namesTheTrainToBook() throws Exception {
+        trip = approveTrip(owner, """
+                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10","endDate":"2027-02-20",
+                 "travelers":2,"transport":"TRAIN"}""");
+        String list = list(owner);
+
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'TRAIN')].details.trains[0].number"))
+                .containsExactly("12345", "12345");
+        assertThat(JsonPath.<List<Double>>read(list, "$.toBook[?(@.type == 'TRAIN')].range.low"))
+                .containsExactly(3700.0, 3700.0);
+        assertThat(JsonPath.<List<Double>>read(list, "$.toBook[?(@.type == 'TRAIN')].range.high"))
+                .containsExactly(6900.0, 6900.0);
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'TRAIN')].sites[*].name"))
+                .containsExactly("IRCTC", "IRCTC");
+    }
+
+    @Test
     void busesAreBookedOnBusSitesAndGetAReminder() throws Exception {
         trip = approveTrip(owner, """
                 {"origin":"Bhubaneswar","destination":"Rayagada","startDate":"2027-02-10","endDate":"2027-02-13",

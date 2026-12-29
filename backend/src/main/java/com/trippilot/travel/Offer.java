@@ -3,6 +3,7 @@ package com.trippilot.travel;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /** A priced option from a travel provider, valid until it expires. */
@@ -20,5 +21,14 @@ public record Offer(String id, OfferType type, String provider, String title, Bi
 
     public LocalDateTime time(String key) {
         return LocalDateTime.parse(text(key));
+    }
+
+    /** Null if this is the exact price. */
+    public PriceRange range() {
+        return PriceRange.of(details);
+    }
+
+    public List<TrainRide> trains() {
+        return TrainRide.of(details);
     }
 }

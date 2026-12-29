@@ -67,6 +67,12 @@ class PlanAssemblerTest {
         assertThat(plan.total()).isEqualByComparingTo(sum);
         assertThat(plan.costs().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add))
                 .isEqualByComparingTo(sum);
+        assertThat(plan.total()).isStrictlyBetween(plan.range().low(), plan.range().high());
+        // All flights at their highest price and all food at its dearest is not what usually happens.
+        double dearest = items(plan).stream().mapToDouble(item -> item.offer() == null || item.offer().range() == null
+                ? item.cost().doubleValue() * (item.type() == ItemType.MEAL ? 1.6 : 1)
+                : item.offer().range().high().doubleValue()).sum();
+        assertThat(plan.range().high().doubleValue()).isLessThan(dearest);
     }
 
     @Test
@@ -189,6 +195,28 @@ class PlanAssemblerTest {
                 null, null, null, null, null, null);
         assertThatThrownBy(() -> world.assembler().assemble(inWinter))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("between May and October");
+    }
+
+    @Test
+    void doesNotUseRoadsThatAreClosedInWinter() {
+        world.flightPrice = 90000;
+        PlanRequest byTrain = new PlanRequest("Bhubaneswar", "Leh", LocalDate.of(2027, 2, 10),
+                LocalDate.of(2027, 2, 17), 2, null, Transport.TRAIN, null, null, null, null, null);
+
+        TripPlan plan = world.assembler().assemble(byTrain);
+
+        assertThat(items(plan)).extracting(Item::title).anyMatch(title -> title.startsWith("FLIGHT"))
+                .noneMatch(title -> title.startsWith("TRAIN"));
+        assertThat(plan.warnings()).anyMatch(warning -> warning.startsWith("Going by train does not fit"))
+                .anyMatch(warning -> warning.contains("roads to Ladakh are closed"));
+    }
+
+    @Test
+    void goesByTrainWhenTheRoadsAreOpen() {
+        TripPlan plan = world.assembler().assemble(new PlanRequest("Bhubaneswar", "Leh", LocalDate.of(2027, 7, 10),
+                LocalDate.of(2027, 7, 17), 2, null, Transport.TRAIN, null, null, null, null, null));
+
+        assertThat(items(plan)).extracting(Item::title).anyMatch(title -> title.startsWith("TRAIN"));
     }
 
     @Test

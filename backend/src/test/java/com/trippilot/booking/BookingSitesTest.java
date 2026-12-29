@@ -32,7 +32,7 @@ class BookingSitesTest {
     @Test
     void linksKnowAboutTheChildren() {
         Details details = new Details("Puri", "Kochi", START, null, null, "Lake View", LocalDate.of(2027, 2, 10),
-                LocalDate.of(2027, 2, 12), 1, null, 4, List.of(4, 9));
+                LocalDate.of(2027, 2, 12), 1, null, 4, List.of(4, 9), List.of());
 
         assertThat(BookingSites.forBooking(OfferType.HOTEL, details, "Kochi").getFirst().url())
                 .contains("group_adults=2&no_rooms=1&group_children=2&age=4&age=9");
@@ -62,10 +62,11 @@ class BookingSitesTest {
 
     private static Details place(String name) {
         return new Details(null, null, START, null, null, name, LocalDate.of(2027, 2, 10), LocalDate.of(2027, 2, 12),
-                1, null, 2, List.of());
+                1, null, 2, List.of(), List.of());
     }
 
     private static Details ride(double kilometres) {
-        return new Details(null, null, START, null, null, null, null, null, null, kilometres, 2, List.of());
+        return new Details(null, null, START, null, null, null, null, null, null, kilometres, 2, List.of(),
+                List.of());
     }
 }
