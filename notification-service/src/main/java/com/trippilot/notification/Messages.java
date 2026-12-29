@@ -32,10 +32,10 @@ final class Messages {
             case "MemberJoined" -> new Message("Someone joined your trip",
                     event.text("name") + " joined " + trip + ".");
             case "RegistrationCode" -> new Message(event.text("code") + " is your TripPilot code",
-                    "Your code is " + event.text("code") + ". Type it on the page where you create your account."
+                    "Your code is " + event.text("code") + ". Type it on the TripPilot page that asks for it."
                             + " It works for 30 minutes.\n\nIf this was not you, you can ignore this email.");
             case "AlreadyRegistered" -> new Message("You already have a TripPilot account",
-                    "Somebody, probably you, tried to create an account with this address, but it has one already."
+                    "Somebody, probably you, wanted to use this address for an account, but it has one already."
                             + " Please sign in. If you forgot your password, choose a new one here:\n\n"
                             + event.text("link") + "\n\nIf this was not you, you can ignore this email.");
             case "PasswordForgotten" -> new Message("Choose a new password for TripPilot",
@@ -45,6 +45,15 @@ final class Messages {
             case "PasswordChanged" -> new Message("Your TripPilot password was changed",
                     "You have a new password, and all other devices are signed out."
                             + "\n\nIf this was not you, choose another password now:\n\n" + event.text("link"));
+            case "EmailChanged" -> new Message("Your TripPilot email address was changed",
+                    "Your account now uses " + event.text("email") + ". Please sign in with that address from now on."
+                            + "\n\nIf this was not you, somebody else knows your password.");
+            case "AccountDeleted" -> new Message("Your TripPilot account is deleted",
+                    "Your account and your data are deleted. Shared trips and costs stay for the others,"
+                            + " without your name."
+                            + "\n\nThank you for travelling with us. You can come back whenever you like.");
+            case "OwnerChanged" -> new Message("Your trip has a new owner",
+                    event.text("name") + " looks after " + trip + " now, because the owner left TripPilot.");
             default -> null;
         });
     }

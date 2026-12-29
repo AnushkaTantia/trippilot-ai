@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-29: My account
+
+- One page for your name, your email address, your password and your data.
+- A new password needs the old one, and signs you out on all other devices.
+- A new email address works once you type the code that we send there. The old address gets a message.
+- Download everything TripPilot knows about you, as a page that you can read and print, or as a file for other programs.
+- Delete your account and your data. Trips that you share stay for the others, one of them looks after yours, and shared
+  costs stay right.
+- Signing out on another device works at once.
+
 ## 2026-12-28: Accounts that work
 
 - You stay signed in, also in a second tab and after closing the browser. On a shared computer, untick "Keep me signed

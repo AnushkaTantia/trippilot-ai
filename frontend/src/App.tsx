@@ -15,6 +15,8 @@ import JoinTripPage from './pages/JoinTripPage'
 import PreferencesPage from './pages/PreferencesPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import AccountPage from './pages/AccountPage'
+import GoodbyePage from './pages/GoodbyePage'
 import DevicesPage from './pages/DevicesPage'
 import NotFoundPage from './pages/NotFoundPage'
 import CreditsPage from './pages/CreditsPage'
@@ -33,6 +35,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/goodbye" element={<GoodbyePage />} />
         <Route path="/credits" element={<CreditsPage />} />
 
         {/* For everyone, but the pages do more for people who are signed in */}
@@ -47,6 +50,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/join/:invitation" element={<JoinTripPage />} />
           <Route path="/preferences" element={<PreferencesPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/devices" element={<DevicesPage />} />
           <Route path="/trips" element={<TripsPage />} />
           <Route path="/trips/new" element={<CreateTripPage />} />

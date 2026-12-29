@@ -35,7 +35,7 @@ public class AuthService {
     static final Duration CODE_WORKS = Duration.ofMinutes(30);
     static final Duration LINK_WORKS = Duration.ofMinutes(30);
     private static final int GUESSES = 5;
-    private static final String WRONG_CODE =
+    static final String WRONG_CODE =
             "That code is not right, or it is too old. Check the newest email, or ask for a new code.";
 
     /** @param session holds the secret for the browser's cookie */
@@ -122,7 +122,7 @@ public class AuthService {
         Registration registration = counted == 0 ? null : jdbc.sql("""
                 SELECT email, password_hash, first_name, last_name, code_hash FROM registrations WHERE id = ?""")
                 .param(registrationId).query(Registration.class).optional().orElse(null);
-        if (registration == null || !passwords.matches(code.replaceAll("\\s", ""), registration.codeHash())) {
+        if (registration == null || !passwords.matches(digits(code), registration.codeHash())) {
             throw new IllegalArgumentException(WRONG_CODE);
         }
         return transaction.execute(status -> {
@@ -223,15 +223,23 @@ public class AuthService {
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT2M")
     @Transactional
     public void deleteExpired() {
-        for (String table : new String[] {"registrations", "password_resets", "login_sessions"}) {
+        for (String table : new String[] {"registrations", "password_resets", "email_changes",
+                "login_sessions"}) {
             jdbc.sql("DELETE FROM " + table + " WHERE expires_at < ?").param(now()).update();
         }
+        // Old events are only useful for finding mistakes, and they contain names and addresses.
+        jdbc.sql("DELETE FROM outbox_events WHERE published_at < CURRENT_TIMESTAMP - INTERVAL 7 DAY").update();
         // Only there when Kafka is switched off or was down for long. The codes no longer work.
         jdbc.sql("DELETE FROM outbox_events WHERE topic = ? AND created_at < CURRENT_TIMESTAMP - INTERVAL 1 DAY")
                 .param(Outbox.ACCOUNT_TOPIC).update();
     }
 
-    private static String normalize(String email) {
+    /** People type "123 456" too. */
+    static String digits(String code) {
+        return code.replaceAll("\\s", "");
+    }
+
+    static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 

@@ -63,7 +63,8 @@ erDiagram
 
 | Risk | What is done |
 |---|---|
-| Stolen logins | Access tokens work for 15 minutes and live only in the page's memory. The next one comes from a cookie that scripts cannot read and other sites cannot send. Its secret changes with every use; a copy that turns up later ends the login. People can end the logins on their other devices, and a new password ends all of them |
+| Stolen logins | Access tokens work for 15 minutes and live only in the page's memory. The next one comes from a cookie that scripts cannot read and other sites cannot send. Its secret changes with every use; a copy that turns up later ends the login. People can end the logins on their other devices, which works at once, because core-service looks up the login with every call. A new password ends all of them |
+| Changes by somebody at an open computer | A new password, a new email address and deleting the account need the password again. The mailbox gets a message |
 | Guessed passwords and codes | BCrypt, ten attempts per minute and address, five guesses per emailed code |
 | Finding out who has an account | Registering, signing in and "forgot password" answer the same for every address. Only its mailbox learns more |
 | Accounts with somebody else's address | An account is created once the code from the email is typed, and a code only works for the form it was sent for |
@@ -74,6 +75,18 @@ erDiagram
 | Prompt injection | The agent's tools can only read and draft. Saving, booking and changing need the user's click, outside the model |
 | AI costs | Limits on steps, time and message length, and a daily token budget per user. The AI chat needs an account |
 | Visitors who plan without end | 60 plans per hour and address |
+
+## Personal data
+
+People can download what TripPilot knows about them, and delete it.
+
+- **What is deleted:** the account, the profile, preferences, plans, messages to the planner, comments, votes, logins,
+  and trips without other members.
+- **What others need stays:** a shared trip goes to another member, first to somebody who can edit it. Shared costs,
+  bookings of shared trips and payment records stay, on an account without name, address or password.
+- **Other services:** an event tells notification-service, which deletes its messages for this address. Events that are
+  sent are deleted after 7 days, and those about accounts at once.
+- **Not covered:** daily backups keep deleted data for a week, until they expire.
 
 ## When something is down
 

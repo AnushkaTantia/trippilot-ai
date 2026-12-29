@@ -37,6 +37,21 @@ public final class AuthRequests {
             @NotBlank(message = "Email is required")
             @Email(message = "Please provide a valid email") String email) { }
 
+    public record ChangePassword(
+            @NotBlank(message = "Please type the password that you use now") String current,
+            @NotBlank(message = "Password is required")
+            @Size(min = 8, max = 72, message = PASSWORD_RULE) String password) { }
+
+    public record ChangeEmail(
+            @NotBlank(message = "Email is required")
+            @Email(message = "Please provide a valid email address")
+            @Size(max = 255, message = "Email must not exceed 255 characters") String email,
+            @NotBlank(message = "Please type your password") String password) { }
+
+    public record EmailCode(@NotBlank(message = "Please type the code from the email") String code) { }
+
+    public record DeleteAccount(@NotBlank(message = "Please type your password") String password) { }
+
     public record NewPassword(@NotBlank(message = "The link is not complete") String token,
             @NotBlank(message = "Password is required")
             @Size(min = 8, max = 72, message = PASSWORD_RULE) String password) { }

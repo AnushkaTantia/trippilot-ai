@@ -47,6 +47,7 @@ class NotificationStore {
             return;
         }
         LocalDateTime now = now();
+        followAccount(event);
         Messages.describe(event).ifPresent(message -> event.recipients().forEach(recipient ->
                 add(recipient, event.tripId(), message.title(), message.text(), now, false)));
 
@@ -57,6 +58,19 @@ class NotificationStore {
         if (REMINDERS_START.contains(event.type())
                 && event.data().get("departures") instanceof List<?> departures) {
             departures.forEach(departure -> addReminder(event, (Map<?, ?>) departure, now));
+        }
+    }
+
+    /** Messages belong to an email address, so they move or go away with it. */
+    private void followAccount(TripEvent event) {
+        if (event.type().equals("EmailChanged")) {
+            event.recipients().forEach(old -> jdbc
+                    .sql("UPDATE notifications SET recipient = ? WHERE recipient = ? AND trip_id IS NOT NULL")
+                    .params(event.text("email"), old.email()).update());
+        }
+        if (event.type().equals("AccountDeleted")) {
+            event.recipients().forEach(old -> jdbc.sql("DELETE FROM notifications WHERE recipient = ?")
+                    .param(old.email()).update());
         }
     }
 

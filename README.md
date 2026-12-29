@@ -24,6 +24,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 - **Works without an account.** Visitors plan a whole trip first. Signing up takes the plan with it.
 - **Accounts that work.** Stay signed in, confirm the email address with a code, choose a new password by email, and see
   and end the logins on other devices.
+- **Your data is yours.** Download everything TripPilot knows about you, or delete it. Trips and costs that you share
+  stay right for the others.
 - **Easy to follow.** One page for each day with photos, a map with the same numbers, and the price always in view.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.

@@ -26,6 +26,11 @@ http://localhost:8080/swagger-ui.html.
 | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Log in, stay logged in, log out |
 | `POST /auth/password/forgot`, `POST /auth/password/reset` | Get a link by email, then choose a new password with it |
 | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Where somebody is logged in, and how to end it |
+| `GET /users/me`, `PUT /users/me` | Name and email address. Fields that are missing stay as they are |
+| `POST /auth/account/password` | Change the password. Needs the old one, and ends all other logins |
+| `POST /auth/account/email`, `POST /auth/account/email/confirm` | Ask for another email address, then confirm it with the code sent there. Tokens for the old address stop working: call `/auth/refresh` |
+| `GET /users/me/data` | A copy of everything about this person |
+| `POST /auth/account/delete` | Delete the account. Needs the password; 409 while there are demo bookings to cancel |
 | `GET /destinations/towns?text=` | Towns while somebody is typing. No login needed |
 | `GET /destinations/places`, `POST /destinations/photos` | Sights in a town, and free photos of sights with their credits. No login needed |
 | `POST /planning/guest-plans`, `GET /planning/guest-plans/{key}` | Plan from a form without a login. The plan is kept for 7 days |
