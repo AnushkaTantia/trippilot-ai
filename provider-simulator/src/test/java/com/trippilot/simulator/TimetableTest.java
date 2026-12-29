@@ -113,5 +113,8 @@ class TimetableTest {
         assertThat(Prices.levelOf("Shanti Guest House")).contains(Prices.Level.BUDGET);
         assertThat(Prices.levelOf("Palace View Lodge")).contains(Prices.Level.BUDGET);
         assertThat(Prices.levelOf("Hotel Sea Pearl")).isEmpty();
+        assertThat(Prices.levelOf("Hotel Sea Pearl", 3.0)).contains(Prices.Level.STANDARD);
+        assertThat(Prices.levelOf("Hotel Sea Pearl", 5.0)).contains(Prices.Level.PREMIUM);
+        assertThat(Prices.levelOf("Hotel Sea Pearl", null)).isEmpty();
     }
 }

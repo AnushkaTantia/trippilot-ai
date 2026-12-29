@@ -135,9 +135,10 @@ final class OptionLists {
                 (int) room.number("nights"), rooms,
                 room.price().divide(BigDecimal.valueOf(Math.max(1, room.number("nights"))), 2,
                         RoundingMode.HALF_UP),
-                room.price(), room.range(), Walk.to(place) == Walk.STEP_FREE,
+                room.price(), room.range(), Walk.to(place) == Walk.STEP_FREE, place.hotel(),
                 BookingSites.hotel(place.name(), plan.destination().name(), checkIn, checkOut, rooms,
                         request.party().adults(), request.needs().childAges()),
+                BookingSites.mapOf(place.name(), plan.destination().name()),
                 inPlan.contains(place.id()));
     }
 }

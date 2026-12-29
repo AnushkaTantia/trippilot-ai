@@ -54,6 +54,7 @@ class OpenMapPlaceProvider implements PlaceProvider {
     private static final Pattern MINOR = Pattern.compile(
             "(?i)(cave|stream|statue|view|view ?point|sunset point|sunrise point|ruins|fort|temple|garden|park)|.* statue");
     private static final int MINOR_FAME = 3;
+    private static final double UNKNOWN_HOTEL_KM = 1.5;
     private static final MediaType SPARQL_RESULT = MediaType.parseMediaType("application/sparql-results+json");
     private static final Pattern RUPEES = Pattern.compile("(?:₹|Rs\\.?|INR)?\\s*(\\d{1,5})\\s*(?:₹|Rs\\.?|INR)?");
     private static final Logger log = LoggerFactory.getLogger(OpenMapPlaceProvider.class);
@@ -214,7 +215,9 @@ class OpenMapPlaceProvider implements PlaceProvider {
                 nwr.all[!wikidata];out tags center 200;
                 nwr{area}[leisure=park][name];out tags center 60;
                 nwr{area}[amenity=place_of_worship][name];out tags center 60;
-                nwr{area}[tourism~"^(hotel|guest_house|resort)$"][name];out tags center 80;
+                nwr{area}[tourism~"^(hotel|guest_house|resort)$"][name]->.hotels;
+                nwr.hotels[~"^(phone|contact:phone|website|contact:website)$"~"."];out tags center 80;
+                nwr.hotels;out tags center 80;
                 nwr{area}[amenity=restaurant][name];out tags center 80;
                 """.replace("{area}", area);
     }
@@ -236,7 +239,7 @@ class OpenMapPlaceProvider implements PlaceProvider {
         for (PlaceKind kind : PlaceKind.values()) {
             boolean nearestFirst = kind == PlaceKind.HOTEL || kind == PlaceKind.RESTAURANT;
             Comparator<Sight> nearest = Comparator.comparingDouble(
-                    sight -> center.distanceTo(sight.place().point()));
+                    sight -> center.distanceTo(sight.place().point()) + unknownHotel(sight.place()));
             result.put(kind, new ArrayList<>(sights.stream().filter(sight -> sight.kinds().contains(kind))
                     .sorted(nearestFirst ? nearest
                             : Comparator.<Sight>comparingInt(sight -> fameOf(sight, fame)).reversed()
@@ -256,6 +259,11 @@ class OpenMapPlaceProvider implements PlaceProvider {
                     .filter(place -> !all.contains(place)).limit(ENOUGH_SIGHTS * 2L).forEach(all::add);
         }
         return result;
+    }
+
+    /** People can ask a hotel with a phone number or a website before they book, so it comes a bit earlier. */
+    private static double unknownHotel(Place place) {
+        return place.hotel() != null && place.hotel().canBeAsked() ? 0 : UNKNOWN_HOTEL_KM;
     }
 
     /** In how many languages Wikipedia has an article about a sight. Without an answer, planning goes on. */
@@ -309,7 +317,8 @@ class OpenMapPlaceProvider implements PlaceProvider {
         String id = "osm-" + element.path("type").asString("").charAt(0) + element.path("id").asLong();
         String town = tags.path("addr:city").asString("");
         sights.add(new Sight(new Place(id, name, town.isBlank() ? name : name + ", " + town,
-                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE, visit(tags), serves(tags)), kinds,
+                position.path("lat").asDouble(), position.path("lon").asDouble(), SOURCE, visit(tags), serves(tags),
+                kinds.contains(PlaceKind.HOTEL) ? HotelInfo.of(tags) : null), kinds,
                 wikidataId.matches("Q\\d+") ? wikidataId : null, names));
     }
 

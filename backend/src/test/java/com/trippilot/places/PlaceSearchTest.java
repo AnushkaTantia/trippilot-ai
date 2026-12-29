@@ -172,6 +172,21 @@ class PlaceSearchTest {
     }
 
     @Test
+    void hotelsThatPeopleCanAskComeABitEarlier() {
+        String hotel = """
+                {"type":"node","id":%d,"lat":%s,"lon":84.88,"tags":{"name":"%s","tourism":"hotel"%s}}""";
+        String asked = hotel.formatted(2, 22.265, "Lake View", ",\"phone\":\"+91 661 250 0000\"");
+        // The map service sends hotels with a phone number twice.
+        overpass = "{\"elements\":[" + String.join(",", asked, hotel.formatted(1, 22.259, "Hotel One", ""), asked,
+                hotel.formatted(3, 22.33, "Far Away", ",\"phone\":\"+91 661 250 0001\"")) + "]}";
+
+        assertThat(places.findNearby(ROURKELA, PlaceKind.HOTEL, 10)).extracting(Place::name)
+                .containsExactly("Lake View", "Hotel One", "Far Away");
+        assertThat(places.findNearby(ROURKELA, PlaceKind.HOTEL, 10).getFirst().hotel().phone())
+                .isEqualTo("+91 661 250 0000");
+    }
+
+    @Test
     void knowsWhatTheMapSaysAboutStepsAndFood() {
         overpass = "{\"elements\":[" + String.join(",", sight(1, "Museum", "\"wheelchair\":\"yes\",\"fee\":\"no\""),
                 sight(2, "River Fort", "\"wheelchair\":\"no\""), sight(3, "Rose Garden", "\"wheelchair\":\"limited\""), """

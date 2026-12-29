@@ -19,6 +19,7 @@ import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.events.Outbox;
 import com.trippilot.itinerary.entity.Itinerary;
 import com.trippilot.itinerary.repository.ItineraryRepository;
+import com.trippilot.places.HotelInfo;
 import com.trippilot.travel.OfferType;
 import com.trippilot.travel.PriceRange;
 import com.trippilot.travel.TrainRide;
@@ -46,19 +47,27 @@ public class OwnBookingService {
     /** What to type on the website. Fields that do not apply are null. */
     public record Details(String from, String to, LocalDateTime departure, LocalDateTime arrival, String travelClass,
             String place, LocalDate checkIn, LocalDate checkOut, Integer rooms, Double distanceKm, int travelers,
-            List<Integer> childAges, List<TrainRide> trains) {
+            List<Integer> childAges, List<TrainRide> trains, HotelInfo hotel) {
 
         int adults() {
             return travelers - childAges.size();
         }
     }
 
+    /**
+     * Railway tickets are sold before there is a seat. RAC: half of a side berth, and travelling is allowed. WAITING:
+     * travelling is not allowed until the ticket is confirmed.
+     */
+    public enum TicketStatus { CONFIRMED, RAC, WAITING }
+
+    /** @param ticketStatus only for trains, and null if nobody said */
     public record OwnBooking(Long id, String type, String title, LocalDateTime startsAt, String reference,
-            BigDecimal amount) { }
+            BigDecimal amount, TicketStatus ticketStatus) { }
 
     /** Something in the plan to book. {@code opensOn} is set while it is too early to book. */
     public record ToBook(Long offerId, OfferType type, String title, LocalDateTime startsAt, boolean ahead,
-            BigDecimal estimate, PriceRange range, Details details, LocalDate opensOn, List<Site> sites, OwnBooking booking) { }
+            BigDecimal estimate, PriceRange range, Details details, LocalDate opensOn, List<Site> sites,
+            OwnBooking booking) { }
 
     /** {@code notInPlan} are bookings made for an earlier version of the plan. */
     public record BookingList(List<ToBook> toBook, List<OwnBooking> notInPlan) { }
@@ -92,7 +101,7 @@ public class OwnBookingService {
         access.requireMember(email, tripId);
         Trip trip = trips.findById(tripId).orElseThrow();
         List<OwnBooking> notInPlan = new ArrayList<>(jdbc.sql("""
-                SELECT id, type, title, starts_at, reference, amount FROM own_bookings
+                SELECT id, type, title, starts_at, reference, amount, ticket_status FROM own_bookings
                 WHERE trip_id = ? ORDER BY starts_at, id
                 """).param(tripId).query(OwnBooking.class).list());
         List<ToBook> toBook = new ArrayList<>();
@@ -108,7 +117,8 @@ public class OwnBookingService {
 
     private ToBook toBook(Trip trip, TravelOffer offer, OwnBooking booking) {
         Map<?, ?> found = json.readValue(offer.getDetails(), Map.class);
-        Details details = details(trip, offer, found);
+        Details details = details(trip, offer, found, found.get("hotel") == null ? null
+                : json.convertValue(found.get("hotel"), HotelInfo.class));
         OfferType type = offer.getType();
         boolean ahead = switch (type) {
             case FLIGHT, TRAIN, BUS, HOTEL -> true;
@@ -117,13 +127,13 @@ public class OwnBookingService {
         };
         LocalDate opens = type == OfferType.TRAIN
                 ? offer.getStartsAt().toLocalDate().minusDays(TRAIN_BOOKING_DAYS) : null;
-        return new ToBook(offer.getId(), type, offer.getTitle(), offer.getStartsAt(), ahead, offer.getPrice(), PriceRange.of(found),
-                details,
+        return new ToBook(offer.getId(), type, offer.getTitle(), offer.getStartsAt(), ahead, offer.getPrice(),
+                PriceRange.of(found), details,
                 opens != null && opens.isAfter(LocalDate.now(clock.withZone(INDIA))) ? opens : null,
                 BookingSites.forBooking(type, details, trip.getDestination()), booking);
     }
 
-    private static Details details(Trip trip, TravelOffer offer, Map<?, ?> found) {
+    private static Details details(Trip trip, TravelOffer offer, Map<?, ?> found, HotelInfo about) {
         String place = switch (offer.getType()) {
             case HOTEL -> offer.getTitle().replaceFirst("^Check in at ", "");
             case RESTAURANT -> offer.getTitle().replaceFirst("^Dinner at ", "");
@@ -139,7 +149,7 @@ public class OwnBookingService {
                 text(found, "travelClass"), place, checkIn, checkOut,
                 hotel ? found.get("rooms") instanceof Number rooms ? rooms.intValue() : 1 : null,
                 found.get("distanceKm") instanceof Number km ? km.doubleValue() : null, trip.getTravelerCount(),
-                childAges(found, trip.getTravelerCount()), TrainRide.of(found));
+                childAges(found, trip.getTravelerCount()), TrainRide.of(found), about);
     }
 
     /** The number of travellers can be changed later. Ages that no longer fit are left out. */
@@ -155,18 +165,21 @@ public class OwnBookingService {
 
     /** Ticks something off as booked, or changes what was recorded about it. */
     @Transactional
-    public void save(String email, Long tripId, Long offerId, String reference, BigDecimal amount) {
+    public void save(String email, Long tripId, Long offerId, String reference, BigDecimal amount,
+            TicketStatus status) {
         Long userId = access.requireEditor(email, tripId);
         TravelOffer offer = planned(tripId).stream().filter(planned -> planned.getId().equals(offerId)).findFirst()
                 .orElseThrow(() -> new TripNotFoundException("This is no longer part of the plan. Reload the page."));
         String number = reference == null || reference.isBlank() ? null : reference.strip();
         // Whoever booked it first stays the one who paid.
         jdbc.sql("""
-                INSERT INTO own_bookings (trip_id, type, title, starts_at, reference, amount, booked_by, created_at)
-                VALUES (:trip, :type, :title, :startsAt, :reference, :amount, :user, :now)
-                ON DUPLICATE KEY UPDATE reference = :reference, amount = :amount
+                INSERT INTO own_bookings (trip_id, type, title, starts_at, reference, amount, ticket_status, booked_by,
+                    created_at)
+                VALUES (:trip, :type, :title, :startsAt, :reference, :amount, :status, :user, :now)
+                ON DUPLICATE KEY UPDATE reference = :reference, amount = :amount, ticket_status = :status
                 """).param("trip", tripId).param("type", offer.getType().name()).param("title", offer.getTitle())
                 .param("startsAt", offer.getStartsAt()).param("reference", number).param("amount", amount)
+                .param("status", offer.getType() == OfferType.TRAIN && status != null ? status.name() : null)
                 .param("user", userId).param("now", LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).update();
         events.publishEvent(jdbc.sql("""
                 SELECT id AS booking_id, trip_id, booked_by AS paid_by, title, amount FROM own_bookings

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.trippilot.places.HotelInfo;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.travel.OfferType;
 import com.trippilot.travel.PriceRange;
@@ -36,8 +37,10 @@ public record TripOptions(List<JourneyOption> outbound, List<JourneyOption> inbo
      * @param comfortKnown false for most hotels, whose names say nothing about it
      * @param range        for the whole stay, null if the price is exact
      * @param stepFree     only true if the map says so
+     * @param about        null if the map knows only the name
+     * @param reviewsUrl   photos and what guests say, which only other websites have
      */
     public record HotelOption(String id, String name, double kilometres, Comfort comfort, boolean comfortKnown,
             LocalDate checkIn, LocalDate checkOut, int nights, int rooms, BigDecimal perNight, BigDecimal price,
-            PriceRange range, boolean stepFree, String priceUrl, boolean chosen) { }
+            PriceRange range, boolean stepFree, HotelInfo about, String priceUrl, String reviewsUrl, boolean chosen) { }
 }

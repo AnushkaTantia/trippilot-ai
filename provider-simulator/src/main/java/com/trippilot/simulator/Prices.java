@@ -121,6 +121,12 @@ final class Prices {
                 : LUXURY.matcher(name).find() ? Optional.of(Level.PREMIUM) : Optional.empty();
     }
 
+    /** Stars say more than a name. */
+    static Optional<Level> levelOf(String hotel, Double stars) {
+        return stars == null ? levelOf(hotel)
+                : Optional.of(stars >= 4 ? Level.PREMIUM : stars >= 3 ? Level.STANDARD : Level.BUDGET);
+    }
+
     /** A room for one night. Nobody knows the class of most hotels, so the range is wide. */
     static Range room(Level level) {
         return switch (level) {

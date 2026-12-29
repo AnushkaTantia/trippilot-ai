@@ -43,6 +43,11 @@ public class PersonalData {
                     preferred_budget_level AS comfort, dietary_preferences AS food,
                     accessibility_preferences AS accessibility, other_preferences AS other
                 FROM user_preferences WHERE user_id = ?"""));
+        data.put("travellers", rows(id, """
+                SELECT v.name, v.birth_date AS dateOfBirth, v.gender, v.berth, v.seat, v.meal,
+                    (SELECT GROUP_CONCAT(t.title SEPARATOR ', ') FROM trip_travellers x JOIN trips t ON t.id = x.trip_id
+                     WHERE x.traveller_id = v.id) AS trips
+                FROM travellers v WHERE v.user_id = ? ORDER BY v.id"""));
         List<Map<String, Object>> trips = rows(id, """
                 SELECT t.id, t.title, t.origin, t.destination, t.start_date AS startDate, t.end_date AS endDate,
                     t.traveler_count AS travellers, t.estimated_budget AS budget, t.status, m.role AS yourRole,
@@ -58,7 +63,7 @@ public class PersonalData {
         data.put("trips", trips);
         data.put("bookings", rows(id, """
                 SELECT t.title AS trip, b.title, b.starts_at AS startsAt, b.reference, b.amount,
-                    b.created_at AS createdAt
+                    b.ticket_status AS ticket, b.created_at AS createdAt
                 FROM own_bookings b JOIN trips t ON t.id = b.trip_id WHERE b.booked_by = ? ORDER BY b.id"""));
         data.put("payments", rows(id, """
                 SELECT trip_title AS trip, total, currency, status, payment_id AS paymentId, created_at AS createdAt

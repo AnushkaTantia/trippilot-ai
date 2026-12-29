@@ -60,7 +60,12 @@ public final class BookingSites {
     }
 
     private static Site map(String place, String city) {
-        return new Site("Google Maps", "https://www.google.com/maps/search/?api=1&query=" + encode(place + ", " + city));
+        return new Site("Google Maps", mapOf(place, city));
+    }
+
+    /** With photos and what guests say. */
+    public static String mapOf(String place, String city) {
+        return "https://www.google.com/maps/search/?api=1&query=" + encode(place + ", " + city);
     }
 
     private static String encode(String text) {

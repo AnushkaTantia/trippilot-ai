@@ -485,8 +485,11 @@ public class PlanAssembler {
         List<Offer> matching = rooms.stream()
                 .filter(room -> comfort.name().equals(room.text("comfort"))).toList();
         // The cheapest premium room is still premium, so there is no need to take the dearest one.
-        return matching.isEmpty() ? JourneyPlanner.pick(rooms, comfort)
-                : JourneyPlanner.pick(matching, comfort == Comfort.STANDARD ? comfort : Comfort.BUDGET);
+        List<Offer> all = matching.isEmpty() ? rooms : matching;
+        BigDecimal price = JourneyPlanner.pick(all, matching.isEmpty() || comfort == Comfort.STANDARD
+                ? comfort : Comfort.BUDGET).price();
+        // The list begins with the best place, and many rooms have the same price.
+        return all.stream().filter(room -> room.price().equals(price)).findFirst().orElseThrow();
     }
 
     private LocalDateTime travelThere(PlanRequest request, Ingredients found, Journey out, Place hotel,

@@ -31,7 +31,8 @@ import com.trippilot.simulator.Timetable.Way;
 @Service
 class OfferSearchService {
 
-    record Place(String id, String name) { }
+    /** @param stars of a hotel, if known */
+    record Place(String id, String name, Double stars) { }
 
     private record BusClass(String label, double ratePerKm, double minimumFare) { }
 
@@ -186,7 +187,7 @@ class OfferSearchService {
         }
 
         return offers.saveAll(hotels.stream().map(hotel -> {
-            Optional<Level> level = Prices.levelOf(hotel.name());
+            Optional<Level> level = Prices.levelOf(hotel.name(), hotel.stars());
             Range perNight = Prices.room(level.orElse(Level.STANDARD));
             Map<String, Object> details = new LinkedHashMap<>();
             details.put("placeId", hotel.id());
