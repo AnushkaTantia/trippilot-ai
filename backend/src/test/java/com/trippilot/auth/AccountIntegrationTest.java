@@ -135,7 +135,8 @@ class AccountIntegrationTest extends MySqlTest {
 
         me(token).andExpect(status().isUnauthorized());
         login(email, PASSWORD).andExpect(status().isUnauthorized());
-        for (String table : List.of("trips", "trip_members", "planning_sessions", "login_sessions", "user_profiles")) {
+        for (String table : List.of("trips", "trip_members", "planning_sessions", "login_sessions", "user_profiles",
+                "consents")) {
             assertThat(count(table + " WHERE user_id = " + id)).as(table).isZero();
         }
         assertThat(count("users WHERE id = " + id)).isZero();

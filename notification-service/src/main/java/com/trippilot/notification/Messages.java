@@ -54,6 +54,15 @@ final class Messages {
                             + "\n\nThank you for travelling with us. You can come back whenever you like.");
             case "OwnerChanged" -> new Message("Your trip has a new owner",
                     event.text("name") + " looks after " + trip + " now, because the owner left TripPilot.");
+            case "ContactReceived" -> new Message("We got your message (" + event.text("reference") + ")",
+                    "Thank you for writing to us. A person reads your message and answers to this address,"
+                            + " complaints within one month at the latest."
+                            + "\n\nYour number is " + event.text("reference") + ". Please name it if you write again."
+                            + "\n\nIf this was not you, you can ignore this email.");
+            case "ContactMessage" -> new Message(event.text("topic") + " " + event.text("reference") + " from "
+                    + event.text("name"),
+                    event.text("message") + "\n\n---\n" + event.text("name") + ", " + event.text("replyTo")
+                            + "\nAnswer this email to write to them.");
             default -> null;
         });
     }

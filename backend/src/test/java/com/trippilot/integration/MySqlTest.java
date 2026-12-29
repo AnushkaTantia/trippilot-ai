@@ -34,6 +34,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.trippilot.planning.plan.FakeTravel;
 import com.trippilot.planning.plan.PlanAssembler;
 import com.trippilot.travel.BookingGateway;
+import com.trippilot.user.service.Consents;
 
 /**
  * Runs the whole application against a real MySQL. One container is shared by all test classes.
@@ -45,6 +46,7 @@ import com.trippilot.travel.BookingGateway;
 @Import(MySqlTest.FixedClock.class)
 public abstract class MySqlTest {
 
+    protected static final String OPERATOR = "help@trippilot.example";
     protected static final String WEBHOOK_SECRET = "test-webhook-secret";
 
     /** Offers and trip dates stay valid however old these tests get. */
@@ -98,6 +100,9 @@ public abstract class MySqlTest {
         registry.add("trippilot.rate-limits.auth", () -> 10_000);
         registry.add("trippilot.rate-limits.planning", () -> 10_000);
         registry.add("trippilot.rate-limits.guest-plans-per-hour", () -> 10_000);
+        registry.add("trippilot.rate-limits.messages-per-hour", () -> 10_000);
+        registry.add("trippilot.operator.name", () -> "Test Travels");
+        registry.add("trippilot.operator.email", () -> OPERATOR);
         registry.add("DB_HOST", () -> CONTAINER == null ? "127.0.0.1" : CONTAINER.getHost());
         registry.add("DB_PORT", () -> CONTAINER == null ? System.getenv("TEST_DB_PORT")
                 : CONTAINER.getMappedPort(MySQLContainer.MYSQL_PORT));
@@ -136,8 +141,8 @@ public abstract class MySqlTest {
     /** Fills in the form for a new account, and returns the id to confirm. */
     protected String askForAccount(String email, String password) throws Exception {
         return JsonPath.read(body(mvc.perform(json(post("/api/v1/auth/register"), """
-                {"email":"%s","password":"%s","firstName":"Test","lastName":"User"}"""
-                .formatted(email, password))).andExpect(status().isAccepted())), "$.registrationId");
+                {"email":"%s","password":"%s","firstName":"Test","lastName":"User","policiesVersion":"%s"}"""
+                .formatted(email, password, Consents.VERSION))).andExpect(status().isAccepted())), "$.registrationId");
     }
 
     /** What the newest account email to this person contains: its "code" or "link", or "" when it has none. */

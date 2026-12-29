@@ -20,7 +20,7 @@ class NotificationStore {
 
     record Notification(Long id, Long tripId, String title, String message, LocalDateTime visibleAt, boolean read) { }
 
-    record Email(Long id, String recipient, String title, String message, int attempts) { }
+    record Email(Long id, String recipient, String replyTo, String title, String message, int attempts) { }
 
     static final int MAX_EMAIL_ATTEMPTS = 5;
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
@@ -49,7 +49,7 @@ class NotificationStore {
         LocalDateTime now = now();
         followAccount(event);
         Messages.describe(event).ifPresent(message -> event.recipients().forEach(recipient ->
-                add(recipient, event.tripId(), message.title(), message.text(), now, false)));
+                add(recipient, event.tripId(), event.text("replyTo"), message.title(), message.text(), now, false)));
 
         if (REMINDERS_END.contains(event.type())) {
             jdbc.sql("DELETE FROM notifications WHERE trip_id = ? AND is_reminder AND visible_at > ?")
@@ -83,17 +83,18 @@ class NotificationStore {
                 ? departure.get("title") + " is tomorrow. Check the exact time and place on your ticket."
                 : departure.get("title") + " leaves at " + startsAt.toLocalTime() + " tomorrow.";
         if (remindAt.isAfter(now)) {
-            event.recipients().forEach(recipient -> add(recipient, event.tripId(), "You travel tomorrow",
+            event.recipients().forEach(recipient -> add(recipient, event.tripId(), "", "You travel tomorrow",
                     text, remindAt, true));
         }
     }
 
-    private void add(Recipient recipient, Long tripId, String title, String text, LocalDateTime visibleAt,
-            boolean reminder) {
+    private void add(Recipient recipient, Long tripId, String replyTo, String title, String text,
+            LocalDateTime visibleAt, boolean reminder) {
         jdbc.sql("""
-                INSERT INTO notifications (recipient, trip_id, title, message, visible_at, is_reminder)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """).params(recipient.email(), tripId, title, text, visibleAt, reminder).update();
+                INSERT INTO notifications (recipient, trip_id, reply_to, title, message, visible_at, is_reminder)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """).params(recipient.email(), tripId, replyTo.isEmpty() ? null : replyTo, title, text,
+                        visibleAt, reminder).update();
     }
 
     List<Notification> latest(String recipient) {
@@ -110,7 +111,7 @@ class NotificationStore {
 
     List<Email> dueEmails() {
         return jdbc.sql("""
-                SELECT id, recipient, title, message, email_attempts AS attempts FROM notifications
+                SELECT id, recipient, reply_to, title, message, email_attempts AS attempts FROM notifications
                 WHERE email_status = 'PENDING' AND visible_at <= ? AND (email_retry_at IS NULL OR email_retry_at <= ?)
                 ORDER BY visible_at LIMIT 20
                 """).params(now(), now()).query(Email.class).list();

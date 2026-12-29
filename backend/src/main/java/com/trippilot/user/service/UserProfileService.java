@@ -17,13 +17,23 @@ public class UserProfileService {
 	
 	private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
+    private final Consents consents;
 
     public UserProfileService(
             UserRepository userRepository,
-            UserProfileRepository userProfileRepository) {
+            UserProfileRepository userProfileRepository,
+            Consents consents) {
 
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
+        this.consents = consents;
+    }
+
+    @Transactional
+    public void agreeToPolicies(String authenticatedEmail, String version) {
+        User user = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        consents.agree(user.getId(), version);
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +52,8 @@ public class UserProfileService {
                 profile.getLastName(),
                 profile.getPhone(),
                 profile.getProfileImageUrl(),
-                profile.getBio()
+                profile.getBio(),
+                consents.isCurrent(user.getId())
         );
     }
     
@@ -84,7 +95,8 @@ public class UserProfileService {
                 profile.getLastName(),
                 profile.getPhone(),
                 profile.getProfileImageUrl(),
-                profile.getBio()
+                profile.getBio(),
+                consents.isCurrent(user.getId())
         );
     }
 

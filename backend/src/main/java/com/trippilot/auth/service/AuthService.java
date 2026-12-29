@@ -25,6 +25,7 @@ import com.trippilot.user.entity.User;
 import com.trippilot.user.entity.UserProfile;
 import com.trippilot.user.repository.UserProfileRepository;
 import com.trippilot.user.repository.UserRepository;
+import com.trippilot.user.service.Consents;
 
 /**
  * Accounts and signing in. The answers never tell whether an address has an account; only its mailbox gets to know.
@@ -42,7 +43,7 @@ public class AuthService {
     public record SignedIn(LoginResponse response, LoginSessions.Session session) { }
 
     private record Registration(String email, String passwordHash, String firstName, String lastName,
-            String codeHash) { }
+            String codeHash, String policiesVersion, LocalDateTime agreedAt) { }
 
     private final UserRepository users;
     private final UserProfileRepository profiles;
@@ -50,6 +51,7 @@ public class AuthService {
     private final JwtService jwt;
     private final LoginSessions sessions;
     private final AccountEmails emails;
+    private final Consents consents;
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -57,14 +59,15 @@ public class AuthService {
     private final String nobodysPassword;
 
     public AuthService(UserRepository users, UserProfileRepository profiles, PasswordEncoder passwords,
-            JwtService jwt, LoginSessions sessions, AccountEmails emails, JdbcClient jdbc,
-            TransactionTemplate transaction, Clock clock, @Value("${jwt.expiration}") long jwtExpiration) {
+            JwtService jwt, LoginSessions sessions, AccountEmails emails, Consents consents,
+            JdbcClient jdbc, TransactionTemplate transaction, Clock clock, @Value("${jwt.expiration}") long jwtExpiration) {
         this.users = users;
         this.profiles = profiles;
         this.passwords = passwords;
         this.jwt = jwt;
         this.sessions = sessions;
         this.emails = emails;
+        this.consents = consents;
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.clock = clock;
@@ -77,16 +80,18 @@ public class AuthService {
     /** The account is created by {@link #confirm}. Until then the name and password only wait here. */
     @Transactional
     public String register(AuthRequests.Register request) {
+        consents.requireCurrent(request.policiesVersion());
         String email = normalize(request.email());
         emails.checkLimit(email);
         String id = UUID.randomUUID().toString();
         String code = Tokens.code();
         String lastName = request.lastName() == null ? null : request.lastName().trim();
         jdbc.sql("""
-                INSERT INTO registrations (id, email, password_hash, first_name, last_name, code_hash, expires_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)""")
+                INSERT INTO registrations (id, email, password_hash, first_name, last_name, code_hash,
+                    policies_version, agreed_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(id, email, passwords.encode(request.password()), request.firstName().trim(), lastName,
-                        passwords.encode(code), now().plus(CODE_WORKS)).update();
+                        passwords.encode(code), request.policiesVersion(), now(), now().plus(CODE_WORKS)).update();
         tellMailbox(email, code);
         return id;
     }
@@ -120,7 +125,8 @@ public class AuthService {
                 WHERE id = ? AND attempts < ? AND expires_at > ?""")
                 .params(registrationId, GUESSES, now()).update();
         Registration registration = counted == 0 ? null : jdbc.sql("""
-                SELECT email, password_hash, first_name, last_name, code_hash FROM registrations WHERE id = ?""")
+                SELECT email, password_hash, first_name, last_name, code_hash, policies_version, agreed_at
+                FROM registrations WHERE id = ?""")
                 .param(registrationId).query(Registration.class).optional().orElse(null);
         if (registration == null || !passwords.matches(digits(code), registration.codeHash())) {
             throw new IllegalArgumentException(WRONG_CODE);
@@ -149,6 +155,10 @@ public class AuthService {
         profile.setFirstName(registration.firstName());
         profile.setLastName(registration.lastName());
         profiles.save(profile);
+        if (registration.policiesVersion() != null) {
+            users.flush();
+            consents.save(saved.getId(), registration.policiesVersion(), registration.agreedAt());
+        }
         return saved;
     }
 

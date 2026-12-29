@@ -37,7 +37,7 @@ class RateLimitFilterTest {
             return counts.merge(key, 1L, Long::sum);
         }
     };
-    private final RateLimitFilter filter = new RateLimitFilter(store, new RateLimits(2, 1, 1, 2),
+    private final RateLimitFilter filter = new RateLimitFilter(store, new RateLimits(2, 1, 1, 2, 1),
             Clock.fixed(Instant.parse("2027-01-10T06:00:15Z"), ZoneOffset.UTC), JsonMapper.builder().build());
 
     private MockHttpServletResponse send(String method, String path, String address, String user) throws Exception {
@@ -90,6 +90,14 @@ class RateLimitFilterTest {
 
         assertThat(send("POST", path, "10.0.0.2", null).getStatus()).isEqualTo(200);
         assertThat(send("POST", path + "/some-key/claim", "10.0.0.1", "a@example.com").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void nobodyCanFillOurMailbox() throws Exception {
+        String path = "/api/v1/support/messages";
+        assertThat(send("POST", path, "10.0.0.1", null).getStatus()).isEqualTo(200);
+        assertThat(send("POST", path, "10.0.0.1", null).getStatus()).isEqualTo(429);
+        assertThat(send("GET", "/api/v1/support", "10.0.0.1", null).getStatus()).isEqualTo(200);
     }
 
     @Test

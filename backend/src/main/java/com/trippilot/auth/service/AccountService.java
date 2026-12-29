@@ -137,7 +137,7 @@ public class AccountService {
 
     private void keepWithoutName(Long id) {
         for (String table : new String[] {"planning_sessions", "ai_usage", "user_preferences", "login_sessions",
-                "password_resets", "email_changes"}) {
+                "password_resets", "email_changes", "consents", "contact_messages"}) {
             jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?").param(id).update();
         }
         jdbc.sql("""

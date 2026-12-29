@@ -35,6 +35,9 @@ public class PersonalData {
                 SELECT u.email, u.email_verified AS emailConfirmed, DATE(u.created_at) AS memberSince,
                     p.first_name AS firstName, p.last_name AS lastName, p.phone, p.bio
                 FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?"""));
+        data.put("agreements", rows(id, """
+                SELECT version AS termsAndPrivacyPolicyOf, agreed_at AS agreedAt
+                FROM consents WHERE user_id = ? ORDER BY agreed_at"""));
         data.put("travelPreferences", rows(id, """
                 SELECT travel_style AS travelStyle, preferred_transport AS transport,
                     preferred_budget_level AS comfort, dietary_preferences AS food,
@@ -83,6 +86,9 @@ public class PersonalData {
         data.put("useOfTheAssistant", rows(id, """
                 SELECT DATE(created_at) AS date, SUM(input_tokens + output_tokens) AS tokens
                 FROM ai_usage WHERE user_id = ? GROUP BY DATE(created_at) ORDER BY date"""));
+        data.put("messagesToUs", rows(id, """
+                SELECT reference, topic, message, created_at AS createdAt
+                FROM contact_messages WHERE user_id = ? ORDER BY id"""));
         data.put("whereYouAreSignedIn", rows(id, """
                 SELECT device, renewed_at AS lastUsedAt FROM login_sessions WHERE user_id = ? ORDER BY id"""));
         return data;

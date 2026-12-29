@@ -4,9 +4,13 @@ import com.trippilot.user.dto.UpdateProfileRequest;
 import java.util.Map;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -46,6 +50,15 @@ public class UserProfileController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"trippilot-my-data.json\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(personalData.of(jwt.getSubject()));
+    }
+
+    record Agreement(@NotBlank(message = "The version is missing") String version) { }
+
+    /** People who joined before the terms changed agree to the new ones. */
+    @PostMapping("/me/agreements")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void agree(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Agreement agreement) {
+        userProfileService.agreeToPolicies(jwt.getSubject(), agreement.version());
     }
 
     @PutMapping("/me")
