@@ -3,6 +3,7 @@ package com.trippilot.auth.service;
 import java.time.Instant;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -19,6 +20,11 @@ public class JwtService {
 
     public JwtService(JwtEncoder jwtEncoder) {
         this.jwtEncoder = jwtEncoder;
+    }
+
+    /** The login that a token belongs to, or -1 */
+    public static Long sessionId(Jwt jwt) {
+        return jwt.getClaim("sid") instanceof Number id ? id.longValue() : -1L;
     }
 
     /** @param sessionId the login that this token belongs to */

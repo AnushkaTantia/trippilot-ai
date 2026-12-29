@@ -135,6 +135,25 @@ class NotificationServiceTest {
     }
 
     @Test
+    void messagesMoveWithTheAddressAndGoWithTheAccount() throws Exception {
+        kafka.send("booking.events", event("PaymentCaptured", "{\"amount\":5}")).get();
+        waitUntil(() -> count("title = 'Payment received'") == 1);
+        String newAddress = "new-" + traveller;
+        kafka.send("account.events", event("EmailChanged", "{\"email\":\"" + newAddress + "\"}")
+                .replaceFirst("\"tripId\":\\d+", "\"tripId\":null")).get();
+        waitUntil(() -> count("title = 'Your TripPilot email address was changed'") == 1);
+        assertThat(count("title = 'Payment received'")).isZero();
+        mvc.perform(get("/api/v1/notifications").with(jwt().jwt(token -> token.subject(newAddress))))
+                .andExpect(jsonPath("$[0].title").value("Payment received"));
+
+        kafka.send("account.events", event("AccountDeleted", "{}").replace(traveller, newAddress)
+                .replaceFirst("\"tripId\":\\d+", "\"tripId\":null")).get();
+        waitUntil(() -> jdbc.sql("SELECT GROUP_CONCAT(title) FROM notifications WHERE recipient = ?")
+                .param(newAddress).query(String.class).optional().orElse("")
+                .equals("Your TripPilot account is deleted"));
+    }
+
+    @Test
     void onlyTheWebAppMayCallFromABrowser() throws Exception {
         mvc.perform(options("/api/v1/notifications").header("Origin", "http://localhost:5173")
                 .header("Access-Control-Request-Method", "GET")

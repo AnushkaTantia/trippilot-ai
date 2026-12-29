@@ -22,8 +22,10 @@ class MessagesTest {
 
     @Test
     void accountEmailsSayWhatToDoWhenItWasSomebodyElse() {
-        for (String type : List.of("RegistrationCode", "AlreadyRegistered", "PasswordForgotten", "PasswordChanged")) {
+        for (String type : List.of("RegistrationCode", "AlreadyRegistered", "PasswordForgotten", "PasswordChanged",
+                "EmailChanged")) {
             Map<String, Object> data = type.equals("RegistrationCode") ? Map.of("code", "012345")
+                    : type.equals("EmailChanged") ? Map.of("email", "new@example.com")
                     : Map.of("link", "https://trips.example.com/page");
             String text = Messages.describe(event(type, data)).orElseThrow().text();
             assertThat(text).contains("If this was not you", data.values().iterator().next().toString())

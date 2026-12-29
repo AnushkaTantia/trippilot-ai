@@ -1,10 +1,12 @@
 package com.trippilot.user.dto;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class UpdateProfileRequest {
 	
 	@Size(max = 100)
+    @Pattern(regexp = ".*\\S.*", message = "Please type your first name")
     private String firstName;
 
     @Size(max = 100)

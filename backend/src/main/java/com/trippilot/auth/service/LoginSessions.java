@@ -114,6 +114,17 @@ public class LoginSessions {
                 .params(email, current).update();
     }
 
+    void endOthers(Long userId, Long current) {
+        jdbc.sql("DELETE FROM login_sessions WHERE user_id = ? AND id <> ?").params(userId, current).update();
+    }
+
+    /** Whether an access token still counts. After a change of the email address, its owner needs a new one. */
+    public boolean isOpen(Long id, String email) {
+        return id != null && jdbc.sql("""
+                SELECT COUNT(*) FROM login_sessions s JOIN users u ON u.id = s.user_id
+                WHERE s.id = ? AND u.email = ?""").params(id, email).query(Integer.class).single() > 0;
+    }
+
     void endAll(Long userId) {
         jdbc.sql("DELETE FROM login_sessions WHERE user_id = ?").param(userId).update();
     }

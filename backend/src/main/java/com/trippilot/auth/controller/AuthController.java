@@ -25,6 +25,7 @@ import com.trippilot.auth.dto.LoginResponse;
 import com.trippilot.auth.dto.RegisterResponse;
 import com.trippilot.auth.service.AuthService;
 import com.trippilot.auth.service.AuthService.SignedIn;
+import com.trippilot.auth.service.JwtService;
 import com.trippilot.auth.service.LoginSessions;
 import com.trippilot.common.exception.InvalidCredentialsException;
 
@@ -115,7 +116,7 @@ public class AuthController {
     /** Where this person is signed in */
     @GetMapping("/sessions")
     public List<LoginSessions.Device> devices(@AuthenticationPrincipal Jwt jwt) {
-        return sessions.devices(jwt.getSubject(), sessionId(jwt));
+        return sessions.devices(jwt.getSubject(), JwtService.sessionId(jwt));
     }
 
     @DeleteMapping("/sessions/{id}")
@@ -128,11 +129,7 @@ public class AuthController {
     @DeleteMapping("/sessions")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void endOtherSessions(@AuthenticationPrincipal Jwt jwt) {
-        sessions.endOthers(jwt.getSubject(), sessionId(jwt));
-    }
-
-    private static Long sessionId(Jwt jwt) {
-        return jwt.getClaim("sid") instanceof Number id ? id.longValue() : -1L;
+        sessions.endOthers(jwt.getSubject(), JwtService.sessionId(jwt));
     }
 
     private LoginResponse signedIn(SignedIn login, HttpServletResponse response) {

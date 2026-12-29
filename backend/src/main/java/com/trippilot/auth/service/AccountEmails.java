@@ -58,6 +58,14 @@ class AccountEmails {
         send(email, "PasswordChanged", Map.of("link", webUrl + "/forgot-password"));
     }
 
+    void sendEmailChanged(String oldEmail, String newEmail) {
+        send(oldEmail, "EmailChanged", Map.of("email", newEmail));
+    }
+
+    void sendAccountDeleted(String email) {
+        send(email, "AccountDeleted", Map.of());
+    }
+
     private void send(String email, String type, Map<String, Object> data) {
         outbox.addForPerson(type, email, data);
         if (writeToLog) {

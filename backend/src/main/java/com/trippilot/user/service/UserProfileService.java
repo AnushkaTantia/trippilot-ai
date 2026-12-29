@@ -58,11 +58,11 @@ public class UserProfileService {
                 .orElseThrow(() -> new IllegalArgumentException("User profile not found"));
 
         if (request.getFirstName() != null) {
-            profile.setFirstName(request.getFirstName());
+            profile.setFirstName(request.getFirstName().trim());
         }
 
         if (request.getLastName() != null) {
-            profile.setLastName(request.getLastName());
+            profile.setLastName(request.getLastName().trim());
         }
 
         if (request.getPhone() != null) {
