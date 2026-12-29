@@ -7,4 +7,6 @@ export interface UserProfile {
   phone: string | null
   profileImageUrl: string | null
   bio: string | null
+  /** To the newest terms and privacy policy */
+  agreedToPolicies: boolean
 }

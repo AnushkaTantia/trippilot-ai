@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
+
 import { FOOD, WALKING } from '../../lib/needs'
 import type { Needs } from '../../types/planning'
-import { chipClass, chosenChipClass, inputClass, labelClass } from '../ui/basics'
+import { chipClass, chosenChipClass, inputClass, labelClass, textButton } from '../ui/basics'
 
 type Choice = Pick<Needs, 'walking' | 'food' | 'foodNote'>
 
@@ -58,6 +60,12 @@ function NeedsChoice({ value, onChange }: NeedsChoiceProps) {
           value={foodNote ?? ''}
           onChange={(event) => onChange({ foodNote: event.target.value || null })}
         />
+        <p className="mt-2 text-sm text-slate-600">
+          We use this only for your plans.{' '}
+          <Link to="/privacy" target="_blank" className={textButton}>
+            Privacy policy
+          </Link>
+        </p>
       </fieldset>
     </>
   )

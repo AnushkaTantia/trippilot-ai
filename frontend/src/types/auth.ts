@@ -3,6 +3,8 @@ export interface RegisterRequest {
   password: string
   firstName: string
   lastName: string
+  /** The terms and the privacy policy that this person agrees to */
+  policiesVersion: string
 }
 
 export interface LoginRequest {

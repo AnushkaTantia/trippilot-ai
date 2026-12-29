@@ -22,6 +22,12 @@ import NotFoundPage from './pages/NotFoundPage'
 import CreditsPage from './pages/CreditsPage'
 
 // Pages with a map are loaded when they are opened, which keeps the first load small.
+// So are texts that few people read.
+const HelpPage = lazy(() => import('./pages/HelpPage'))
+const ContactPage = lazy(() => import('./pages/ContactPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
+const CancellationsPage = lazy(() => import('./pages/CancellationsPage'))
 const DestinationsPage = lazy(() => import('./pages/DestinationsPage'))
 const PlanTripPage = lazy(() => import('./pages/PlanTripPage'))
 const TripDetailsPage = lazy(() => import('./pages/TripDetailsPage'))
@@ -37,6 +43,11 @@ function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/goodbye" element={<GoodbyePage />} />
         <Route path="/credits" element={<CreditsPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/cancellations" element={<CancellationsPage />} />
 
         {/* For everyone, but the pages do more for people who are signed in */}
         <Route element={<ProtectedRoute isOpen />}>
