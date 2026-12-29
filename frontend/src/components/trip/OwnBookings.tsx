@@ -1,5 +1,5 @@
 import { Check, ExternalLink } from 'lucide-react'
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
@@ -12,7 +12,10 @@ import {
   removeOwnBooking,
   saveOwnBooking,
 } from '../../services/tripDetailsService'
-import type { BookingSite, OwnBooking, ToBook } from '../../types/trip-details'
+import { genderOf, longDate, wishesFor } from '../../lib/travellers'
+import type { BookingSite, OwnBooking, TicketStatus, ToBook, TripTraveller } from '../../types/trip-details'
+import HotelFacts from '../hotels/HotelFacts'
+import HotelQuestions from '../hotels/HotelQuestions'
 import {
   Card,
   Hint,
@@ -25,6 +28,8 @@ import {
   textButton,
 } from '../ui/basics'
 import { TypeIcon } from './icons'
+import Passengers from './Passengers'
+import { TicketNote, TicketStatusField } from './TicketStatus'
 import { TrainChecks, TrainNames } from './Trains'
 
 /** What to type on the website, in the order most sites ask for it. */
@@ -59,7 +64,7 @@ function facts({ type, details }: ToBook): [string, string][] {
 const TIPS: Record<string, string> = {
   TRAIN: 'Our train times are from an older timetable, and some trains do not run every day. Check it first. If it does not run, pick another one that leaves near this time.',
   BUS: 'Choose your date on the website, and any bus that leaves near this time. If you find none, ask at the bus stand: many government buses sell tickets only there.',
-  FLIGHT: 'Pick any flight that leaves near this time.',
+  FLIGHT: 'Pick any flight that leaves near this time. Before you pay, look at how many kilos of baggage are included: more costs extra, and most at the airport.',
   HOTEL: 'If this hotel is full or not listed, any hotel in the same area fits your plan.',
   CAB: 'Book an outstation cab for this ride.',
 }
@@ -68,6 +73,25 @@ const TIPS: Record<string, string> = {
 const ENQUIRY: BookingSite = {
   name: 'Indian Railways train enquiry',
   url: 'https://enquiry.indianrail.gov.in/mntes/',
+}
+
+const PNR_STATUS: BookingSite = {
+  name: 'Check the PNR at Indian Railways',
+  url: 'https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html?locale=en',
+}
+
+/** "Meera Rao, Female, 62 years, Lower berth". Airlines also ask for the date of birth. */
+function passengerText(type: ToBook['type'], person: TripTraveller): string {
+  const { name, gender, age, birthDate } = person
+  return [
+    name,
+    genderOf(gender),
+    `age ${age}`,
+    type === 'FLIGHT' && birthDate && `born on ${longDate(birthDate)}`,
+    wishesFor(type, person),
+  ]
+    .filter(Boolean)
+    .join(', ')
 }
 
 interface SiteLinkProps {
@@ -89,12 +113,13 @@ function SiteLink({ site, className, action }: SiteLinkProps) {
 
 interface ItemProps {
   item: ToBook
+  people: TripTraveller[]
   tripId: number
   canEdit: boolean
   onChange: () => void
 }
 
-function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
+function BookAhead({ item, people, tripId, canEdit, onChange }: ItemProps) {
   const token = useAuth().token ?? ''
   const action = useAction()
   const [isEditing, setIsEditing] = useState(false)
@@ -115,6 +140,7 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
         {
           reference: String(form.get('reference')).trim() || null,
           amount: amount ? Number(amount) : null,
+          ticketStatus: (form.get('ticketStatus') || null) as TicketStatus | null,
         },
         token,
       )
@@ -137,6 +163,7 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
       item.title,
       ...trains.map(({ number, name }) => `Train: ${number} ${name}`),
       ...rows.map(([label, value]) => `${label}: ${value}`),
+      ...people.map((person, index) => `${index + 1}. ${passengerText(item.type, person)}`),
     ]
     try {
       await navigator.clipboard.writeText(text.join('\n'))
@@ -150,10 +177,14 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
   return (
     <li
       className={`rounded-2xl border bg-white p-5 sm:p-6 ${
-        booking ? 'border-emerald-300' : 'border-slate-200'
+        !booking
+          ? 'border-slate-200'
+          : booking.ticketStatus === 'WAITING'
+            ? 'border-red-300'
+            : 'border-emerald-300'
       }`}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 max-sm:flex-wrap">
         <TypeIcon type={item.type} isLarge />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-semibold text-slate-900">{item.title}</h3>
@@ -169,10 +200,16 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
           )}
         </div>
         {booking && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">
-            <Check aria-hidden className="size-4" />
-            Booked
-          </span>
+          <div className="shrink-0 text-sm font-semibold max-sm:order-first max-sm:w-full">
+            {booking.ticketStatus === 'WAITING' ? (
+              <span className="inline-block rounded-full bg-red-50 px-3 py-1 text-red-800">Waiting list</span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+                <Check aria-hidden className="size-4" />
+                Booked
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -183,6 +220,17 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
         </p>
       )}
 
+      {booking?.ticketStatus && <TicketNote status={booking.ticketStatus} />}
+      {booking && item.type === 'TRAIN' && booking.ticketStatus !== 'CONFIRMED' && (
+        <SiteLink site={PNR_STATUS} className={`${textButton} mt-2 min-h-11`} />
+      )}
+
+      {item.details.hotel && (
+        <div className="mt-3">
+          <HotelFacts about={item.details.hotel} name={item.title} />
+        </div>
+      )}
+
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 rounded-xl bg-slate-50 p-4">
         {rows.map(([label, value]) => (
           <div key={label}>
@@ -191,6 +239,7 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
           </div>
         ))}
       </dl>
+      <Passengers type={item.type} people={people} isBooked={booking !== null} />
 
       {!booking && (
         <>
@@ -206,6 +255,11 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
             </p>
           )}
           <p className="mt-4 text-slate-600">{TIPS[item.type]}</p>
+          {item.type === 'HOTEL' && (
+            <div className="mt-4">
+              <HotelQuestions hasChildren={item.details.childAges.length > 0} />
+            </div>
+          )}
           {trains.length > 0 && (
             <div className="flex flex-wrap gap-x-6">
               <TrainChecks trains={trains} />
@@ -271,6 +325,9 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
                 className={`${inputClass} mt-1.5`}
               />
             </label>
+            {item.type === 'TRAIN' && (
+              <TicketStatusField value={booking?.ticketStatus ?? null} tickets={trains.length} />
+            )}
           </div>
           <p className="mt-2 text-sm text-slate-600">
             What you paid is added to the trip&apos;s costs and shared by the group.
@@ -314,7 +371,7 @@ function EarlierBookings({
   tripId,
   canEdit,
   onChange,
-}: Omit<ItemProps, 'item'> & { bookings: OwnBooking[] }) {
+}: Omit<ItemProps, 'item' | 'people'> & { bookings: OwnBooking[] }) {
   const token = useAuth().token ?? ''
   const action = useAction()
 
@@ -355,8 +412,16 @@ function EarlierBookings({
   )
 }
 
+interface OwnBookingsProps {
+  tripId: number
+  canEdit: boolean
+  people: TripTraveller[]
+  /** Comes before the list of what to book */
+  children: ReactNode
+}
+
 /** What to book on which website, and what is booked already. */
-function OwnBookings({ tripId, canEdit }: { tripId: number; canEdit: boolean }) {
+function OwnBookings({ tripId, canEdit, people, children }: OwnBookingsProps) {
   const token = useAuth().token ?? ''
   const load = useCallback(() => getOwnBookings(tripId, token), [tripId, token])
   const { data, error, reload } = useLoad(load)
@@ -365,7 +430,9 @@ function OwnBookings({ tripId, canEdit }: { tripId: number; canEdit: boolean }) 
 
   const ahead = data.toBook.filter((item) => item.ahead)
   const onTheDay = data.toBook.filter((item) => !item.ahead)
-  const booked = ahead.filter((item) => item.booking).length
+  // A ticket on the waiting list is paid, but nobody can travel with it.
+  const waiting = ahead.filter((item) => item.booking?.ticketStatus === 'WAITING').length
+  const booked = ahead.filter((item) => item.booking).length - waiting
   const isDone = ahead.length > 0 && booked === ahead.length
 
   if (data.toBook.length === 0 && data.notInPlan.length === 0) {
@@ -385,10 +452,14 @@ function OwnBookings({ tripId, canEdit }: { tripId: number; canEdit: boolean }) 
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-2xl font-bold">
-            {isDone ? 'Everything is booked. Have a lovely trip!' : 'Book your trip'}
+            {isDone
+              ? 'Everything is booked. Have a lovely trip!'
+              : waiting > 0 && booked + waiting === ahead.length
+                ? 'You are still on a waiting list'
+                : 'Book your trip'}
           </h2>
           <p className="font-semibold">
-            {booked} of {ahead.length} booked
+            {booked} of {ahead.length} booked{waiting > 0 && `, ${waiting} on a waiting list`}
           </p>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
@@ -414,6 +485,8 @@ function OwnBookings({ tripId, canEdit }: { tripId: number; canEdit: boolean }) 
       )}
       <Problem text={error} />
 
+      {children}
+
       {ahead.length > 0 && (
         <section>
           <h2 className="mb-3 text-xl font-semibold text-slate-900">Book before you go</h2>
@@ -422,6 +495,7 @@ function OwnBookings({ tripId, canEdit }: { tripId: number; canEdit: boolean }) 
               <BookAhead
                 key={item.offerId}
                 item={item}
+                people={people}
                 tripId={tripId}
                 canEdit={canEdit}
                 onChange={reload}

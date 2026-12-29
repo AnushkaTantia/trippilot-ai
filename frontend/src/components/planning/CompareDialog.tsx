@@ -95,7 +95,11 @@ function CompareDialog({ part, plan, load, isSaving, error, onChoose, onClose }:
         <legend className="sr-only">Your choice</legend>
         {choices[part] === OWN && part !== 'hotel' && ownWay}
         {options.data && part === 'hotel' && (
-          <HotelList hotels={options.data.hotels} onChoose={choose} />
+          <HotelList
+            hotels={options.data.hotels}
+            hasChildren={plan.request.needs.childAges.length > 0}
+            onChoose={choose}
+          />
         )}
         {options.data && part !== 'hotel' && (
           <JourneyList journeys={options.data[part]} onChoose={choose} />

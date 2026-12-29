@@ -2,6 +2,21 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-29: Travellers and stays
+
+- My travellers: save yourself, your family and friends once, with the name as on the ID card, date of birth, and the
+  berth, seat and meals they like.
+- "Who is travelling?" on every trip. Everybody in the group can add their own people, and all details stand next to each
+  ticket, ready to copy into the booking website.
+- Planning is quicker: tap who comes along instead of counting adults, older people and children.
+- Train tickets know their status: confirmed, RAC or waiting list, with what each of them means. A trip with a ticket on
+  the waiting list no longer looks finished.
+- Tips for a lower berth for older people, and which ID everybody has to carry.
+- Hotels show their address, phone number, website, stars and what they have, when the open map knows it. Photos, reviews,
+  rooms and cancellation rules are one tap away, with a list of what to check before you pay.
+- No ID numbers: we do not ask for them and do not store them.
+- The privacy policy says what we keep about the people you save, and asks you to agree again.
+
 ## 2026-12-29: Real trains and prices
 
 - Real trains, with their names, numbers, stops and classes: 1,910 long-distance trains of Indian Railways.

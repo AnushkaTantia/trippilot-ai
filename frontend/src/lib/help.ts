@@ -98,6 +98,55 @@ export const HELP: Group[] = [
         link: { to: '/trips', label: 'My trips' },
       },
       {
+        id: 'travellers',
+        question: 'Can I save the names and ages of my family?',
+        text: [
+          'Yes, in "My travellers". Save everybody once, with the name as on the ID card, the date of birth, and the berth, seat and meals they like.',
+          'Then add them to a trip on its "Booking" tab. Their details stand next to each ticket, and "Copy details" takes them along.',
+          'We do not ask for ID numbers. Type those only on the website where you book.',
+        ],
+        words: 'passenger passengers people traveller details add member child birth date name copy',
+        link: { to: '/travellers', label: 'My travellers' },
+      },
+      {
+        id: 'waiting-list',
+        question: 'What do WL, RAC and CNF on my train ticket mean?',
+        text: [
+          'CNF, confirmed: you have a berth or a seat. RAC: you can board, but two people share one side berth and sit there, unless somebody else cancels.',
+          'WL, waiting list: you have no place yet, and you cannot board with an online ticket like this. Some hours before the train leaves, the railway makes the final list. If nobody on the ticket has a place then, it is cancelled by itself and the money comes back, perhaps less a small fee.',
+          'Choose the status under "Booking" when you tick off your ticket. Then the trip reminds you that it is not sure yet.',
+        ],
+        words: 'waiting waitlist wl rac cnf confirmed pnr status ticket train chart refund seat',
+      },
+      {
+        id: 'berth',
+        question: 'How do I get a lower berth for my parents?',
+        text: [
+          'Type the right age on IRCTC, choose "Lower berth" as the wish, and the quota "Lower berth" if you book for one or two people: women from 45 and men from 60 can use it.',
+          'It is still a wish. If you get another berth, ask the ticket examiner on the train, and other passengers. Many are happy to swap.',
+        ],
+        words: 'senior older quota upper middle side seat preference sleep irctc',
+      },
+      {
+        id: 'id-card',
+        question: 'Which ID do we have to carry?',
+        text: [
+          'Every adult needs an original photo ID with the same name as on the ticket: Aadhaar, passport, driving licence or voter ID work almost everywhere. Many hotels do not take a PAN card.',
+          'For children, take a school ID or birth certificate. For a baby on a plane, take the birth certificate.',
+          'Rules can change. Look at your ticket, and ask the hotel before you go.',
+        ],
+        words: 'aadhaar aadhar passport pan licence voter identity proof document hotel check in airport children',
+      },
+      {
+        id: 'hotel-details',
+        question: 'Why are there no photos and reviews of the hotels?',
+        text: [
+          'They belong to other websites. Under "Compare and change", each hotel has a link to its photos and reviews on Google Maps, and to its rooms, prices and rules for cancelling on Booking.com.',
+          'We show the address, phone number and what the hotel has when an open map knows them. Often it does not, so please call the hotel before you pay.',
+        ],
+        words: 'picture photo rating stars room facilities wifi ac lift parking breakfast hotel cancel',
+      },
+      {
         id: 'first',
         question: 'What should I book first?',
         text: [

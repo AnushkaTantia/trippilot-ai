@@ -18,6 +18,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import AccountPage from './pages/AccountPage'
 import GoodbyePage from './pages/GoodbyePage'
 import DevicesPage from './pages/DevicesPage'
+import TravellersPage from './pages/TravellersPage'
 import NotFoundPage from './pages/NotFoundPage'
 import CreditsPage from './pages/CreditsPage'
 
@@ -61,6 +62,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/join/:invitation" element={<JoinTripPage />} />
           <Route path="/preferences" element={<PreferencesPage />} />
+          <Route path="/travellers" element={<TravellersPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/devices" element={<DevicesPage />} />
           <Route path="/trips" element={<TripsPage />} />

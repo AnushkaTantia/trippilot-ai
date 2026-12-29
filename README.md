@@ -43,6 +43,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
   place is closed, and the usual weather.
 - **Takes you to the real sites to book.** A checklist of what to book, with links to IRCTC, redBus, Google Flights,
   Booking.com and others, and one place for booking numbers and what you paid.
+- **Knows who travels.** Saved names, ages, berth, seat and meal wishes stand next to each ticket, ready to copy. Waiting
+  list and RAC are explained in plain words. ID numbers are never asked for.
 - **Works for groups.** Invite links with roles, everyone's wishes, votes, comments, shared costs and who owes whom.
 - **Keeps you informed** in the app and by email, with a reminder the day before.
 

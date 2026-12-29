@@ -86,7 +86,8 @@ function TermsPage() {
           body: (
             <p>
               Anybody who has your invitation link can join the trip for 7 days, so send it only to people who
-              travel with you. Tell us about others only what they agree to.
+              travel with you. Tell us about others only what they agree to, also when you save them as
+              travellers. For a child, the parents decide.
             </p>
           ),
         },

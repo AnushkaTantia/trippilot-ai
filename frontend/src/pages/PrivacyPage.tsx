@@ -9,7 +9,7 @@ function PrivacyPage() {
     <PolicyPage
       title="Privacy policy"
       text="What TripPilot knows about you, why, and what you can do about it."
-      changedOn="29 December 2026"
+      changedOn="30 December 2026"
       short={
         <ul>
           <li>We use your data to plan your trips and to keep your account safe. For nothing else.</li>
@@ -42,6 +42,11 @@ function PrivacyPage() {
                 older people come along, whether walking is hard for somebody, food and allergies.
               </li>
               <li>
+                <strong>People you travel with, if you save them:</strong> name, date of birth, gender, and which
+                berth, seat and meals they like. We ask for no ID numbers and no phone numbers. If you type
+                your booking number, for example the PNR of a train, we keep that too.
+              </li>
+              <li>
                 <strong>Messages:</strong> what you write to the planner, to your group and to us.
               </li>
               <li>
@@ -58,6 +63,7 @@ function PrivacyPage() {
             <>
               <ul>
                 <li>To make plans that fit you, and to keep them for you.</li>
+                <li>To show you names, ages and wishes when you book tickets for people whom you saved.</li>
                 <li>To let you travel together with people whom you invite.</li>
                 <li>To send emails that you need: codes, reminders of your trip, answers to your questions.</li>
                 <li>To keep accounts safe, and to find and repair mistakes.</li>
@@ -77,7 +83,8 @@ function PrivacyPage() {
               <li>
                 <strong>People on your trip</strong> see your name, your wishes and budget for that trip,
                 your comments and votes, and the shared costs. If you have no name in your profile, they see
-                your email address.
+                your email address. When you add somebody whom you saved, they see that name, age, gender and
+                wishes. Only those who can change the trip also see the date of birth.
               </li>
               <li>
                 <strong>Map, weather and travel information services</strong> (such as OpenStreetMap,
@@ -96,7 +103,7 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong>Booking websites</strong> get nothing from us until you open a link to them. The link
-                can contain the towns, the dates and how many people travel. Then their own rules apply.
+                can contain the towns, the dates, how many people travel and the ages of children, but no names. Then their own rules apply.
               </li>
               <li>
                 <strong>Companies that work for us</strong> run our servers and deliver our emails. They may
@@ -119,6 +126,10 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong>Your account and your trips:</strong> until you delete them.
+              </li>
+              <li>
+                <strong>People you saved:</strong> until you delete them or your account. They leave a trip
+                when you leave it.
               </li>
               <li>
                 <strong>Codes and links in emails:</strong> they stop working after 30 minutes and are
@@ -149,6 +160,18 @@ function PrivacyPage() {
                   <Link to="/account" className={textButton}>
                     My account
                   </Link>
+                  . The people you saved are in{' '}
+                  <Link to="/travellers" className={textButton}>
+                    My travellers
+                  </Link>
+                  .
+                </li>
+                <li>
+                  <strong>Somebody saved you</strong> as a traveller, and you do not want that? Ask them to
+                  delete it, or{' '}
+                  <Link to="/contact?topic=MY_DATA" className={textButton}>
+                    write to us
+                  </Link>
                   .
                 </li>
                 <li>
@@ -177,14 +200,21 @@ function PrivacyPage() {
           id: 'children',
           title: 'Children',
           body: (
-            <p>
-              Accounts are for people of 18 years or older. Children are welcome on every trip: an adult
-              plans it and tells us only their ages, not their names. If a child has made an account, please{' '}
-              <Link to="/contact?topic=MY_DATA" className={textButton}>
-                tell us
-              </Link>{' '}
-              and we delete it.
-            </p>
+            <>
+              <p>
+                Accounts are for people of 18 years or older. Children are welcome on every trip: an adult
+                plans it, and the ages of the children are enough for that. If a child has made an account,
+                please{' '}
+                <Link to="/contact?topic=MY_DATA" className={textButton}>
+                  tell us
+                </Link>{' '}
+                and we delete it.
+              </p>
+              <p>
+                You can save the name and the date of birth of a child for booking tickets. Please do that only
+                if you are the parent or guardian, or if the parents agree. We use it for nothing else.
+              </p>
+            </>
           ),
         },
         {

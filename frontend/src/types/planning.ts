@@ -177,6 +177,21 @@ export interface JourneyOption {
   fares: Fare[]
 }
 
+export type Facility =
+  | 'WIFI' | 'AIR_CONDITIONING' | 'BREAKFAST' | 'RESTAURANT' | 'PARKING' | 'POOL' | 'LIFT' | 'CARDS' | 'UPI'
+
+/** What the open map knows about a hotel, which is often little */
+export interface HotelInfo {
+  address?: string
+  stars?: number
+  rooms?: number
+  checkIn?: string
+  checkOut?: string
+  phone?: string
+  website?: string
+  facilities: Facility[]
+}
+
 export interface HotelOption {
   id: string
   name: string
@@ -193,7 +208,9 @@ export interface HotelOption {
   range: PriceRange | null
   /** Only true if the map says so */
   stepFree: boolean
+  about: HotelInfo | null
   priceUrl: string
+  reviewsUrl: string
   chosen: boolean
 }
 
