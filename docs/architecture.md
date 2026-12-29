@@ -88,6 +88,14 @@ People can download what TripPilot knows about them, and delete it.
   sent are deleted after 7 days, and those about accounts at once.
 - **Not covered:** daily backups keep deleted data for a week, until they expire.
 
+**Consent:** the texts are pages of the web app, and `consents` keeps who agreed to which version and when. The version
+is the same constant in both (`Consents.VERSION` and `lib/policies.ts`, compared by a test). Raise it when people must
+agree again: registering needs the new version, and signed-in people are asked before they go on. They can still download
+or delete their data. The privacy policy describes what the software does, so change both together.
+
+**Messages from the contact form** are saved in `contact_messages` for a year, and go to `CONTACT_EMAIL` with the writer
+as the address to answer. The writer gets a confirmation without the text, because anybody can type any address.
+
 ## When something is down
 
 | Down | What still works |
