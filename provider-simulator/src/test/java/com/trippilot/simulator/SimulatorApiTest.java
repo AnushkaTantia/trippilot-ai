@@ -51,7 +51,50 @@ class SimulatorApiTest {
         assertThat((Object) JsonPath.read(first, "$[*].price"))
                 .isEqualTo(JsonPath.read(second, "$[*].price"));
         assertThat((String) JsonPath.read(first, "$[0].details.fromCity")).isEqualTo("Bhubaneswar");
-        assertThat((String) JsonPath.read(first, "$[0].details.toCity")).isEqualTo("Kochi");
+        assertThat((String) JsonPath.read(first, "$[0].details.toCity")).isEqualTo("Ernakulam Town (Kochi)");
+    }
+
+    @Test
+    void trainsAreRealAndPricesAreRanges() throws Exception {
+        String result = search("/v1/trains" + ROUTE);
+
+        assertThat((String) JsonPath.read(result, "$[0].details.trains[0].number")).isEqualTo("15906");
+        assertThat((String) JsonPath.read(result, "$[0].details.trains[0].name")).contains("Vivek Express");
+        assertThat((String) JsonPath.read(result, "$[0].details.trains[0].departure")).isEqualTo("2027-02-10T17:40");
+        assertThat((String) JsonPath.read(result, "$[0].details.arrival"))
+                .isEqualTo(JsonPath.read(result, "$[0].details.trains[0].arrival"));
+        double price = JsonPath.<Number>read(result, "$[0].price").doubleValue();
+        assertThat(JsonPath.<Number>read(result, "$[0].details.priceLow").doubleValue()).isLessThan(price);
+        assertThat(JsonPath.<Number>read(result, "$[0].details.priceHigh").doubleValue()).isGreaterThan(price);
+    }
+
+    @Test
+    void aSecondTrainLeavesAfterTheFirstArrives() throws Exception {
+        // Rourkela to Darjeeling
+        String result = search("/v1/trains?fromLat=22.25&fromLon=84.88&toLat=27.04&toLon=88.26&date=2027-02-10&travelers=1");
+
+        assertThat((int) JsonPath.read(result, "$[0].details.changes")).isEqualTo(1);
+        assertThat((String) JsonPath.read(result, "$[0].details.trains[1].departure"))
+                .isGreaterThan(JsonPath.read(result, "$[0].details.trains[0].arrival"));
+        assertThat((String) JsonPath.read(result, "$[0].details.trains[1].arrival"))
+                .isEqualTo(JsonPath.read(result, "$[0].details.arrival"));
+    }
+
+    @Test
+    void smallAirportsHaveNoDirectFlights() throws Exception {
+        assertThat((int) JsonPath.read(search("/v1/flights" + ROUTE), "$[0].details.changes")).isEqualTo(1);
+        // Delhi to Kochi
+        assertThat((int) JsonPath.read(search("/v1/flights?fromLat=28.61&fromLon=77.21&toLat=9.93&toLon=76.26"
+                + "&date=2027-02-10&travelers=1"), "$[0].details.changes")).isZero();
+    }
+
+    @Test
+    void flightsLeaveFromTheAirportAndNotFromTheMiddleOfTheCity() {
+        Hub airport = Hub.nearestAirport(12.97, 77.59);
+
+        assertThat(airport.city()).isEqualTo("Bengaluru");
+        assertThat(Hub.distanceKm(12.97, 77.59, airport.latitude(), airport.longitude())).isBetween(25.0, 33.0);
+        assertThat(Hub.nearestBusStand(12.97, 77.59).latitude()).isEqualTo(12.97);
     }
 
     @Test
