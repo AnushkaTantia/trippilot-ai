@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.trippilot.booking.OwnBookingService.BookingList;
+import com.trippilot.booking.OwnBookingService.TicketStatus;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -26,9 +27,10 @@ import jakarta.validation.constraints.Size;
 @RequestMapping("/api/v1/trips/{tripId}/own-bookings")
 class OwnBookingController {
 
-    /** Both are optional: ticking something off is enough. */
+    /** Everything is optional: ticking something off is enough. */
     record OwnBookingRequest(@Size(max = 50) String reference,
-            @DecimalMin("0.01") @DecimalMax("10000000") @Digits(integer = 10, fraction = 2) BigDecimal amount) { }
+            @DecimalMin("0.01") @DecimalMax("10000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
+            TicketStatus ticketStatus) { }
 
     private final OwnBookingService bookings;
 
@@ -45,7 +47,8 @@ class OwnBookingController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void save(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @PathVariable Long offerId,
             @Valid @RequestBody OwnBookingRequest request) {
-        bookings.save(jwt.getSubject(), tripId, offerId, request.reference(), request.amount());
+        bookings.save(jwt.getSubject(), tripId, offerId, request.reference(), request.amount(),
+                request.ticketStatus());
     }
 
     @DeleteMapping("/{bookingId}")

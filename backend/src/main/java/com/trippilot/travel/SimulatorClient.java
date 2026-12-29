@@ -25,7 +25,7 @@ import com.trippilot.places.Point;
 @Component
 class SimulatorClient {
 
-    record PlaceRef(String id, String name) { }
+    record PlaceRef(String id, String name, Double stars) { }
 
     record Booking(String reference, String status) { }
 
@@ -91,7 +91,8 @@ class SimulatorClient {
     }
 
     private static List<PlaceRef> refs(List<Place> places) {
-        return places.stream().map(place -> new PlaceRef(place.id(), place.name())).toList();
+        return places.stream().map(place -> new PlaceRef(place.id(), place.name(),
+                place.hotel() == null ? null : place.hotel().stars())).toList();
     }
 
     String book(String offerId, String idempotencyKey) {

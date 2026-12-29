@@ -15,7 +15,7 @@ public class Consents {
      * The day on which the terms or the privacy policy changed in a way that people must agree to again. The texts are
      * in the web app; POLICIES_VERSION in frontend/src/lib/policies.ts must be the same.
      */
-    public static final String VERSION = "2026-12-29";
+    public static final String VERSION = "2026-12-30";
 
     private final JdbcClient jdbc;
     private final Clock clock;

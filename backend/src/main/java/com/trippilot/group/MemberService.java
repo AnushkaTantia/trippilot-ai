@@ -121,6 +121,9 @@ public class MemberService {
             throw new ConflictException("The owner cannot leave the trip. Delete it instead.");
         }
         members.delete(member);
+        jdbc.sql("""
+                DELETE x FROM trip_travellers x JOIN travellers t ON t.id = x.traveller_id
+                WHERE x.trip_id = ? AND t.user_id = ?""").params(tripId, memberId).update();
         if (!userId.equals(memberId)) {
             // Otherwise an old link would let the removed person straight back in.
             jdbc.sql("DELETE FROM trip_invitations WHERE trip_id = ?").param(tripId).update();

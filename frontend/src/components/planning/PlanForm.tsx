@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
+import { useAuth } from '../../context/AuthContext'
 import { DESTINATIONS } from '../../lib/destinations'
 import { EMPTY_REQUEST } from '../../lib/planLink'
 import { today } from '../../lib/trips'
@@ -13,8 +14,9 @@ import type {
 } from '../../types/planning'
 import { chipClass, chosenChipClass, inputClass, labelClass, primaryButton, Problem } from '../ui/basics'
 import NeedsChoice from './NeedsChoice'
+import SavedPeople from './SavedPeople'
 import TownInput from './TownInput'
-import Travellers from './Travellers'
+import Travellers, { type Party } from './Travellers'
 
 const INTERESTS: [Interest, string][] = [
   ['BEACHES', 'Beaches'],
@@ -38,6 +40,7 @@ interface PlanFormProps {
 function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
   const [form, setForm] = useState<PlanRequest>(initial ?? EMPTY_REQUEST)
 
+  const { token } = useAuth()
   const problem = useRef<HTMLDivElement>(null)
 
   // The form is longer than the screen, and the page has moved to its top.
@@ -51,6 +54,11 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
 
   function changeNeeds(needs: Partial<Needs>) {
     setForm((old) => ({ ...old, needs: { ...old.needs, ...needs } }))
+  }
+
+  function changeParty({ travelers, seniors, childAges }: Party) {
+    change('travelers', travelers)
+    changeNeeds({ seniors, childAges })
   }
 
   function submit(event: FormEvent) {
@@ -116,13 +124,15 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
 
       <fieldset>
         <legend className={labelClass}>Who is travelling?</legend>
-        <Travellers
-          value={{ ...form.needs, travelers: form.travelers }}
-          onChange={({ travelers, seniors, childAges }) => {
-            change('travelers', travelers)
-            changeNeeds({ seniors, childAges })
-          }}
-        />
+        {token && (
+          <SavedPeople
+            token={token}
+            startDate={form.startDate}
+            party={{ ...form.needs, travelers: form.travelers }}
+            onChange={changeParty}
+          />
+        )}
+        <Travellers value={{ ...form.needs, travelers: form.travelers }} onChange={changeParty} />
       </fieldset>
 
       <label className={labelClass}>

@@ -8,6 +8,7 @@ import type {
   Itinerary,
   Member,
   Notification,
+  OwnBooking,
   OwnBookingList,
   Preferences,
   Votes,
@@ -44,7 +45,7 @@ export const getOwnBookings = (id: number, token: string) =>
 export const saveOwnBooking = (
   id: number,
   offerId: number,
-  booking: { reference: string | null; amount: number | null },
+  booking: Pick<OwnBooking, 'reference' | 'amount' | 'ticketStatus'>,
   token: string,
 ) => put(`${trip(id)}/own-bookings/offers/${offerId}`, token, booking)
 

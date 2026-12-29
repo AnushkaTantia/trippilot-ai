@@ -45,7 +45,9 @@ http://localhost:8080/swagger-ui.html.
 | `POST /planning/sessions/{id}/approve` | Save the plan as a trip |
 | `GET /trips/{id}/itinerary` | The plan, day by day |
 | `GET /trips/{id}/own-bookings` | What to book on which website, and what is booked |
-| `PUT /trips/{id}/own-bookings/offers/{offerId}` | Tick something off, with booking number and price |
+| `PUT /trips/{id}/own-bookings/offers/{offerId}` | Tick something off, with booking number and price, and for trains `ticketStatus`: `CONFIRMED`, `RAC` or `WAITING` |
+| `GET /users/me/travellers`, `POST ...`, `PUT .../{id}`, `DELETE .../{id}` | People whom somebody saved. `allowed: true` says that they agree |
+| `GET /trips/{id}/travellers`, `PUT .../{travellerId}`, `DELETE .../{travellerId}` | Who comes on a trip. Members add their own people; owners and editors can take out anybody |
 | `POST /trips/{id}/checkouts` | Demo booking only: start to pay. Needs an `Idempotency-Key` header |
 | `POST /checkouts/{id}/payment` | Confirm the payment |
 | `GET /trips/{id}/booking` | Offers, prices and the progress of the bookings |

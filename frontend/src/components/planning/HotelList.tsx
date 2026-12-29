@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { usually } from '../../lib/estimates'
 import { dateRange, money } from '../../lib/format'
 import type { Comfort, HotelOption } from '../../types/planning'
+import HotelFacts from '../hotels/HotelFacts'
+import HotelQuestions from '../hotels/HotelQuestions'
 import { Hint, primaryButton, textButton } from '../ui/basics'
 import { Mark, OptionControls, OptionList } from './OptionControls'
 
@@ -31,11 +33,12 @@ const rooms = (count: number) => (count === 1 ? '1 room' : `${count} rooms`)
 
 interface HotelListProps {
   hotels: HotelOption[]
+  hasChildren: boolean
   onChoose: (id: string) => void
 }
 
 /** Hotels near the destination, with the price for the whole stay. */
-function HotelList({ hotels, onChoose }: HotelListProps) {
+function HotelList({ hotels, hasChildren, onChoose }: HotelListProps) {
   const [comfort, setComfort] = useState<Comfort | 'ALL'>('ALL')
   const [sort, setSort] = useState<Sort>('best')
 
@@ -54,6 +57,11 @@ function HotelList({ hotels, onChoose }: HotelListProps) {
       <p className="font-medium text-slate-900">
         {dateRange(stay.checkIn, stay.checkOut)}, {nights(stay.nights)}, {rooms(stay.rooms)}
       </p>
+      <p className="text-slate-600">
+        Address, phone number and what a hotel has come from an open map. For many hotels it knows only the name.
+        Photos, reviews, room types and the rules for cancelling are behind the links.
+      </p>
+      <HotelQuestions hasChildren={hasChildren} />
       <OptionControls
         filters={[
           ['ALL', 'All'],
@@ -92,16 +100,29 @@ function HotelList({ hotels, onChoose }: HotelListProps) {
                   No steps, says the map
                 </p>
               )}
-              <a
-                href={hotel.priceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`See the real price of ${hotel.name} on Booking.com, opens in a new tab`}
-                className={`${textButton} min-h-11`}
-              >
-                See the real price
-                <ExternalLink aria-hidden className="size-4" />
-              </a>
+              <HotelFacts about={hotel.about} name={hotel.name} />
+              <div className="mt-1 flex flex-wrap gap-x-6">
+                <a
+                  href={hotel.reviewsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Photos and reviews of ${hotel.name} on Google Maps, opens in a new tab`}
+                  className={`${textButton} min-h-11`}
+                >
+                  Photos and reviews
+                  <ExternalLink aria-hidden className="size-4" />
+                </a>
+                <a
+                  href={hotel.priceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Rooms and real prices of ${hotel.name} on Booking.com, opens in a new tab`}
+                  className={`${textButton} min-h-11`}
+                >
+                  Rooms and real prices
+                  <ExternalLink aria-hidden className="size-4" />
+                </a>
+              </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end">
               <div className="sm:text-right">

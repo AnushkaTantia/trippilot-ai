@@ -1,4 +1,4 @@
-import { ChevronDown, CircleQuestionMark, CircleUserRound, LogOut, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, CircleQuestionMark, CircleUserRound, LogOut, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -46,6 +46,10 @@ function AccountMenu() {
           <Link to="/account" onClick={close} className={`${item} mt-2`}>
             <CircleUserRound aria-hidden className="size-5 text-slate-500" />
             My account
+          </Link>
+          <Link to="/travellers" onClick={close} className={item}>
+            <UsersRound aria-hidden className="size-5 text-slate-500" />
+            My travellers
           </Link>
           <Link to="/preferences" onClick={close} className={item}>
             <SlidersHorizontal aria-hidden className="size-5 text-slate-500" />

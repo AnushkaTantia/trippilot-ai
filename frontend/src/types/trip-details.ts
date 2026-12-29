@@ -1,4 +1,5 @@
-import type { PriceRange, TrainRide } from './planning'
+import type { HotelInfo, PriceRange, TrainRide } from './planning'
+import type { Berth, Gender, Meal, Seat } from './travellers'
 
 export interface ItineraryItem {
   id: number
@@ -62,6 +63,30 @@ export interface BookingSite {
   url: string
 }
 
+/** Somebody who comes along. The date of birth is only there for people who may see it. */
+export interface TripTraveller {
+  id: number
+  name: string
+  birthDate: string | null
+  /** On the first day of the trip */
+  age: number
+  gender: Gender
+  berth: Berth | null
+  seat: Seat | null
+  meal: Meal | null
+  savedBy: string
+  mine: boolean
+}
+
+export interface TripTravellers {
+  /** How many people the trip is planned for */
+  places: number
+  travellers: TripTraveller[]
+}
+
+/** With RAC you may travel, with WAITING you may not. */
+export type TicketStatus = 'CONFIRMED' | 'RAC' | 'WAITING'
+
 export interface OwnBooking {
   id: number
   type: string
@@ -69,6 +94,8 @@ export interface OwnBooking {
   startsAt: string
   reference: string | null
   amount: number | null
+  /** Only for trains, and null if nobody said */
+  ticketStatus: TicketStatus | null
 }
 
 export interface ToBook {
@@ -93,6 +120,7 @@ export interface ToBook {
     travelers: number
     childAges: number[]
     trains: TrainRide[]
+    hotel: HotelInfo | null
   }
   /** Set while it is too early to book. */
   opensOn: string | null

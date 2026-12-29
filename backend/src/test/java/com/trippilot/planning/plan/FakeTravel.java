@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import com.trippilot.common.provider.ProviderCalls;
 import com.trippilot.destination.config.GeoapifyProperties;
+import com.trippilot.places.HotelInfo;
 import com.trippilot.places.Place;
 import com.trippilot.places.PlaceKind;
 import com.trippilot.places.PlaceProvider;
@@ -102,7 +103,8 @@ public class FakeTravel implements PlaceProvider {
         for (int i = 1; i <= 12; i++) {
             places.add(new Place(kind + "-" + i, kind + " " + i, kind + " " + i + ", India",
                     center.latitude() + i * 0.004, center.longitude() + (i % 3) * 0.004, "test",
-                    kind == PlaceKind.SIGHTS ? sightsVisit : null));
+                    kind == PlaceKind.SIGHTS ? sightsVisit : null, null, kind != PlaceKind.HOTEL ? null
+                            : new HotelInfo("12 MG Road", null, null, "14:00", null, "+91 484 266 8221", null, null)));
         }
         return places;
     }

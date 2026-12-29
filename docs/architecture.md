@@ -52,6 +52,8 @@ erDiagram
     bookings }o--|| travel_offers : ""
     trips ||--o{ trip_disruptions : ""
     trips ||--o{ trip_expenses : ""
+    trips }o--o{ travellers : "come along"
+    users ||--o{ travellers : "saved"
 ```
 
 - Changing an approved plan writes a new itinerary version; old ones stay.
@@ -80,13 +82,17 @@ erDiagram
 
 People can download what TripPilot knows about them, and delete it.
 
-- **What is deleted:** the account, the profile, preferences, plans, messages to the planner, comments, votes, logins,
+- **What is deleted:** the account, the profile, preferences, saved travellers, plans, messages to the planner, comments, votes, logins,
   and trips without other members.
 - **What others need stays:** a shared trip goes to another member, first to somebody who can edit it. Shared costs,
   bookings of shared trips and payment records stay, on an account without name, address or password.
 - **Other services:** an event tells notification-service, which deletes its messages for this address. Events that are
   sent are deleted after 7 days, and those about accounts at once.
 - **Not covered:** daily backups keep deleted data for a week, until they expire.
+
+**Saved travellers** belong to one account. On a trip, the other members see name, age, gender and wishes. The date of birth
+goes only to owners and editors, who book for all. They leave the trip together with the member who added them. Numbers of ID
+cards are not stored, because nothing here needs them: they are typed on the website where the ticket is sold.
 
 **Consent:** the texts are pages of the web app, and `consents` keeps who agreed to which version and when. The version
 is the same constant in both (`Consents.VERSION` and `lib/policies.ts`, compared by a test). Raise it when people must

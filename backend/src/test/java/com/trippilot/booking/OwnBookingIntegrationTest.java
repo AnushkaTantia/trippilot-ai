@@ -102,6 +102,35 @@ class OwnBookingIntegrationTest extends MySqlTest {
     }
 
     @Test
+    void remembersWhetherATrainTicketIsConfirmed() throws Exception {
+        trip = approveTrip(owner, """
+                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10","endDate":"2027-02-20",
+                 "travelers":2,"transport":"TRAIN"}""");
+        int train = offer("TRAIN");
+        save(owner, train, "{\"reference\":\"4512345678\",\"ticketStatus\":\"WAITING\"}", 204);
+        assertThat(JsonPath.<List<String>>read(list(owner), "$.toBook[*].booking.ticketStatus"))
+                .containsExactly("WAITING");
+        save(owner, train, "{\"reference\":\"4512345678\",\"ticketStatus\":\"CONFIRMED\"}", 204);
+        assertThat(JsonPath.<List<String>>read(list(owner), "$.toBook[*].booking.ticketStatus"))
+                .containsExactly("CONFIRMED");
+
+        // Only trains have a waiting list like this.
+        save(owner, offer("HOTEL"), "{\"ticketStatus\":\"WAITING\"}", 204);
+        assertThat(JsonPath.<List<String>>read(list(owner), "$.toBook[?(@.type == 'HOTEL')].booking.ticketStatus"))
+                .containsExactly((String) null);
+    }
+
+    @Test
+    void knowsHowToReachTheHotel() throws Exception {
+        String list = list(owner);
+
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'HOTEL')].details.hotel.phone"))
+                .containsExactly("+91 484 266 8221");
+        assertThat(JsonPath.<List<String>>read(list, "$.toBook[?(@.type == 'HOTEL')].details.hotel.address"))
+                .containsExactly("12 MG Road");
+    }
+
+    @Test
     void busesAreBookedOnBusSitesAndGetAReminder() throws Exception {
         trip = approveTrip(owner, """
                 {"origin":"Bhubaneswar","destination":"Rayagada","startDate":"2027-02-10","endDate":"2027-02-13",

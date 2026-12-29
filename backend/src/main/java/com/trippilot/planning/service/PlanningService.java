@@ -348,6 +348,9 @@ public class PlanningService {
         // Booking websites ask for the ages again.
         Map<String, Object> details = new LinkedHashMap<>(offer.details());
         details.put("childAges", childAges);
+        if (item.place() != null && item.place().hotel() != null) {
+            details.put("hotel", item.place().hotel());
+        }
         TravelOffer saved = new TravelOffer();
         saved.setTripId(tripId);
         saved.setType(offer.type());
