@@ -40,6 +40,11 @@ starts each day with a well-known sight and goes on to the nearest ones, builds 
 plan is over budget, it tries the next cheaper comfort level. The planning form uses the same code, so it works without AI
 and is easy to test.
 
+**Trains** come from an open timetable that `provider-simulator` keeps in memory. `Timetable` looks for stations near both
+towns, takes the best pair for each train, and combines two trains if none goes the whole way. In a big city people can
+change from one station to another, with more time. A kilometre to the station counts like four minutes on the train, so a
+far station only wins if it saves a lot of time.
+
 The planning tools are also offered through the Model Context Protocol at `/mcp`, so another assistant can plan with
 TripPilot. Saving and booking are not.
 

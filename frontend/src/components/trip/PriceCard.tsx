@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
 
+import { usually } from '../../lib/estimates'
 import { money } from '../../lib/format'
+import type { PriceRange } from '../../types/planning'
 
 interface PriceCardProps {
   total: number
+  /** Between which amounts it usually is */
+  range?: PriceRange | null
   travelers: number
   budget?: number | null
   /** What the money is for. Lines without a price are left out. */
@@ -15,12 +19,13 @@ interface PriceCardProps {
 }
 
 /** What the trip costs, and the next step. Stays in view beside the days. */
-function PriceCard({ total, travelers, budget, costs, action, children }: PriceCardProps) {
+function PriceCard({ total, range, travelers, budget, costs, action, children }: PriceCardProps) {
   const left = budget == null ? null : budget - total
   return (
     <section aria-label="Price" className="rounded-2xl border border-slate-200 bg-white p-5">
       <p className="text-slate-600">Estimated cost</p>
       <p className="text-3xl font-bold tracking-tight text-slate-900">{money(total)}</p>
+      {range && <p className="text-slate-600">{usually(range)}</p>}
       {travelers > 1 && (
         <p className="text-slate-600">{money(total / travelers)} for each person</p>
       )}

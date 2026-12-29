@@ -30,6 +30,9 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 - **Easy to follow.** One page for each day with photos, a map with the same numbers, and the price always in view.
 - **Calculates, never guesses.** The model chooses; ordinary code builds the timetable and adds up the money. Times and
   prices are shown as the estimates they are.
+- **Real trains.** 1,910 long-distance trains with their names, numbers, stops and classes, also with a change on the way,
+  and a link to check each of them.
+- **Honest prices.** What people usually pay, with a low and a high end and the month it was checked.
 - **You choose.** Compare trains, buses, flights, cabs and hotels, pick another one, or leave out what you have
   already, such as your own car. The plan is built again around it.
 - **Every day can be changed by hand.** Take out, add, move and re-time what you do. The planner keeps the times, cabs,
@@ -54,10 +57,12 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 
 | Real | Simulated |
 |---|---|
-| Any town or village in India, with its sights and hotels (OpenStreetMap, or Geoapify with a key) | Trains, buses, flights, rooms, cabs and tables, and their prices |
+| Any town or village in India, with its sights and hotels (OpenStreetMap, or Geoapify with a key) | Which seats, rooms, cabs and tables are free |
 | Forecast and usual weather (Open-Meteo), photos (Wikimedia Commons), how well known a sight is (Wikidata) | Demo bookings and provider delays |
 | Entry fees and opening hours of more than 70 well-known sights, each with its source (`backend/src/main/resources/places`) | |
 | AI planning (OpenAI) | |
+| Names, numbers, stops and classes of trains, with [times from 2016](provider-simulator/timetable) | Times of buses and flights: typical ones |
+| [Fares of trains, average prices of flights and hotels](docs/prices.md) | Prices of buses, cabs and meals: estimates |
 | Links to the websites where you book | Demo payments, or Razorpay in **test mode**: no money moves |
 
 The travel providers are a separate application with its own API, database and control panel. It can be told to fail, to
@@ -91,12 +96,12 @@ flowchart LR
 |---|---|
 | [`backend`](backend) | core-service: a modular Spring Boot application |
 | [`notification-service`](notification-service) | Turns events into notifications, emails and reminders |
-| [`provider-simulator`](provider-simulator) | Stands in for airlines, railways, hotels, cabs and restaurants |
+| [`provider-simulator`](provider-simulator) | Knows the train timetable and usual prices, and stands in for the companies that sell them |
 | [`frontend`](frontend) | React web app |
 | [`infra`](infra) | Docker Compose and Terraform |
 
 **Read more:** [what is new](CHANGELOG.md) · [architecture](docs/architecture.md) · [design of the main flows](docs/design.md) · [API](docs/api/README.md) ·
-[deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
+[prices](docs/prices.md) · [deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
 
 **Built with** Java 21, Spring Boot 4, Spring AI, Spring Security, MySQL, Flyway, Kafka, Redis, Resilience4j, React 19,
 TypeScript, Tailwind CSS, Leaflet, Docker, GitHub Actions and Terraform.

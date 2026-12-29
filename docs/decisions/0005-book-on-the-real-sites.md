@@ -27,4 +27,5 @@ environment, and marked as a demo on screen.
 
 - TripPilot can be public without handling money or tickets.
 - TripPilot does not learn about delays of trips booked elsewhere, so suggested changes only work in the demo for now.
-- Prices and times in a plan are estimates until they come from real sources.
+- Prices and times in a plan are estimates. Trains are real ones from an open timetable, and
+  [prices](../prices.md) are ranges from published averages. People check both on the website where they book.

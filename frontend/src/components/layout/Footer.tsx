@@ -57,6 +57,18 @@ function Footer() {
             own website.
           </p>
           <p>
+            Trains from the open data of{' '}
+            <a
+              href="https://github.com/datameet/railways"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={external}
+            >
+              DataMeet
+            </a>
+            , collected in 2016.
+          </p>
+          <p>
             Maps and places from{' '}
             <a
               href="https://www.openstreetmap.org/copyright"

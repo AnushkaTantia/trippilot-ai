@@ -6,7 +6,7 @@
 |---|---|---|---|
 | core-service (`backend`) | 8080 | Users, trips, plans, bookings, groups | Simulator, OpenAI, Geoapify or OpenStreetMap, Open-Meteo, Wikipedia and Wikimedia Commons, Razorpay, Redis, Kafka |
 | notification-service | 8091 | Notifications, reminders | Kafka, mail server |
-| provider-simulator | 8090 | Offers and bookings of the travel providers | core-service, through webhooks |
+| provider-simulator | 8090 | Train timetable, usual prices, and bookings of the travel providers | core-service, through webhooks |
 
 Each service has its own database. No service reads another one's tables. Why the split is here and not elsewhere:
 [ADR-0002](decisions/0002-hybrid-services.md).
