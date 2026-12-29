@@ -39,10 +39,11 @@ export const HELP: Group[] = [
         id: 'prices',
         question: 'Are the times and prices real?',
         text: [
-          'They are estimates that help you to plan and to compare. The real times and prices are on the website where you book, and they can change every day.',
+          'The trains are real, with their names, numbers and stops. But their times come from an open timetable of 2016, and it does not say on which days a train runs. Every train has a link to check it.',
+          'Prices are what people usually pay, with a low and a high end. For flights and hotels nobody can know them before you search. The real times and prices are on the website where you book, and they can change every day.',
           'Entry fees of well-known sights are checked by hand. Please look again before you go.',
         ],
-        words: 'cost fare correct wrong accurate estimate',
+        words: 'cost fare correct wrong accurate estimate range timetable old number',
       },
       {
         id: 'change',

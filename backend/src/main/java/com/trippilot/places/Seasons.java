@@ -20,7 +20,7 @@ public class Seasons {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MM-dd");
 
     record Season(String place, double lat, double lon, double km, String from, String to, Boolean closed,
-            String tip) {
+            Boolean roadsClosed, String tip) {
 
         private boolean isAt(Point point) {
             return point.distanceTo(new Point(lat, lon)) <= km;
@@ -51,6 +51,13 @@ public class Seasons {
     public Optional<String> whyClosed(Point point, LocalDate from, LocalDate to) {
         return seasons.stream().filter(season -> Boolean.TRUE.equals(season.closed()) && season.isAt(point))
                 .filter(season -> from.datesUntil(to.plusDays(1)).allMatch(season::contains))
+                .map(Season::tip).findFirst();
+    }
+
+    /** Why nobody can go from one of these points to the other by road on this day. */
+    public Optional<String> whyNoRoad(Point from, Point to, LocalDate date) {
+        return seasons.stream().filter(season -> Boolean.TRUE.equals(season.roadsClosed()) && season.contains(date))
+                .filter(season -> season.isAt(from) != season.isAt(to))
                 .map(Season::tip).findFirst();
     }
 

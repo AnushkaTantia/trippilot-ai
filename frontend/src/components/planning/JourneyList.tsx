@@ -1,9 +1,11 @@
 import { ArrowRight, Check, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
+import { usually } from '../../lib/estimates'
 import { duration, money, shortDate, time } from '../../lib/format'
 import type { Fare, JourneyOption } from '../../types/planning'
 import { TypeIcon } from '../trip/icons'
+import { TrainChecks, TrainNames } from '../trip/Trains'
 import { Hint, inputClass, textButton } from '../ui/basics'
 import { Mark, OptionControls, OptionList } from './OptionControls'
 
@@ -60,6 +62,7 @@ function FareButton({ fare, current, onChoose }: FareButtonProps) {
     >
       <span className="text-slate-700">{fare.name}</span>
       <span className="text-lg font-bold text-slate-900">{money(fare.price)}</span>
+      {fare.range && <span className="text-sm text-slate-600">{usually(fare.range)}</span>}
       {fare.chosen ? (
         <span className="flex items-center gap-1 text-sm font-semibold text-brand-800">
           <Check aria-hidden className="size-4" />
@@ -157,6 +160,7 @@ function JourneyList({ journeys, onChoose }: JourneyListProps) {
                       </span>
                     )}
                   </h3>
+                  <TrainNames trains={journey.trains} />
                   <p className="text-slate-700">
                     {NAMES[journey.type]}, {journey.from} to {journey.to}, {shortDate(departure)}
                   </p>
@@ -165,13 +169,16 @@ function JourneyList({ journeys, onChoose }: JourneyListProps) {
                     {journey.type !== 'CAB' &&
                       `, about ${duration(Math.round(journey.doorToDoorMinutes / 15) * 15)} from door to door`}
                   </p>
+                  {journey.type === 'FLIGHT' && !journey.isDirect && (
+                    <p className="text-slate-600">Usually no direct flight, you change once</p>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {journey === lowest && <Mark>Cheapest</Mark>}
                   {journey === shortest && <Mark>Fastest</Mark>}
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+              <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
                 {journey.fares.map((fare) => (
                   <FareButton
                     key={fare.key}
@@ -181,6 +188,11 @@ function JourneyList({ journeys, onChoose }: JourneyListProps) {
                   />
                 ))}
               </div>
+              {journey.trains.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-x-6">
+                  <TrainChecks trains={journey.trains} />
+                </div>
+              )}
               {journey.priceUrl && (
                 <a
                   href={journey.priceUrl}

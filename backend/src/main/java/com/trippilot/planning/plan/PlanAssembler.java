@@ -49,6 +49,7 @@ import com.trippilot.planning.plan.TripPlan.ItemType;
 import com.trippilot.travel.CabProvider;
 import com.trippilot.travel.HotelProvider;
 import com.trippilot.travel.Offer;
+import com.trippilot.travel.TrainRide;
 
 /**
  * Builds a door-to-door plan from real options. This is ordinary code, not AI: it guarantees that
@@ -140,7 +141,8 @@ public class PlanAssembler {
                 .map(plan -> new Alternative(plan.comfort(), plan.total())).toList();
 
         return new TripPlan(chosen.title(), request, chosen.origin(), chosen.destination(),
-                chosen.comfort(), chosen.days(), chosen.costs(), chosen.total(), chosen.currency(),
+                chosen.comfort(), chosen.days(), chosen.costs(), chosen.total(), chosen.range(),
+                chosen.currency(),
                 alternatives, warnings, chosen.climate());
     }
 
@@ -360,7 +362,8 @@ public class PlanAssembler {
         RoundTrip trip = journeys.plan(request, found.journeys(), home, destination).orElseGet(() -> {
             RoundTrip other = journeys.plan(request.withTransport(Transport.ANY), found.journeys(), home, destination)
                     .orElseThrow(() -> new IllegalArgumentException(
-                            "This journey needs more time. Add a day or two to your trip."));
+                            seasons.whyNoRoad(home, destination, request.startDate())
+                                    .orElse("This journey needs more time. Add a day or two to your trip.")));
             warnings.add("Going by %s does not fit this trip, so we chose another way to travel."
                     .formatted(request.transport() == Transport.ROAD ? "car"
                             : request.transport().name().toLowerCase(Locale.ROOT)));
@@ -395,7 +398,8 @@ public class PlanAssembler {
                 ? new Item(ItemType.STAY, Category.STAY, "Arrive where you stay", NOT_IN_COSTS, atHotel,
                         atHotel.plusMinutes(30), null, BigDecimal.ZERO, CostSource.NONE, null)
                 : new Item(ItemType.STAY, Category.STAY, "Check in at " + hotel.name(),
-                        count(room.number("nights"), "night") + ", " + count(room.number("rooms"), "room"),
+                        count(room.number("nights"), "night") + ", " + count(room.number("rooms"), "room")
+                                + usually(room),
                         atHotel, atHotel.plusMinutes(30), hotel, room.price(), CostSource.PROVIDER, room));
         if (room != null && atHotel.getHour() < 12 && checkIn.equals(atHotel.toLocalDate())) {
             warnings.add("You arrive before noon. Ask the hotel for early check-in.");
@@ -413,6 +417,10 @@ public class PlanAssembler {
             warnings.add("Not in this plan because of the steps or the long walk: %s."
                     .formatted(String.join(", ", leftOut)));
         }
+        if (Stream.of(out, back).anyMatch(journey -> !journey.isOwn() && !journey.offer().trains().isEmpty())) {
+            warnings.add("The train times come from an older timetable, and some trains do not run every day. "
+                    + "Check your train on your day before you book.");
+        }
         warnings.addAll(FamilyTips.of(request, Stream.of(out.offer(), back.offer(), room)
                 .filter(Objects::nonNull).map(Offer::type).collect(Collectors.toSet())));
         ownParts(choices).ifPresent(warnings::add);
@@ -426,7 +434,7 @@ public class PlanAssembler {
                 "%s to %s, %d days".formatted(found.home().name(), found.destination().name(),
                         ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1),
                 request, found.home(), found.destination(), request.comfort(),
-                days(request, found, items), costs, total, "INR", List.of(), warnings,
+                days(request, found, items), costs, total, PriceRanges.of(items, total), "INR", List.of(), warnings,
                 found.climate());
     }
 
@@ -542,11 +550,21 @@ public class PlanAssembler {
     private static Item mainLeg(Journey journey, String from, String to) {
         Offer offer = journey.offer();
         String title = journey.byRoad() ? "Drive from " + from + " to " + to : offer.title();
-        // Times are examples until they come from a real timetable, so no number of a train, bus or flight is shown.
-        String note = (journey.byRoad() ? offer.title() : offer.text("travelClass"))
-                + ". Arrives about " + ARRIVAL.format(journey.arrival());
+        List<String> parts = new ArrayList<>();
+        if (!offer.trains().isEmpty()) {
+            parts.add(TrainRide.describe(offer.trains()));
+        } else if (offer.number("changes") > 0) {
+            parts.add("There is usually no direct flight, so you change once");
+        }
+        parts.add(journey.byRoad() ? offer.title() : offer.text("travelClass"));
+        parts.add("Arrives about " + ARRIVAL.format(journey.arrival()));
+        String note = String.join(". ", parts) + usually(offer);
         return new Item(ItemType.TRAVEL, Category.TRANSPORT, title, note, journey.departure(),
                 journey.arrival(), null, offer.price(), CostSource.PROVIDER, offer);
+    }
+
+    private static String usually(Offer offer) {
+        return offer.range() == null ? "" : ". Usually " + offer.range();
     }
 
     private Item cab(PlanRequest request, String way, LocalDateTime pickup, Route route, Place place,

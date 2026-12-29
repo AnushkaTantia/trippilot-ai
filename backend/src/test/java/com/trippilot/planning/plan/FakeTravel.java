@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -68,9 +69,11 @@ public class FakeTravel implements PlaceProvider {
                 return Optional.ofNullable(climate);
             }
         };
-        JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::buses, this::cabs, routes);
+        Seasons seasons = new Seasons(new JsonMapper());
+        JourneyPlanner journeys = new JourneyPlanner(this::flights, this::trains, this::buses, this::cabs, routes,
+                seasons);
         return new PlanAssembler(this, routes, weather, journeys, this::hotels, this::cabs,
-                new SightseeingPlanner(this::cabs, this::tables), new Seasons(new JsonMapper()), CLOCK);
+                new SightseeingPlanner(this::cabs, this::tables), seasons, CLOCK);
     }
 
     @Override
@@ -80,6 +83,7 @@ public class FakeTravel implements PlaceProvider {
             case "Kochi", "Cochin" -> List.of(place("kochi", "Kochi", KOCHI));
             case "Rayagada" -> List.of(place("rayagada", text, RAYAGADA));
             case "Koraput" -> List.of(place("koraput", text, KORAPUT));
+            case "Leh" -> List.of(place("leh", text, new Point(34.153, 77.577)));
             case "Kedarnath" -> List.of(place("kedarnath", text, new Point(30.735, 79.067)));
             default -> List.of();
         };
@@ -140,11 +144,20 @@ public class FakeTravel implements PlaceProvider {
 
     private static Offer journey(OfferType type, String travelClass, LocalDateTime departure, int hours,
             int price, Point from, Point to, Party party) {
-        return offer(type, type + " " + travelClass, price * party.travelers(), Map.of(
-                "number", "X1", "travelClass", travelClass, "fromCity", "A", "toCity", "B",
+        String arrival = departure.plusHours(hours).toString();
+        int total = price * party.travelers();
+        Map<String, Object> details = new HashMap<>(Map.of(
+                "travelClass", travelClass, "fromCity", "A", "toCity", "B",
                 "fromLatitude", from.latitude() + 0.05, "fromLongitude", from.longitude(),
                 "toLatitude", to.latitude() + 0.05, "toLongitude", to.longitude(),
-                "departure", departure.toString(), "arrival", departure.plusHours(hours).toString()));
+                "departure", departure.toString(), "arrival", arrival));
+        details.put("priceLow", total * 0.8);
+        details.put("priceHigh", total * 1.5);
+        if (type == OfferType.TRAIN) {
+            details.put("trains", List.of(Map.of("number", "12345", "name", "Test Express", "from", "A", "to", "B",
+                    "departure", departure.toString(), "arrival", arrival)));
+        }
+        return offer(type, type + " " + travelClass, total, details);
     }
 
     List<Offer> hotels(List<Place> hotels, LocalDate checkIn, LocalDate checkOut, Party party) {

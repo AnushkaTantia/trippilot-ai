@@ -103,10 +103,11 @@ final class OptionLists {
                 journey.departure().toLocalDate(), request.party().adults(), request.needs().childAges().size());
         return new JourneyOption(offer.type(), from, to, journey.departure(), journey.arrival(),
                 ChronoUnit.MINUTES.between(journey.departure(), journey.arrival()),
-                JourneyPlanner.doorToDoorMinutes(journey, start, end), priceUrl,
+                JourneyPlanner.doorToDoorMinutes(journey, start, end), priceUrl, offer.trains(),
+                offer.number("changes") == 0,
                 classes.stream().sorted(Comparator.comparing(one -> one.offer().price()))
                         .map(one -> new Fare(one.key(), Journey.name(one.offer()), one.offer().price(),
-                                inPlan.contains(one.key()))).toList());
+                                one.offer().range(), inPlan.contains(one.key()))).toList());
     }
 
     /** The comfort of the plan first, and then the shortest way into town. */
@@ -130,10 +131,11 @@ final class OptionLists {
     private HotelOption hotel(Offer room, Place place, LocalDate checkIn, LocalDate checkOut, Set<String> inPlan) {
         int rooms = (int) room.number("rooms");
         return new HotelOption(place.id(), place.name(), Math.round(place.point().distanceTo(destination) * 10) / 10.0,
-                Comfort.valueOf(room.text("comfort")), checkIn, checkOut, (int) room.number("nights"), rooms,
+                Comfort.valueOf(room.text("comfort")), !"false".equals(room.text("levelKnown")), checkIn, checkOut,
+                (int) room.number("nights"), rooms,
                 room.price().divide(BigDecimal.valueOf(Math.max(1, room.number("nights"))), 2,
                         RoundingMode.HALF_UP),
-                room.price(), Walk.to(place) == Walk.STEP_FREE,
+                room.price(), room.range(), Walk.to(place) == Walk.STEP_FREE,
                 BookingSites.hotel(place.name(), plan.destination().name(), checkIn, checkOut, rooms,
                         request.party().adults(), request.needs().childAges()),
                 inPlan.contains(place.id()));

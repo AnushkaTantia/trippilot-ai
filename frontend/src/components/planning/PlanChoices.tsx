@@ -71,6 +71,11 @@ function PlanChoices({ plan, load, change, open, onOpen }: PlanChoicesProps) {
                 <p className="text-lg font-semibold leading-snug text-slate-900">
                   {item.title.replace(/^Check in at /, '')}
                 </p>
+                {item.offer?.details.trains?.map(({ number, name }) => (
+                  <p key={number} className="text-slate-700">
+                    {number} {name}
+                  </p>
+                ))}
                 <p className="text-slate-600">
                   {shortDate(item.start)}, {time(item.start)}
                   {item.cost > 0 && `, about ${money(item.cost)}`}

@@ -2,89 +2,90 @@ package com.trippilot.simulator;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.Map;
 
 /**
- * An Indian town where long journeys start and end. Every one of them has a bus stand. Coordinates are approximate.
+ * An Indian town with a bus stand, and often with an airport. Railway stations are in
+ * {@link Timetable}. Coordinates are approximate.
  *
  * @param hills the road climbs up to it, so buses are slow
  */
-public record Hub(String city, double latitude, double longitude, boolean airport, boolean station, boolean hills) {
+public record Hub(String city, double latitude, double longitude, boolean airport, boolean hills) {
 
     static final List<Hub> ALL = List.of(
-            both("Delhi", 28.61, 77.21), both("Mumbai", 19.08, 72.88),
-            both("Bengaluru", 12.97, 77.59), both("Chennai", 13.08, 80.27),
-            both("Hyderabad", 17.39, 78.49), both("Kolkata", 22.57, 88.36),
-            both("Pune", 18.52, 73.86), both("Ahmedabad", 23.02, 72.57),
-            both("Jaipur", 26.91, 75.79), both("Udaipur", 24.58, 73.71),
-            both("Jodhpur", 26.24, 73.02), both("Goa", 15.27, 73.96),
-            both("Kochi", 9.97, 76.28), both("Thiruvananthapuram", 8.52, 76.94),
-            both("Kozhikode", 11.25, 75.78), both("Bhubaneswar", 20.27, 85.84),
-            both("Lucknow", 26.85, 80.95), both("Varanasi", 25.32, 82.99),
-            both("Patna", 25.59, 85.14), both("Gaya", 24.80, 85.00),
-            both("Ranchi", 23.34, 85.31), both("Raipur", 21.25, 81.63),
-            both("Nagpur", 21.15, 79.09), both("Indore", 22.72, 75.86),
-            both("Bhopal", 23.26, 77.41), both("Surat", 21.17, 72.83),
-            both("Vadodara", 22.31, 73.18), both("Rajkot", 22.30, 70.80),
-            both("Chandigarh", 30.73, 76.78), both("Amritsar", 31.63, 74.87),
-            both("Jammu", 32.73, 74.87), both("Dehradun", 30.32, 78.03),
-            both("Agra", 27.18, 78.01), both("Guwahati", 26.14, 91.74),
-            both("Siliguri", 26.70, 88.40), both("Visakhapatnam", 17.69, 83.22),
-            both("Vijayawada", 16.51, 80.65), both("Tirupati", 13.63, 79.42),
-            both("Madurai", 9.93, 78.12), both("Coimbatore", 11.02, 76.96),
-            both("Mangaluru", 12.91, 74.86),
-            both("Prayagraj", 25.45, 81.83), both("Kanpur", 26.45, 80.35),
-            both("Ayodhya", 26.79, 82.20), both("Gorakhpur", 26.76, 83.37),
-            both("Bareilly", 28.34, 79.41), both("Gwalior", 26.22, 78.18),
-            both("Jabalpur", 23.16, 79.95), both("Khajuraho", 24.85, 79.93),
-            both("Jaisalmer", 26.91, 70.92), both("Bikaner", 28.01, 73.32),
-            both("Bhuj", 23.25, 69.67), both("Jamnagar", 22.47, 70.07),
-            both("Chhatrapati Sambhajinagar", 19.86, 75.31), both("Kolhapur", 16.70, 74.24),
-            both("Nashik", 19.95, 73.84), both("Hubballi", 15.35, 75.14),
-            both("Belagavi", 15.86, 74.51), both("Kannur", 11.87, 75.37),
-            both("Tiruchirappalli", 10.80, 78.69), both("Rajahmundry", 17.00, 81.78),
-            both("Darbhanga", 26.15, 85.90), both("Jharsuguda", 21.86, 84.03),
-            both("Dibrugarh", 27.47, 94.91), both("Silchar", 24.83, 92.78),
-            both("Agartala", 23.83, 91.28), both("Dimapur", 25.91, 93.73),
-            both("Itanagar", 27.10, 93.69),
+            city("Delhi", 28.61, 77.21), city("Mumbai", 19.08, 72.88),
+            city("Bengaluru", 12.97, 77.59), city("Chennai", 13.08, 80.27),
+            city("Hyderabad", 17.39, 78.49), city("Kolkata", 22.57, 88.36),
+            city("Pune", 18.52, 73.86), city("Ahmedabad", 23.02, 72.57),
+            city("Jaipur", 26.91, 75.79), city("Udaipur", 24.58, 73.71),
+            city("Jodhpur", 26.24, 73.02), city("Goa", 15.27, 73.96),
+            city("Kochi", 9.97, 76.28), city("Thiruvananthapuram", 8.52, 76.94),
+            city("Kozhikode", 11.25, 75.78), city("Bhubaneswar", 20.27, 85.84),
+            city("Lucknow", 26.85, 80.95), city("Varanasi", 25.32, 82.99),
+            city("Patna", 25.59, 85.14), city("Gaya", 24.80, 85.00),
+            city("Ranchi", 23.34, 85.31), city("Raipur", 21.25, 81.63),
+            city("Nagpur", 21.15, 79.09), city("Indore", 22.72, 75.86),
+            city("Bhopal", 23.26, 77.41), city("Surat", 21.17, 72.83),
+            city("Vadodara", 22.31, 73.18), city("Rajkot", 22.30, 70.80),
+            city("Chandigarh", 30.73, 76.78), city("Amritsar", 31.63, 74.87),
+            city("Jammu", 32.73, 74.87), city("Dehradun", 30.32, 78.03),
+            city("Agra", 27.18, 78.01), city("Guwahati", 26.14, 91.74),
+            city("Siliguri", 26.70, 88.40), city("Visakhapatnam", 17.69, 83.22),
+            city("Vijayawada", 16.51, 80.65), city("Tirupati", 13.63, 79.42),
+            city("Madurai", 9.93, 78.12), city("Coimbatore", 11.02, 76.96),
+            city("Mangaluru", 12.91, 74.86),
+            city("Prayagraj", 25.45, 81.83), city("Kanpur", 26.45, 80.35),
+            city("Ayodhya", 26.79, 82.20), city("Gorakhpur", 26.76, 83.37),
+            city("Bareilly", 28.34, 79.41), city("Gwalior", 26.22, 78.18),
+            city("Jabalpur", 23.16, 79.95), city("Khajuraho", 24.85, 79.93),
+            city("Jaisalmer", 26.91, 70.92), city("Bikaner", 28.01, 73.32),
+            city("Bhuj", 23.25, 69.67), city("Jamnagar", 22.47, 70.07),
+            city("Chhatrapati Sambhajinagar", 19.86, 75.31), city("Kolhapur", 16.70, 74.24),
+            city("Nashik", 19.95, 73.84), city("Hubballi", 15.35, 75.14),
+            city("Belagavi", 15.86, 74.51), city("Kannur", 11.87, 75.37),
+            city("Tiruchirappalli", 10.80, 78.69), city("Rajahmundry", 17.00, 81.78),
+            city("Darbhanga", 26.15, 85.90), city("Jharsuguda", 21.86, 84.03),
+            city("Dibrugarh", 27.47, 94.91), city("Silchar", 24.83, 92.78),
+            city("Agartala", 23.83, 91.28), city("Dimapur", 25.91, 93.73),
+            city("Itanagar", 27.10, 93.69),
             airport("Imphal", 24.76, 93.90), airport("Aizawl", 23.84, 92.62),
             airport("Shillong", 25.70, 91.98), airport("Dharamshala", 32.17, 76.26),
-            station("Rourkela", 22.23, 84.86), station("Sambalpur", 21.47, 83.98),
-            station("Cuttack", 20.47, 85.89), station("Balasore", 21.50, 86.92),
-            station("Berhampur", 19.30, 84.80), station("Rayagada", 19.17, 83.42),
-            station("Koraput", 18.81, 82.72), station("Jagdalpur", 19.09, 82.02),
-            station("Bilaspur", 22.08, 82.15), station("Dhanbad", 23.79, 86.43),
-            station("Asansol", 23.69, 86.97), station("Kharagpur", 22.34, 87.32),
-            station("Digha", 21.63, 87.51), station("Malda", 25.01, 88.13),
-            station("Cooch Behar", 26.32, 89.45), station("Muzaffarpur", 26.12, 85.38),
-            station("Bhagalpur", 25.24, 86.97), station("Jhansi", 25.44, 78.55),
-            station("Moradabad", 28.83, 78.77), station("Meerut", 28.98, 77.67),
-            station("Mathura", 27.48, 77.67), station("Satna", 24.57, 80.83),
-            station("Ujjain", 23.18, 75.78), station("Kota", 25.22, 75.88),
-            station("Ajmer", 26.46, 74.64), station("Abu Road", 24.48, 72.78),
-            station("Dwarka", 22.24, 68.97), station("Veraval", 20.91, 70.37),
-            station("Bhavnagar", 21.77, 72.15), station("Shirdi", 19.77, 74.48),
-            station("Solapur", 17.66, 75.91), station("Nanded", 19.15, 77.32),
-            station("Amravati", 20.93, 77.75), station("Ratnagiri", 16.99, 73.35),
-            station("Hosapete", 15.27, 76.39), station("Shivamogga", 13.93, 75.57),
-            station("Thrissur", 10.52, 76.21), station("Tirunelveli", 8.73, 77.70),
-            station("Kanniyakumari", 8.09, 77.55), station("Thanjavur", 10.78, 79.14),
-            station("Salem", 11.66, 78.11), station("Puducherry", 11.93, 79.83),
-            station("Mettupalayam", 11.30, 76.94), station("Warangal", 17.97, 79.60),
-            station("Nellore", 14.45, 79.99), station("Kurnool", 15.83, 78.04),
-            station("Pathankot", 32.27, 75.65), station("Shimla", 31.10, 77.17),
-            station("Ludhiana", 30.90, 75.85), station("Hisar", 29.15, 75.72),
-            station("Katra", 32.99, 74.93), station("Kathgodam", 29.27, 79.54),
+            town("Rourkela", 22.23, 84.86), town("Sambalpur", 21.47, 83.98),
+            town("Cuttack", 20.47, 85.89), town("Balasore", 21.50, 86.92),
+            town("Berhampur", 19.30, 84.80), town("Rayagada", 19.17, 83.42),
+            town("Koraput", 18.81, 82.72), town("Jagdalpur", 19.09, 82.02),
+            town("Bilaspur", 22.08, 82.15), town("Dhanbad", 23.79, 86.43),
+            town("Asansol", 23.69, 86.97), town("Kharagpur", 22.34, 87.32),
+            town("Digha", 21.63, 87.51), town("Malda", 25.01, 88.13),
+            town("Cooch Behar", 26.32, 89.45), town("Muzaffarpur", 26.12, 85.38),
+            town("Bhagalpur", 25.24, 86.97), town("Jhansi", 25.44, 78.55),
+            town("Moradabad", 28.83, 78.77), town("Meerut", 28.98, 77.67),
+            town("Mathura", 27.48, 77.67), town("Satna", 24.57, 80.83),
+            town("Ujjain", 23.18, 75.78), town("Kota", 25.22, 75.88),
+            town("Ajmer", 26.46, 74.64), town("Abu Road", 24.48, 72.78),
+            town("Dwarka", 22.24, 68.97), town("Veraval", 20.91, 70.37),
+            town("Bhavnagar", 21.77, 72.15), town("Shirdi", 19.77, 74.48),
+            town("Solapur", 17.66, 75.91), town("Nanded", 19.15, 77.32),
+            town("Amravati", 20.93, 77.75), town("Ratnagiri", 16.99, 73.35),
+            town("Hosapete", 15.27, 76.39), town("Shivamogga", 13.93, 75.57),
+            town("Thrissur", 10.52, 76.21), town("Tirunelveli", 8.73, 77.70),
+            town("Kanniyakumari", 8.09, 77.55), town("Thanjavur", 10.78, 79.14),
+            town("Salem", 11.66, 78.11), town("Puducherry", 11.93, 79.83),
+            town("Mettupalayam", 11.30, 76.94), town("Warangal", 17.97, 79.60),
+            town("Nellore", 14.45, 79.99), town("Kurnool", 15.83, 78.04),
+            town("Pathankot", 32.27, 75.65), town("Shimla", 31.10, 77.17),
+            town("Ludhiana", 30.90, 75.85), town("Hisar", 29.15, 75.72),
+            town("Katra", 32.99, 74.93), town("Kathgodam", 29.27, 79.54),
             airport("Srinagar", 34.08, 74.80),
             airport("Leh", 34.15, 77.58),
             airport("Kullu", 31.88, 77.15),
             airport("Port Blair", 11.62, 92.73),
-            station("Haridwar", 29.95, 78.16),
-            station("Kalka", 30.84, 76.93),
-            station("Mysuru", 12.30, 76.64),
-            station("Jamshedpur", 22.80, 86.20),
-            station("Puri", 19.81, 85.83),
-            station("Rameswaram", 9.29, 79.31),
+            town("Haridwar", 29.95, 78.16),
+            town("Kalka", 30.84, 76.93),
+            town("Mysuru", 12.30, 76.64),
+            town("Jamshedpur", 22.80, 86.20),
+            town("Puri", 19.81, 85.83),
+            town("Rameswaram", 9.29, 79.31),
             // Towns that people reach by bus, because the railway ends far away.
             hillTown("Munnar", 10.09, 77.06), hillTown("Kumily", 9.61, 77.17),
             hillTown("Ooty", 11.41, 76.70), hillTown("Kodaikanal", 10.24, 77.49),
@@ -113,42 +114,69 @@ public record Hub(String city, double latitude, double longitude, boolean airpor
             town("Daman", 20.41, 72.83), town("Tezpur", 26.63, 92.80),
             town("Kaziranga", 26.64, 93.60));
 
-    private static Hub both(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, true, true, false);
+    private record Place(double latitude, double longitude) { }
+
+    /** Airports more than 7 km from the middle of their city. People miss a flight if the way there is too short. */
+    private static final Map<String, Place> FAR_AIRPORTS = Map.ofEntries(
+            Map.entry("Delhi", new Place(28.56, 77.10)), Map.entry("Bengaluru", new Place(13.20, 77.71)),
+            Map.entry("Chennai", new Place(12.99, 80.17)), Map.entry("Hyderabad", new Place(17.24, 78.43)),
+            Map.entry("Kolkata", new Place(22.65, 88.45)), Map.entry("Pune", new Place(18.58, 73.92)),
+            Map.entry("Ahmedabad", new Place(23.07, 72.63)), Map.entry("Jaipur", new Place(26.82, 75.81)),
+            Map.entry("Udaipur", new Place(24.62, 73.90)), Map.entry("Goa", new Place(15.38, 73.83)),
+            Map.entry("Kochi", new Place(10.15, 76.39)), Map.entry("Kozhikode", new Place(11.14, 75.95)),
+            Map.entry("Lucknow", new Place(26.76, 80.89)), Map.entry("Varanasi", new Place(25.45, 82.86)),
+            Map.entry("Gaya", new Place(24.74, 84.95)), Map.entry("Raipur", new Place(21.18, 81.74)),
+            Map.entry("Nagpur", new Place(21.09, 79.05)), Map.entry("Bhopal", new Place(23.29, 77.34)),
+            Map.entry("Surat", new Place(21.11, 72.74)), Map.entry("Rajkot", new Place(22.39, 71.02)),
+            Map.entry("Amritsar", new Place(31.71, 74.80)), Map.entry("Dehradun", new Place(30.19, 78.18)),
+            Map.entry("Guwahati", new Place(26.11, 91.59)), Map.entry("Siliguri", new Place(26.68, 88.33)),
+            Map.entry("Vijayawada", new Place(16.53, 80.80)), Map.entry("Tirupati", new Place(13.63, 79.54)),
+            Map.entry("Madurai", new Place(9.84, 78.09)), Map.entry("Coimbatore", new Place(11.03, 77.04)),
+            Map.entry("Prayagraj", new Place(25.44, 81.73)), Map.entry("Kanpur", new Place(26.40, 80.41)),
+            Map.entry("Gorakhpur", new Place(26.74, 83.45)), Map.entry("Bareilly", new Place(28.42, 79.45)),
+            Map.entry("Gwalior", new Place(26.29, 78.23)), Map.entry("Jabalpur", new Place(23.18, 80.05)),
+            Map.entry("Bikaner", new Place(28.07, 73.21)), Map.entry("Belagavi", new Place(15.86, 74.62)),
+            Map.entry("Kannur", new Place(11.92, 75.55)), Map.entry("Rajahmundry", new Place(17.11, 81.82)),
+            Map.entry("Dibrugarh", new Place(27.48, 95.02)), Map.entry("Silchar", new Place(24.91, 92.98)),
+            Map.entry("Itanagar", new Place(26.97, 93.64)), Map.entry("Nashik", new Place(20.12, 73.91)),
+            Map.entry("Chhatrapati Sambhajinagar", new Place(19.86, 75.40)),
+            Map.entry("Srinagar", new Place(33.99, 74.77)));
+
+    private static final List<Hub> AIRPORTS = ALL.stream().filter(Hub::airport).map(Hub::atItsAirport).toList();
+
+    private Hub atItsAirport() {
+        Place place = FAR_AIRPORTS.get(city);
+        return place == null ? this : new Hub(city, place.latitude, place.longitude, airport, hills);
+    }
+
+    private static Hub city(String city, double latitude, double longitude) {
+        return new Hub(city, latitude, longitude, true, false);
     }
 
     /** Where only planes go, there are mountains. */
     private static Hub airport(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, true, false, true);
-    }
-
-    private static Hub station(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, false, true, false);
+        return new Hub(city, latitude, longitude, true, true);
     }
 
     private static Hub town(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, false, false, false);
+        return new Hub(city, latitude, longitude, false, false);
     }
 
     private static Hub hillTown(String city, double latitude, double longitude) {
-        return new Hub(city, latitude, longitude, false, false, true);
+        return new Hub(city, latitude, longitude, false, true);
     }
 
+    /** At the place of the airport itself, not in the middle of the city. */
     static Hub nearestAirport(double latitude, double longitude) {
-        return nearest(latitude, longitude, Hub::airport);
-    }
-
-    static Hub nearestStation(double latitude, double longitude) {
-        return nearest(latitude, longitude, Hub::station);
+        return nearest(AIRPORTS, latitude, longitude);
     }
 
     static Hub nearestBusStand(double latitude, double longitude) {
-        return nearest(latitude, longitude, hub -> true);
+        return nearest(ALL, latitude, longitude);
     }
 
-    private static Hub nearest(double latitude, double longitude, Predicate<Hub> filter) {
-        return ALL.stream()
-                .filter(filter)
+    private static Hub nearest(List<Hub> hubs, double latitude, double longitude) {
+        return hubs.stream()
                 .min(Comparator.comparingDouble(hub ->
                         distanceKm(latitude, longitude, hub.latitude, hub.longitude)))
                 .orElseThrow();

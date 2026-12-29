@@ -4,6 +4,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
+import { usually } from '../../lib/estimates'
 import { money, shortDate, time } from '../../lib/format'
 import { party } from '../../lib/needs'
 import {
@@ -24,6 +25,7 @@ import {
   textButton,
 } from '../ui/basics'
 import { TypeIcon } from './icons'
+import { TrainChecks, TrainNames } from './Trains'
 
 /** What to type on the website, in the order most sites ask for it. */
 function facts({ type, details }: ToBook): [string, string][] {
@@ -55,11 +57,17 @@ function facts({ type, details }: ToBook): [string, string][] {
 }
 
 const TIPS: Record<string, string> = {
-  TRAIN: 'Pick any train that leaves near this time. If your timing changes a lot, plan the trip again.',
+  TRAIN: 'Our train times are from an older timetable, and some trains do not run every day. Check it first. If it does not run, pick another one that leaves near this time.',
   BUS: 'Choose your date on the website, and any bus that leaves near this time. If you find none, ask at the bus stand: many government buses sell tickets only there.',
   FLIGHT: 'Pick any flight that leaves near this time.',
   HOTEL: 'If this hotel is full or not listed, any hotel in the same area fits your plan.',
   CAB: 'Book an outstation cab for this ride.',
+}
+
+/** The official one. It cannot be opened with a train filled in. */
+const ENQUIRY: BookingSite = {
+  name: 'Indian Railways train enquiry',
+  url: 'https://enquiry.indianrail.gov.in/mntes/',
 }
 
 interface SiteLinkProps {
@@ -92,6 +100,7 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [copied, setCopied] = useState(false)
   const { booking } = item
+  const { trains } = item.details
   const rows = facts(item)
   const [first, ...others] = item.sites
 
@@ -124,7 +133,11 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
   }
 
   async function copy() {
-    const text = [item.title, ...rows.map(([label, value]) => `${label}: ${value}`)]
+    const text = [
+      item.title,
+      ...trains.map(({ number, name }) => `Train: ${number} ${name}`),
+      ...rows.map(([label, value]) => `${label}: ${value}`),
+    ]
     try {
       await navigator.clipboard.writeText(text.join('\n'))
       setCopied(true)
@@ -147,8 +160,13 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
           <p className="mt-0.5 text-slate-600">
             {booking?.amount != null
               ? `You paid ${money(booking.amount)}`
-              : `About ${money(item.estimate)} in total`}
+              : `About ${money(item.estimate)} in total${item.range ? `, ${usually(item.range)}` : ''}`}
           </p>
+          {trains.length > 0 && (
+            <div className="mt-2">
+              <TrainNames trains={trains} />
+            </div>
+          )}
         </div>
         {booking && (
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">
@@ -182,7 +200,18 @@ function BookAhead({ item, tripId, canEdit, onChange }: ItemProps) {
               <strong>{shortDate(item.opensOn)}</strong>.
             </p>
           )}
+          {trains.length > 1 && (
+            <p className="mt-4 font-medium text-slate-900">
+              You need a separate ticket for each of the {trains.length} trains.
+            </p>
+          )}
           <p className="mt-4 text-slate-600">{TIPS[item.type]}</p>
+          {trains.length > 0 && (
+            <div className="flex flex-wrap gap-x-6">
+              <TrainChecks trains={trains} />
+              <SiteLink site={ENQUIRY} className={`${textButton} min-h-11`} />
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-3">
             <SiteLink
               site={first}

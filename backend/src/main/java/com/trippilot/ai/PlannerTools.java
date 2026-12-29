@@ -134,7 +134,7 @@ class PlannerTools {
 
     private static String line(Item item) {
         String line = "%s %s (₹%s)".formatted(item.start().toLocalTime(), item.title(), item.cost().toPlainString());
-        return item.type() == ItemType.VISIT ? line + ". " + item.note() : line;
+        return item.type() == ItemType.VISIT || item.type() == ItemType.TRAVEL ? line + ". " + item.note() : line;
     }
 
     private Place locate(String text) {

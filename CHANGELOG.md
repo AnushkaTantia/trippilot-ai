@@ -2,6 +2,17 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-29: Real trains and prices
+
+- Real trains, with their names, numbers, stops and classes: 1,910 long-distance trains of Indian Railways.
+- If no train goes the whole way, two trains with enough time to change, also between two stations of a big city.
+- A link for each train to check its times and the days on which it runs. Our timetable is from 2016, and the plan says so.
+- Prices show what people usually pay, with a low and a high end and the month in which we checked them.
+- No more invented airlines, flight numbers and hotel prices. Where we do not know the class of a hotel, we say so.
+- Small airports often have no direct flight. The plan tells you, and counts the longer time.
+- The way to the airport is counted from where the airport really is: 37 km in Bengaluru, not from the city centre.
+- In winter, when the mountain roads to Ladakh are closed, every plan for Leh goes by plane.
+
 ## 2026-12-29: Trust and help
 
 - A help centre with a search: planning, booking, travelling together, your account, and what to do on the way.

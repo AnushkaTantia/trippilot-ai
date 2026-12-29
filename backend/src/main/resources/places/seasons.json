@@ -9,7 +9,7 @@
   {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "04-18", "to": "05-10", "tip": "The four temples of the Char Dham open on another day every year. Check the opening day before you book."},
   {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "11-01", "to": "11-19", "tip": "The four temples of the Char Dham close for the winter in these weeks. Check the closing day before you book."},
   {"place": "Char Dham", "lat": 30.8700, "lon": 78.9900, "km": 75, "from": "07-01", "to": "09-15", "tip": "In the monsoon, landslides can block the mountain roads here. Keep a spare day."},
-  {"place": "Leh", "lat": 34.1526, "lon": 77.5771, "km": 150, "from": "11-15", "to": "05-10", "tip": "The mountain roads to Ladakh are closed in winter, so the only sure way is to fly. Many hotels are closed too."},
+  {"place": "Leh", "lat": 34.1526, "lon": 77.5771, "km": 150, "from": "11-15", "to": "05-10", "roadsClosed": true, "tip": "The mountain roads to Ladakh are closed in winter, so the only sure way is to fly. Many hotels are closed too."},
   {"place": "Rohtang Pass", "lat": 32.3716, "lon": 77.2466, "km": 45, "from": "11-20", "to": "05-15", "tip": "Rohtang Pass is closed because of snow at this time of year. Solang Valley stays open."},
   {"place": "Goa", "lat": 15.4000, "lon": 73.9500, "km": 70, "from": "06-01", "to": "09-30", "tip": "This is the monsoon in Goa: the sea is dangerous for swimming and many beach cafés are closed. Hotels cost less."},
   {"place": "Kaziranga National Park", "lat": 26.5775, "lon": 93.1711, "km": 50, "from": "05-15", "to": "10-01", "tip": "Kaziranga National Park is closed to visitors in the monsoon. It usually opens again in October."},

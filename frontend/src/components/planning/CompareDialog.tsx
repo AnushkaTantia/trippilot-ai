@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { useLoad } from '../../hooks/useLoad'
 import { OWN, type ChoicePart } from '../../lib/choices'
+import { pricesFrom } from '../../lib/estimates'
 import { shortDate } from '../../lib/format'
 import type { Choices, TripOptions, TripPlan } from '../../types/planning'
 import { Loading, Notice, Problem, secondaryButton } from '../ui/basics'
@@ -29,6 +30,8 @@ function CompareDialog({ part, plan, load, isSaving, error, onChoose, onClose }:
 
   const from = part === 'inbound' ? plan.destination.name : plan.origin.name
   const to = part === 'inbound' ? plan.origin.name : plan.destination.name
+  const month = pricesFrom(plan)
+  const since = month ? `, as of ${month}` : ''
   const title =
     part === 'hotel' ? `Hotels in ${plan.destination.name}` : `${from} to ${to}`
 
@@ -76,8 +79,8 @@ function CompareDialog({ part, plan, load, isSaving, error, onChoose, onClose }:
     >
       <p className="text-slate-600">
         {part === 'hotel'
-          ? 'These hotels are real, but the prices are estimates.'
-          : 'These are typical times and prices, not a live timetable.'}{' '}
+          ? `These hotels are real. The prices are what a room like this usually costs${since}, not offers.`
+          : `The trains are real, but their times come from an older timetable. Times of buses and flights are typical ones. Prices are what people usually pay${since}.`}{' '}
         You see the real ones where you book.
         {travelers > 1 && ` Prices are for ${travelers === 2 ? 'both' : `all ${travelers}`} of you.`}
       </p>

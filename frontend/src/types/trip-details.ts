@@ -1,3 +1,5 @@
+import type { PriceRange, TrainRide } from './planning'
+
 export interface ItineraryItem {
   id: number
   itemType: string
@@ -77,6 +79,8 @@ export interface ToBook {
   /** Book it before the trip, not on the day. */
   ahead: boolean
   estimate: number
+  /** Null if the price is exact */
+  range: PriceRange | null
   details: {
     from: string | null
     to: string | null
@@ -88,6 +92,7 @@ export interface ToBook {
     rooms: number | null
     travelers: number
     childAges: number[]
+    trains: TrainRide[]
   }
   /** Set while it is too early to book. */
   opensOn: string | null

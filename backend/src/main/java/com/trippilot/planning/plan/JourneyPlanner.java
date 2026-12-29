@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import com.trippilot.places.Point;
 import com.trippilot.places.RouteService;
 import com.trippilot.places.RouteService.Route;
+import com.trippilot.places.Seasons;
 import com.trippilot.planning.plan.PlanRequest.Comfort;
 import com.trippilot.planning.plan.PlanRequest.Transport;
 import com.trippilot.travel.CabProvider;
@@ -79,6 +80,8 @@ class JourneyPlanner {
     private static final int NIGHT_HOUR_COST = 500;
     /** More than any trip costs: what people chose themselves always wins. */
     private static final double IGNORED_CHOICE = 1e9;
+    /** A train that runs once a week probably does not run on the day of the trip. */
+    private static final int NOT_DAILY = 4000;
     /** Only if there is no other way. */
     private static final double HARD_RIDE = 1e6;
 
@@ -87,14 +90,16 @@ class JourneyPlanner {
     private final TransportProvider buses;
     private final CabProvider cabs;
     private final RouteService routes;
+    private final Seasons seasons;
 
     JourneyPlanner(TransportProvider flightProvider, TransportProvider trainProvider,
-            TransportProvider busProvider, CabProvider cabs, RouteService routes) {
+            TransportProvider busProvider, CabProvider cabs, RouteService routes, Seasons seasons) {
         this.flights = flightProvider;
         this.trains = trainProvider;
         this.buses = busProvider;
         this.cabs = cabs;
         this.routes = routes;
+        this.seasons = seasons;
     }
 
     Journeys search(PlanRequest request, Point home, Point destination) {
@@ -159,6 +164,10 @@ class JourneyPlanner {
         return needs.walking() == Needs.Walking.WHEELCHAIR || needs.wantsCalmDays() && isLong ? HARD_RIDE : 0;
     }
 
+    private static int notDaily(Journey journey) {
+        return !journey.isOwn() && "false".equals(journey.offer().text("daily")) ? NOT_DAILY : 0;
+    }
+
     static boolean staysOvernight(Journey out, Journey in) {
         return in.departure().toLocalDate().isAfter(out.arrival().toLocalDate());
     }
@@ -176,7 +185,7 @@ class JourneyPlanner {
         if (!in.isOwn()) {
             score += atNight(request, leaveBy(in, destination), arriveAt(in, home));
         }
-        score += hardRide(request, out) + hardRide(request, in);
+        score += hardRide(request, out) + hardRide(request, in) + notDaily(out) + notDaily(in);
         return score + ignored(request.choices().outbound(), out) + ignored(request.choices().inbound(), in);
     }
 
@@ -215,7 +224,15 @@ class JourneyPlanner {
             cabs.search(route.distanceKm(), request.travelers(), departure)
                     .forEach(cab -> results.add(new Journey(cab, departure, arrival, from, to)));
         }
-        return results;
+        return results.stream().filter(journey -> isOpen(journey, from, to, date)).toList();
+    }
+
+    /** Whether the roads of the whole way are open, also those to and from the station or airport. */
+    private boolean isOpen(Journey journey, Point start, Point end, LocalDate date) {
+        return seasons.whyNoRoad(start, journey.from(), date).isEmpty()
+                && seasons.whyNoRoad(journey.to(), end, date).isEmpty()
+                && (journey.offer().type() == OfferType.FLIGHT
+                        || seasons.whyNoRoad(journey.from(), journey.to(), date).isEmpty());
     }
 
     private static Journey scheduled(Offer offer) {

@@ -4,12 +4,14 @@ import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import { usePlanChange } from '../../hooks/usePlanChange'
 import { itemOf, type ChoiceActions, type ChoicePart } from '../../lib/choices'
 import { findDestination } from '../../lib/destinations'
+import { pricesFrom } from '../../lib/estimates'
 import { dateRange, money } from '../../lib/format'
 import { needsText, party } from '../../lib/needs'
 import type { Stop, TripDay } from '../../lib/tripDays'
 import type { Comfort, PlanDay, PlanItem, TripPlan } from '../../types/planning'
 import DestinationPhoto from '../destinations/DestinationPhoto'
 import PriceCard from '../trip/PriceCard'
+import { TrainChecks } from '../trip/Trains'
 import TripDays from '../trip/TripDays'
 import { Notice, secondaryButton, textButton } from '../ui/basics'
 import ChangeMessage from './ChangeMessage'
@@ -74,6 +76,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
   const change = usePlanChange(plan, choices)
   const [open, setOpen] = useState<ChoicePart | null>(null)
   const [editedDate, setEditedDate] = useState<string | null>(null)
+  const month = pricesFrom(plan)
   const hasOwnDays = plan.request.choices.days.length > 0
 
   function compare(part: ChoicePart | null) {
@@ -86,22 +89,28 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
     setEditedDate(date)
   }
 
-  function renderChange({ key }: Stop) {
+  function renderLinks({ key }: Stop) {
     const part = (['outbound', 'inbound', 'hotel'] as const).find((one) => {
       const item = itemOf(plan, one)
       return item && keyOf(item) === key
     })
+    const trains = part && itemOf(plan, part)?.offer?.details.trains
     return (
       part && (
-        <button
-          type="button"
-          aria-label={part === 'hotel' ? 'Compare hotels' : 'Compare trains, buses, flights and cabs'}
-          onClick={() => compare(part)}
-          className={`${textButton} min-h-9 text-sm`}
-        >
-          <ArrowLeftRight aria-hidden className="size-4" />
-          Compare and change
-        </button>
+        <div className="flex flex-wrap gap-x-6 text-sm">
+          {choices && (
+            <button
+              type="button"
+              aria-label={part === 'hotel' ? 'Compare hotels' : 'Compare trains, buses, flights and cabs'}
+              onClick={() => compare(part)}
+              className={`${textButton} min-h-11`}
+            >
+              <ArrowLeftRight aria-hidden className="size-4" />
+              Compare and change
+            </button>
+          )}
+          {trains && <TrainChecks trains={trains} />}
+        </div>
       )
     )
   }
@@ -195,7 +204,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
         days={days}
         total={plan.total}
         action={action}
-        renderExtra={choices && renderChange}
+        renderExtra={renderLinks}
         renderDayAction={
           choices &&
           (({ date }) => (
@@ -213,6 +222,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
         price={
           <PriceCard
             total={plan.total}
+            range={plan.range}
             travelers={travelers}
             budget={budget}
             costs={Object.entries(plan.costs).map(([category, amount = 0]) => [
@@ -239,8 +249,8 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
       />
 
       <p className="text-sm text-slate-600">
-        All times and prices are estimates, not live offers. You see the real ones on the website
-        where you book. Entry fees and opening hours can change, so check them before you go.
+        All times and prices are estimates{month && `, as of ${month}`}, not live offers. You see the
+        real ones on the website where you book. Entry fees and opening hours can change, so check them before you go.
       </p>
     </div>
   )

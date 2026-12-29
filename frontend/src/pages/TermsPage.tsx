@@ -40,6 +40,7 @@ function TermsPage() {
               </p>
               <ul>
                 <li>times and prices, on the website where you book,</li>
+                <li>trains: whether yours still runs at this time and on your day,</li>
                 <li>opening hours and fees, at the sight itself,</li>
                 <li>warnings about the weather and safety, with the authorities,</li>
                 <li>allergies and wheelchair access, directly with the hotel or restaurant.</li>

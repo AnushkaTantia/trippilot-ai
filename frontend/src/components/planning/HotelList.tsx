@@ -1,6 +1,7 @@
 import { Accessibility, Check, ExternalLink, MapPin } from 'lucide-react'
 import { useState } from 'react'
 
+import { usually } from '../../lib/estimates'
 import { dateRange, money } from '../../lib/format'
 import type { Comfort, HotelOption } from '../../types/planning'
 import { Hint, primaryButton, textButton } from '../ui/basics'
@@ -40,7 +41,9 @@ function HotelList({ hotels, onChoose }: HotelListProps) {
 
   if (hotels.length === 0) return <Hint>We found no hotels here.</Hint>
 
-  const [lowest] = hotels.toSorted(ORDER.price)
+  const [cheapest, second] = hotels.toSorted(ORDER.price)
+  // Most hotels are only known as normal ones, with the same price. Then none of them is the cheapest.
+  const lowest = cheapest.price < (second?.price ?? 0) ? cheapest : null
   const [nearest] = hotels.toSorted(ORDER.near)
   const matching = hotels.filter((hotel) => comfort === 'ALL' || hotel.comfort === comfort)
   const shown = sort === 'best' ? matching : matching.toSorted(ORDER[sort])
@@ -73,7 +76,9 @@ function HotelList({ hotels, onChoose }: HotelListProps) {
             <div className="min-w-0 flex-1 basis-56">
               <h3 className="text-lg font-semibold leading-snug text-slate-900">{hotel.name}</h3>
               <p className="mt-1 text-slate-700">
-                {LEVELS.find(([level]) => level === hotel.comfort)?.[1]}
+                {hotel.comfortKnown
+                  ? LEVELS.find(([level]) => level === hotel.comfort)?.[1]
+                  : 'We do not know how simple or how fine it is'}
               </p>
               <p className="flex items-center gap-1.5 text-slate-600">
                 <MapPin aria-hidden className="size-4 shrink-0" />
@@ -101,6 +106,7 @@ function HotelList({ hotels, onChoose }: HotelListProps) {
             <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end">
               <div className="sm:text-right">
                 <p className="text-xl font-bold text-slate-900">{money(hotel.price)}</p>
+                {hotel.range && <p className="text-slate-600">{usually(hotel.range)}</p>}
                 <p className="text-sm text-slate-600">{money(hotel.perNight)} for each night</p>
                 <div className="mt-1 flex flex-wrap gap-1 sm:justify-end">
                   {hotel === lowest && <Mark>Cheapest</Mark>}

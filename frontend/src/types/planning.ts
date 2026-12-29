@@ -81,6 +81,22 @@ export interface Place {
   longitude: number
 }
 
+/** Between which prices something usually is */
+export interface PriceRange {
+  low: number
+  high: number
+}
+
+/** One train that people sit in. A journey with a change has two. */
+export interface TrainRide {
+  number: string
+  name: string
+  from: string
+  to: string
+  departure: string
+  arrival: string
+}
+
 export interface PlanItem {
   type: string
   title: string
@@ -90,6 +106,13 @@ export interface PlanItem {
   place: Place | null
   cost: number
   costSource: 'PROVIDER' | 'CHECKED' | 'ESTIMATE' | 'NONE'
+  offer: {
+    details: {
+      trains?: TrainRide[]
+      /** "2026-12" */
+      pricesAsOf?: string
+    }
+  } | null
 }
 
 export interface PlanDay {
@@ -114,6 +137,8 @@ export interface TripPlan {
   days: PlanDay[]
   costs: Partial<Record<string, number>>
   total: number
+  /** Null in plans from before we knew it */
+  range: PriceRange | null
   alternatives: { comfort: Comfort; total: number }[]
   warnings: string[]
   /** What the weather is usually like, for days that no forecast reaches yet */
@@ -129,6 +154,8 @@ export interface Fare {
   key: string
   name: string
   price: number
+  /** Null if the price is exact */
+  range: PriceRange | null
   chosen: boolean
 }
 
@@ -143,6 +170,10 @@ export interface JourneyOption {
   doorToDoorMinutes: number
   /** A website with the real prices */
   priceUrl: string | null
+  /** Empty for everything that is not a train */
+  trains: TrainRide[]
+  /** False if people have to change */
+  isDirect: boolean
   fares: Fare[]
 }
 
@@ -151,12 +182,15 @@ export interface HotelOption {
   name: string
   kilometres: number
   comfort: Comfort
+  /** False for most hotels, whose names say nothing about it */
+  comfortKnown: boolean
   checkIn: string
   checkOut: string
   nights: number
   rooms: number
   perNight: number
   price: number
+  range: PriceRange | null
   /** Only true if the map says so */
   stepFree: boolean
   priceUrl: string
