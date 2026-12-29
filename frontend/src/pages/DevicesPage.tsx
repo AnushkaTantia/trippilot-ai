@@ -34,6 +34,7 @@ function DevicesPage() {
     <Page
       title="Where you are signed in"
       text="Lost a phone, or used a computer that is not yours? Sign out there from here."
+      back={{ to: '/account', label: 'My account' }}
       isNarrow
     >
       <div className="space-y-5">
@@ -86,12 +87,11 @@ function DevicesPage() {
           </button>
         )}
         <p className="text-slate-600">
-          An open page may still work for up to 15 minutes. If you see a device that you do not know,
-          sign out there and{' '}
-          <Link to="/forgot-password" className={textButton}>
-            choose a new password
+          Do you see a device that you do not know?{' '}
+          <Link to="/account" className={textButton}>
+            Change your password
           </Link>
-          .
+          . That signs out all other devices too.
         </p>
       </div>
     </Page>

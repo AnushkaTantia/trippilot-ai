@@ -37,3 +37,32 @@ export const signOutDevice = (id: number, token: string) =>
 
 export const signOutOtherDevices = (token: string) =>
   apiRequest<void>('/api/v1/auth/sessions', { method: 'DELETE', token })
+
+const change = (what: string, token: string, body: unknown) =>
+  apiRequest<void>(`/api/v1/auth/account/${what}`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(body),
+  })
+
+export const changePassword = (current: string, password: string, token: string) =>
+  change('password', token, { current, password })
+
+/** Sends a code to the new address. */
+export const askForEmail = (email: string, password: string, token: string) =>
+  change('email', token, { email, password })
+
+export const confirmEmail = (code: string, token: string) => change('email/confirm', token, { code })
+
+export const deleteAccount = (password: string, token: string) => change('delete', token, { password })
+
+export const saveName = (firstName: string, lastName: string, token: string) =>
+  apiRequest<void>('/api/v1/users/me', {
+    method: 'PUT',
+    token,
+    body: JSON.stringify({ firstName, lastName }),
+  })
+
+/** Everything that TripPilot knows about this person */
+export const getMyData = (token: string) =>
+  apiRequest<Record<string, unknown>>('/api/v1/users/me/data', { token })

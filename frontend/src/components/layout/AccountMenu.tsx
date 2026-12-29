@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, MonitorSmartphone, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, CircleUserRound, LogOut, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -43,18 +43,18 @@ function AccountMenu() {
             <p className="truncate font-semibold">{name}</p>
             <p className="truncate text-sm text-slate-600">{user.email}</p>
           </div>
-          <Link to="/preferences" onClick={close} className={`${item} mt-2`}>
+          <Link to="/account" onClick={close} className={`${item} mt-2`}>
+            <CircleUserRound aria-hidden className="size-5 text-slate-500" />
+            My account
+          </Link>
+          <Link to="/preferences" onClick={close} className={item}>
             <SlidersHorizontal aria-hidden className="size-5 text-slate-500" />
             Travel preferences
-          </Link>
-          <Link to="/devices" onClick={close} className={item}>
-            <MonitorSmartphone aria-hidden className="size-5 text-slate-500" />
-            Where you are signed in
           </Link>
           <button
             type="button"
             disabled={leaving.isBusy}
-            onClick={() => void leaving.run(logout)}
+            onClick={() => void leaving.run(() => logout())}
             className={item}
           >
             <LogOut aria-hidden className="size-5 text-slate-500" />

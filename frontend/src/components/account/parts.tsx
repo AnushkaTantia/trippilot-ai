@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from 'react'
 
-import { labelClass, Page } from '../ui/basics'
+import { inputClass, labelClass, Page } from '../ui/basics'
 import PasswordInput from '../ui/PasswordInput'
 
 interface AccountFormProps {
@@ -49,13 +49,33 @@ export function StaySignedIn() {
   )
 }
 
+/** The form field is "code". */
+export function CodeInput() {
+  return (
+    <label className={labelClass}>
+      Code from the email
+      <input
+        name="code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        required
+        autoFocus
+        maxLength={10}
+        pattern="[0-9 ]*"
+        title="Six numbers"
+        className={`${inputClass} mt-1.5 text-center text-2xl font-semibold tracking-[0.4em]`}
+      />
+    </label>
+  )
+}
+
 /** The form fields are "password" and "repeated". */
-export function NewPasswordFields() {
+export function NewPasswordFields({ label = 'Password' }: { label?: string }) {
   return (
     <>
       <div>
         <label htmlFor="password" className={labelClass}>
-          Password
+          {label}
         </label>
         <PasswordInput
           id="password"
@@ -71,7 +91,7 @@ export function NewPasswordFields() {
       </div>
       <div>
         <label htmlFor="repeated" className={labelClass}>
-          Password again
+          {label} again
         </label>
         <PasswordInput id="repeated" name="repeated" autoComplete="new-password" />
       </div>

@@ -24,7 +24,9 @@ interface AuthContextType {
   hasExpired: boolean
   /** Signs somebody in with what the server answered to a password, a code or a link. */
   enter: (login: LoginResponse) => Promise<void>
-  logout: () => Promise<void>
+  /** Loads the name and the address again after a change. */
+  reloadUser: () => Promise<void>
+  logout: (nextPage?: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -84,9 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Loading the site again leaves nothing of this user in memory.
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (nextPage = '/') => {
     await signOut()
-    window.location.assign('/')
+    window.location.assign(nextPage)
+  }, [])
+
+  const reloadUser = useCallback(async () => {
+    const user = await getProfile('newest')
+    setSession((old) => old && { ...old, user })
   }, [])
 
   const value: AuthContextType = {
@@ -97,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isUnreachable,
     hasExpired,
     enter,
+    reloadUser,
     logout,
   }
 

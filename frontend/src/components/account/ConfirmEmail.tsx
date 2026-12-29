@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { confirmAccount, sendNewCode } from '../../services/authService'
-import { inputClass, labelClass, Notice, primaryButton, Problem, textButton } from '../ui/basics'
-import { AccountForm, StaySignedIn } from './parts'
+import { Notice, primaryButton, Problem, textButton } from '../ui/basics'
+import { AccountForm, CodeInput, StaySignedIn } from './parts'
 
 interface ConfirmEmailProps {
   registrationId: string
@@ -37,20 +37,7 @@ function ConfirmEmail({ registrationId, email, onStartAgain, onDone }: ConfirmEm
         })
       }
     >
-      <label className={labelClass}>
-        Code from the email
-        <input
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          required
-          autoFocus
-          maxLength={10}
-          pattern="[0-9 ]*"
-          title="Six numbers"
-          className={`${inputClass} mt-1.5 text-center text-2xl font-semibold tracking-[0.4em]`}
-        />
-      </label>
+      <CodeInput />
       <StaySignedIn />
       <Problem text={confirming.error} />
       <button type="submit" disabled={confirming.isBusy} className={`${primaryButton} w-full`}>
