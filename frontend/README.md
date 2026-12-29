@@ -13,6 +13,7 @@ npm run build
 |---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080` |
 | `VITE_NOTIFICATION_BASE_URL` | `http://localhost:8091` |
+| `VITE_EMAIL_NOTE` | Empty. For a copy that sends no emails: a sentence that tells testers where to find their code |
 
 - `pages` has one component per address, `components` the parts they are made of.
 - `services` has one function per API call; `lib/api.ts` handles login tokens and errors for all of them.

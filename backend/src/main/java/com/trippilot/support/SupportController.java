@@ -1,0 +1,54 @@
+package com.trippilot.support;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** For everyone, also without an account. */
+@RestController
+@RequestMapping("/api/v1/support")
+class SupportController {
+
+    /** Line breaks in a name could add lines to the head of an email. */
+    record Message(
+            @NotNull(message = "Please choose what it is about") SupportService.Topic topic,
+            @NotBlank(message = "Please type your name") @Size(max = 100, message = "This name is too long")
+            @Pattern(regexp = "\\P{Cntrl}*", message = "Please type your name in one line") String name,
+            @NotBlank(message = "Please type your email address")
+            @Email(message = "This email address does not look right")
+            @Size(max = 255, message = "This email address is too long") String email,
+            @NotBlank(message = "Please write a message")
+            @Size(max = 2000, message = "Please write at most 2,000 characters") String message) { }
+
+    record Received(String reference) { }
+
+    private final SupportService support;
+
+    SupportController(SupportService support) {
+        this.support = support;
+    }
+
+    @GetMapping
+    SupportService.Operator operator() {
+        return support.operator();
+    }
+
+    @PostMapping("/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    Received send(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Message message) {
+        return new Received(support.send(jwt == null ? null : jwt.getSubject(), message));
+    }
+}

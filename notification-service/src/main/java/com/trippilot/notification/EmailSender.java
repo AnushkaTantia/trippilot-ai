@@ -33,6 +33,9 @@ class EmailSender {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(from);
             message.setTo(email.recipient());
+            if (email.replyTo() != null) {
+                message.setReplyTo(email.replyTo());
+            }
             message.setSubject(email.title());
             message.setText(email.message() + "\n\nTripPilot");
             try {

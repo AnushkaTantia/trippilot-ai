@@ -5,8 +5,10 @@ import ConfirmEmail from '../components/account/ConfirmEmail'
 import { AccountForm, NewPasswordFields } from '../components/account/parts'
 import NextStepNotice from '../components/common/NextStepNotice'
 import { inputClass, labelClass, primaryButton, Problem, textButton } from '../components/ui/basics'
+import ConsentBoxes from '../components/policy/ConsentBoxes'
 import { useAuth } from '../context/AuthContext'
 import { useAction } from '../hooks/useAction'
+import { POLICIES_VERSION } from '../lib/policies'
 import { readRegistration, saveRegistration, type PendingRegistration } from '../lib/registration'
 import { askForAccount } from '../services/authService'
 
@@ -54,6 +56,7 @@ function RegisterPage() {
         lastName: String(form.get('lastName')).trim(),
         email,
         password,
+        policiesVersion: POLICIES_VERSION,
       })
       waitFor({ id, email })
     })
@@ -105,6 +108,7 @@ function RegisterPage() {
         </p>
       </div>
       <NewPasswordFields />
+      <ConsentBoxes />
       <Problem text={mismatch ?? action.error} />
       <button type="submit" disabled={action.isBusy} className={`${primaryButton} w-full`}>
         {action.isBusy ? 'Sending you a code...' : 'Create account'}

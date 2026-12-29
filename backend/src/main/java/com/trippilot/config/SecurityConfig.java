@@ -59,11 +59,11 @@ public class SecurityConfig {
                             "/api/v1/webhooks/**",
                             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                     // Visitors can look around and plan. Only saving needs an account. Limited per address.
-                    .requestMatchers(HttpMethod.GET, "/api/v1/destinations/**",
+                    .requestMatchers(HttpMethod.GET, "/api/v1/support", "/api/v1/destinations/**",
                             "/api/v1/planning/status", "/api/v1/planning/guest-plans/*",
                             "/api/v1/planning/guest-plans/*/options", "/api/v1/planning/guest-plans/*/places").permitAll()
                     .requestMatchers(HttpMethod.PUT, "/api/v1/planning/guest-plans/*/choices").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/planning/guest-plans",
+                    .requestMatchers(HttpMethod.POST, "/api/v1/support/messages", "/api/v1/planning/guest-plans",
                             "/api/v1/destinations/photos").permitAll()
                     .anyRequest().authenticated()
             )

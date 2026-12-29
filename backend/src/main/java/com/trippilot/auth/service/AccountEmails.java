@@ -13,9 +13,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.trippilot.common.store.SharedStore;
 import com.trippilot.events.Outbox;
 
-/** Asks notification-service to send the emails that an account needs. */
+/** Asks notification-service to send emails that belong to a person and not to a trip. */
 @Component
-class AccountEmails {
+public class AccountEmails {
 
     private static final Logger log = LoggerFactory.getLogger(AccountEmails.class);
     private static final int PER_HOUR = 5;
@@ -35,10 +35,15 @@ class AccountEmails {
 
     /** Nobody can fill a mailbox with our emails. Counts for unknown addresses too, so it reveals nothing. */
     void checkLimit(String email) {
-        if (store.increment("account-email:" + Tokens.hash(email), Duration.ofHours(1)) > PER_HOUR) {
+        if (!mayWriteTo(email)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "We sent several emails to this address already. Look in your spam folder too, or try again in an hour.");
         }
+    }
+
+    /** Counts as one email. */
+    public boolean mayWriteTo(String email) {
+        return store.increment("account-email:" + Tokens.hash(email), Duration.ofHours(1)) <= PER_HOUR;
     }
 
     void sendCode(String email, String code) {
@@ -66,7 +71,7 @@ class AccountEmails {
         send(email, "AccountDeleted", Map.of());
     }
 
-    private void send(String email, String type, Map<String, Object> data) {
+    public void send(String email, String type, Map<String, Object> data) {
         outbox.addForPerson(type, email, data);
         if (writeToLog) {
             log.info("Email to {}: {} {}", email, type, data);

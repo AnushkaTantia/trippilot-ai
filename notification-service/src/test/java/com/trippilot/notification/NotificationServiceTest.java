@@ -135,6 +135,18 @@ class NotificationServiceTest {
     }
 
     @Test
+    void theOperatorCanAnswerTheWriterOfAMessage() throws Exception {
+        String text = "x".repeat(2000);
+        kafka.send("account.events", event("ContactMessage", """
+                {"topic":"Complaint","reference":"TP-ABC2345","name":"Asha","replyTo":"asha@example.com","message":"%s"}"""
+                .formatted(text)).replaceFirst("\"tripId\":\\d+", "\"tripId\":null")).get();
+        waitUntil(() -> count("reply_to = 'asha@example.com'") == 1);
+        emails.sendDueEmails();
+        verify(mail).send(argThat((SimpleMailMessage message) -> "asha@example.com".equals(message.getReplyTo())
+                && "Complaint TP-ABC2345 from Asha".equals(message.getSubject()) && message.getText().contains(text)));
+    }
+
+    @Test
     void messagesMoveWithTheAddressAndGoWithTheAccount() throws Exception {
         kafka.send("booking.events", event("PaymentCaptured", "{\"amount\":5}")).get();
         waitUntil(() -> count("title = 'Payment received'") == 1);

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { AccountForm } from '../components/account/parts'
+import EmailNote from '../components/common/EmailNote'
 import { inputClass, labelClass, Notice, primaryButton, Problem, textButton } from '../components/ui/basics'
 import { useAction } from '../hooks/useAction'
 import { sendPasswordLink } from '../services/authService'
@@ -42,6 +43,7 @@ function ForgotPasswordPage() {
           way. Open the link in it within 30 minutes. Look in your spam folder too.
         </Notice>
       )}
+      {sentTo && <EmailNote />}
       <button type="submit" disabled={action.isBusy} className={`${primaryButton} w-full`}>
         {action.isBusy ? 'Sending...' : sentTo ? 'Send it again' : 'Send me a link'}
       </button>

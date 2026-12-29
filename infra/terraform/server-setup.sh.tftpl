@@ -7,6 +7,9 @@ mkdir -p /usr/local/lib/docker/cli-plugins
 curl -fsSL "https://github.com/docker/compose/releases/download/v5.1.4/docker-compose-linux-x86_64" \
   -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+# Old logs are overwritten. They fill the disk otherwise, and they contain addresses of visitors.
+mkdir -p /etc/docker
+echo '{"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "5"}}' > /etc/docker/daemon.json
 systemctl enable --now docker
 
 # Room for short peaks in memory use

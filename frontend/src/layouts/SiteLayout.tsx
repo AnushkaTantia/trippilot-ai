@@ -12,13 +12,13 @@ import { useAuth } from '../context/AuthContext'
 /** Header, page and footer. The same for visitors and for people who are signed in. */
 function SiteLayout() {
   const { isLoading } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
 
-  // A new page starts at the top. Going back keeps the place, as browsers do.
+  // A new page starts at the top, unless the address names a part of it. Going back keeps the place.
   useEffect(() => {
-    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname, navigationType])
+    if (navigationType === 'PUSH' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash, navigationType])
 
   return (
     <div className={`flex min-h-screen flex-col ${isLoading ? '' : 'pb-16 md:pb-0'}`}>

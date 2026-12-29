@@ -3,12 +3,32 @@ import { Link } from 'react-router-dom'
 import { Logo } from '../ui/Logo'
 import { EXPLORE, PLAN, TRIPS } from './navigation'
 
+const COLUMNS = [
+  { title: 'Travel', links: [PLAN, TRIPS, EXPLORE] },
+  {
+    title: 'Help',
+    links: [
+      { label: 'Help centre', path: '/help' },
+      { label: 'Contact us', path: '/contact' },
+      { label: 'Cancelling and refunds', path: '/cancellations' },
+    ],
+  },
+  {
+    title: 'About',
+    links: [
+      { label: 'Privacy policy', path: '/privacy' },
+      { label: 'Terms of use', path: '/terms' },
+      { label: 'Photo credits', path: '/credits' },
+    ],
+  },
+]
+
 const external = 'underline decoration-brand-500 underline-offset-4 hover:text-white'
 
 function Footer() {
   return (
     <footer className="bg-brand-950 text-brand-100">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_2fr]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_2fr]">
         <div>
           <span className="text-white">
             <Logo />
@@ -17,22 +37,20 @@ function Footer() {
             Plans your whole trip in India, from your front door and back.
           </p>
         </div>
-        <nav aria-label="Footer">
-          <ul className="space-y-2.5">
-            {[PLAN, TRIPS, EXPLORE].map(({ label, path }) => (
-              <li key={path}>
-                <Link to={path} className="hover:text-white hover:underline">
-                  {label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link to="/credits" className="hover:text-white hover:underline">
-                Photo credits
-              </Link>
-            </li>
-          </ul>
-        </nav>
+        {COLUMNS.map(({ title, links }) => (
+          <nav key={title} aria-label={title}>
+            <p className="mb-3 font-semibold text-white">{title}</p>
+            <ul className="space-y-2.5">
+              {links.map(({ label, path }) => (
+                <li key={path}>
+                  <Link to={path} className="hover:text-white hover:underline">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
         <div className="space-y-3 text-sm">
           <p>
             Times and prices in a plan are estimates. You book and pay on each company&apos;s

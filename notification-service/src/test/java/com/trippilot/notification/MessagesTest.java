@@ -23,8 +23,9 @@ class MessagesTest {
     @Test
     void accountEmailsSayWhatToDoWhenItWasSomebodyElse() {
         for (String type : List.of("RegistrationCode", "AlreadyRegistered", "PasswordForgotten", "PasswordChanged",
-                "EmailChanged")) {
+                "EmailChanged", "ContactReceived")) {
             Map<String, Object> data = type.equals("RegistrationCode") ? Map.of("code", "012345")
+                    : type.equals("ContactReceived") ? Map.of("reference", "TP-ABC2345")
                     : type.equals("EmailChanged") ? Map.of("email", "new@example.com")
                     : Map.of("link", "https://trips.example.com/page");
             String text = Messages.describe(event(type, data)).orElseThrow().text();

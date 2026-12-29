@@ -12,6 +12,7 @@ public final class AuthRequests {
     private AuthRequests() {
     }
 
+    /** @param policiesVersion the terms and the privacy policy that were on the screen, and that the person agrees to */
     public record Register(
             @NotBlank(message = "Email is required")
             @Email(message = "Please provide a valid email address")
@@ -20,7 +21,8 @@ public final class AuthRequests {
             @Size(min = 8, max = 72, message = PASSWORD_RULE) String password,
             @NotBlank(message = "First name is required")
             @Size(max = 100, message = "First name must not exceed 100 characters") String firstName,
-            @Size(max = 100, message = "Last name must not exceed 100 characters") String lastName) { }
+            @Size(max = 100, message = "Last name must not exceed 100 characters") String lastName,
+            @NotBlank(message = "Please agree to the terms and the privacy policy") String policiesVersion) { }
 
     /** @param remember true to stay signed in after the browser is closed */
     public record Confirm(@NotBlank(message = "Please type the code from the email") String code,

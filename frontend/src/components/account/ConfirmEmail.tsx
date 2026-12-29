@@ -2,7 +2,9 @@ import { useState } from 'react'
 
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
+import { useStartAtTop } from '../../hooks/useStartAtTop'
 import { confirmAccount, sendNewCode } from '../../services/authService'
+import EmailNote from '../common/EmailNote'
 import { Notice, primaryButton, Problem, textButton } from '../ui/basics'
 import { AccountForm, CodeInput, StaySignedIn } from './parts'
 
@@ -15,6 +17,7 @@ interface ConfirmEmailProps {
 
 /** The last step to an account: typing the code from the email. */
 function ConfirmEmail({ registrationId, email, onStartAgain, onDone }: ConfirmEmailProps) {
+  useStartAtTop()
   const { enter } = useAuth()
   const confirming = useAction()
   const sending = useAction()
@@ -37,6 +40,7 @@ function ConfirmEmail({ registrationId, email, onStartAgain, onDone }: ConfirmEm
         })
       }
     >
+      <EmailNote />
       <CodeInput />
       <StaySignedIn />
       <Problem text={confirming.error} />

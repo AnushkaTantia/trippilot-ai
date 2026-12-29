@@ -61,6 +61,9 @@ class ErrorBoundary extends Component<Props, State> {
         <a href="/" className={secondaryButton}>
           Go to the home page
         </a>
+        <a href="/contact?topic=PROBLEM" className={secondaryButton}>
+          Tell us about it
+        </a>
       </FullPageMessage>
     )
   }

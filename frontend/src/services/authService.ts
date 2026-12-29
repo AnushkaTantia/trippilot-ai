@@ -1,4 +1,5 @@
 import { apiRequest } from '../lib/api'
+import { POLICIES_VERSION } from '../lib/policies'
 import type { Device, LoginRequest, LoginResponse, RegisterRequest } from '../types/auth'
 
 function post<T>(path: string, body?: unknown): Promise<T> {
@@ -66,3 +67,10 @@ export const saveName = (firstName: string, lastName: string, token: string) =>
 /** Everything that TripPilot knows about this person */
 export const getMyData = (token: string) =>
   apiRequest<Record<string, unknown>>('/api/v1/users/me/data', { token })
+
+export const agreeToPolicies = (token: string) =>
+  apiRequest<void>('/api/v1/users/me/agreements', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ version: POLICIES_VERSION }),
+  })

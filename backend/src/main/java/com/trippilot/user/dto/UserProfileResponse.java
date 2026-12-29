@@ -9,6 +9,7 @@ public class UserProfileResponse {
     private String phone;
     private String profileImageUrl;
     private String bio;
+    private boolean agreedToPolicies;
 
     public UserProfileResponse() {
     }
@@ -20,7 +21,8 @@ public class UserProfileResponse {
             String lastName,
             String phone,
             String profileImageUrl,
-            String bio) {
+            String bio,
+            boolean agreedToPolicies) {
 
         this.userId = userId;
         this.email = email;
@@ -29,6 +31,7 @@ public class UserProfileResponse {
         this.phone = phone;
         this.profileImageUrl = profileImageUrl;
         this.bio = bio;
+        this.agreedToPolicies = agreedToPolicies;
     }
 
     public Long getUserId() {
@@ -57,5 +60,10 @@ public class UserProfileResponse {
 
     public String getBio() {
         return bio;
+    }
+
+    /** Whether this person has agreed to the newest terms and privacy policy. */
+    public boolean isAgreedToPolicies() {
+        return agreedToPolicies;
     }
 }

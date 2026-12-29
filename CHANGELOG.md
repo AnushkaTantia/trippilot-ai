@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-29: Trust and help
+
+- A help centre with a search: planning, booking, travelling together, your account, and what to do on the way.
+- Write to us, with or without an account. You get a number at once.
+- A privacy policy, terms of use, and a page about cancelling and refunds, in plain words with the most important things
+  first.
+- Creating an account asks for your consent, and tells you what you agree to. When the terms change in an important way,
+  you are asked again.
+- No cookie window, because there are no cookies for advertising or for counting visitors.
+
 ## 2026-12-29: My account
 
 - One page for your name, your email address, your password and your data.

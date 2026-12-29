@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
 import { askForEmail, confirmEmail } from '../../services/authService'
+import EmailNote from '../common/EmailNote'
 import { inputClass, labelClass, Notice, primaryButton, Problem, secondaryButton, textButton } from '../ui/basics'
 import PasswordInput from '../ui/PasswordInput'
 import { CodeInput } from './parts'
@@ -78,6 +79,7 @@ function ChangeEmail() {
             We sent an email with a 6-digit code to <strong className="break-words">{wanted}</strong>.
             Look in your spam folder too.
           </p>
+          <EmailNote />
           <CodeInput />
         </>
       )}

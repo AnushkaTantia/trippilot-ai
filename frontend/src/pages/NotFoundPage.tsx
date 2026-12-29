@@ -17,6 +17,9 @@ function NotFoundPage() {
       <Link to="/plan" className={secondaryButton}>
         Plan a trip
       </Link>
+      <Link to="/help" className={secondaryButton}>
+        Get help
+      </Link>
     </FullPageMessage>
   )
 }

@@ -147,6 +147,17 @@ function GuestPlanner({ pageKey }: { pageKey: string }) {
                 error={planning.error}
                 onSubmit={(details) => submitForm(plan ? keepFitting(plan.request, details) : details)}
               />
+              <p className="mt-4 text-sm text-slate-600">
+                Without an account we keep your plan for 7 days. See our{' '}
+                <Link to="/privacy" target="_blank" className={textButton}>
+                  privacy policy
+                </Link>{' '}
+                and{' '}
+                <Link to="/terms" target="_blank" className={textButton}>
+                  terms of use
+                </Link>
+                .
+              </p>
             </div>
             {mode === 'chat' && (
               <div className="py-4 text-center">

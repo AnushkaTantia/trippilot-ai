@@ -29,6 +29,8 @@ http://localhost:8080/swagger-ui.html.
 | `GET /users/me`, `PUT /users/me` | Name and email address. Fields that are missing stay as they are |
 | `POST /auth/account/password` | Change the password. Needs the old one, and ends all other logins |
 | `POST /auth/account/email`, `POST /auth/account/email/confirm` | Ask for another email address, then confirm it with the code sent there. Tokens for the old address stop working: call `/auth/refresh` |
+| `POST /users/me/agreements` | Agree to the newest terms and privacy policy. `agreedToPolicies` in `GET /users/me` says whether that is needed |
+| `GET /support`, `POST /support/messages` | Who runs the website, and writing to them. No login needed |
 | `GET /users/me/data` | A copy of everything about this person |
 | `POST /auth/account/delete` | Delete the account. Needs the password; 409 while there are demo bookings to cancel |
 | `GET /destinations/towns?text=` | Towns while somebody is typing. No login needed |
