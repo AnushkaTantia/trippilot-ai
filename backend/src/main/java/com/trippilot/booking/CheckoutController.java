@@ -1,5 +1,7 @@
 package com.trippilot.booking;
 
+import java.math.BigDecimal;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -24,6 +26,9 @@ import jakarta.validation.constraints.Size;
 class CheckoutController {
 
     record PaymentConfirmation(@NotBlank @Size(max = 100) String paymentId, @Size(max = 200) String signature) { }
+
+    /** @param refund what the page said that the user gets back */
+    record Cancellation(BigDecimal refund) { }
 
     private final CheckoutService checkouts;
 
@@ -50,7 +55,14 @@ class CheckoutController {
     }
 
     @PostMapping("/checkouts/{id}/cancel")
-    CheckoutView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        return checkouts.cancel(jwt.getSubject(), id);
+    CheckoutView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @RequestBody Cancellation request) {
+        return checkouts.cancel(jwt.getSubject(), id, request.refund());
+    }
+
+    @PostMapping("/checkouts/{id}/bookings/{bookingId}/cancel")
+    CheckoutView cancelBooking(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @PathVariable Long bookingId,
+            @RequestBody Cancellation request) {
+        return checkouts.cancelBooking(jwt.getSubject(), id, bookingId, request.refund());
     }
 }

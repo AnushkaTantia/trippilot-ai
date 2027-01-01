@@ -25,6 +25,9 @@ final class Messages {
                             + " and refunded " + amount(event) + ".");
             case "BookingCancelled" -> new Message("Your trip is cancelled",
                     "All bookings for " + trip + " are cancelled and " + amount(event) + " was refunded.");
+            case "BookingItemCancelled" -> new Message("Part of your trip is cancelled",
+                    "One booking for " + trip + " is cancelled, the others stay. You got back " + amount(event)
+                            + " in total so far.");
             case "DisruptionDetected" -> new Message("Your trip needs a change",
                     event.text("summary") + " Open " + trip + " to see the new plan and approve it.");
             case "DisruptionResolved" -> new Message("Your plan is updated",

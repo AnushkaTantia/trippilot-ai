@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.trippilot.booking.CancellationRules.Quote;
+import com.trippilot.booking.CancellationRules.Ticket;
 import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.events.Outbox;
 import com.trippilot.itinerary.entity.Itinerary;
@@ -40,6 +42,7 @@ public class OwnBookingService {
 
     /** Indian Railways sells tickets from 60 days before the journey. */
     static final int TRAIN_BOOKING_DAYS = 60;
+    private static final int FREE_TRAIN_AGE = 5;
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
 
     public record Site(String name, String url) { }
@@ -64,10 +67,13 @@ public class OwnBookingService {
     public record OwnBooking(Long id, String type, String title, LocalDateTime startsAt, String reference,
             BigDecimal amount, TicketStatus ticketStatus) { }
 
-    /** Something in the plan to book. {@code opensOn} is set while it is too early to book. */
+    /**
+     * Something in the plan to book. {@code opensOn} is set while it is too early to book. {@code cancellation} is what
+     * cancelling costs now, as far as we can know it: only for trains, and only with a price.
+     */
     public record ToBook(Long offerId, OfferType type, String title, LocalDateTime startsAt, boolean ahead,
             BigDecimal estimate, PriceRange range, Details details, LocalDate opensOn, List<Site> sites,
-            OwnBooking booking) { }
+            OwnBooking booking, Quote cancellation) { }
 
     /** {@code notInPlan} are bookings made for an earlier version of the plan. */
     public record BookingList(List<ToBook> toBook, List<OwnBooking> notInPlan) { }
@@ -130,7 +136,21 @@ public class OwnBookingService {
         return new ToBook(offer.getId(), type, offer.getTitle(), offer.getStartsAt(), ahead, offer.getPrice(),
                 PriceRange.of(found), details,
                 opens != null && opens.isAfter(LocalDate.now(clock.withZone(INDIA))) ? opens : null,
-                BookingSites.forBooking(type, details, trip.getDestination()), booking);
+                BookingSites.forBooking(type, details, trip.getDestination()), booking,
+                booking == null ? null : cancelling(details, booking));
+    }
+
+    private Quote cancelling(Details details, OwnBooking booking) {
+        LocalDateTime now = LocalDateTime.now(clock.withZone(INDIA));
+        if (!booking.type().equals(OfferType.TRAIN.name()) || booking.amount() == null
+                || !now.isBefore(booking.startsAt())) {
+            return null;
+        }
+        // Small children travel free, so they have no ticket to cancel.
+        int children = (int) details.childAges().stream().filter(age -> age < FREE_TRAIN_AGE).count();
+        return CancellationRules.train(new Ticket(OfferType.TRAIN, details.travelClass(),
+                Math.max(1, details.trains().size()), Math.max(1, details.travelers() - children), 0,
+                booking.amount(), booking.startsAt(), null, booking.ticketStatus()), now);
     }
 
     private static Details details(Trip trip, TravelOffer offer, Map<?, ?> found, HotelInfo about) {
@@ -187,6 +207,27 @@ public class OwnBookingService {
                 """).params(tripId, offer.getType().name(), offer.getTitle(), offer.getStartsAt())
                 .query(OwnBookingChanged.class).single());
         updateReminders(tripId);
+    }
+
+    /**
+     * Records that somebody cancelled it on the website where it was booked. Then it can be booked again, and what did
+     * not come back stays in the costs.
+     */
+    @Transactional
+    public void cancel(String email, Long tripId, Long bookingId, BigDecimal refund) {
+        access.requireEditor(email, tripId);
+        OwnBookingChanged booking = jdbc.sql("""
+                SELECT id AS booking_id, trip_id, booked_by AS paid_by, title, amount FROM own_bookings
+                WHERE id = ? AND trip_id = ? FOR UPDATE
+                """).params(bookingId, tripId).query(OwnBookingChanged.class).optional()
+                .orElseThrow(() -> new TripNotFoundException("This booking is no longer on the list."));
+        BigDecimal paid = booking.amount() == null ? BigDecimal.ZERO : booking.amount();
+        if (booking.amount() != null && refund.compareTo(paid) > 0) {
+            throw new IllegalArgumentException("You cannot get back more than you paid.");
+        }
+        remove(email, tripId, bookingId);
+        events.publishEvent(new OwnBookingCancelled(tripId, booking.paidBy(), booking.title(),
+                paid.subtract(refund).max(BigDecimal.ZERO)));
     }
 
     /** Only forgets it here. The booking itself is cancelled on the website where it was made. */

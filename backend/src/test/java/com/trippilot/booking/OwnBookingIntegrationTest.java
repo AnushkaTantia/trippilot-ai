@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import org.springframework.test.web.servlet.ResultActions;
+
 import com.jayway.jsonpath.JsonPath;
 import com.trippilot.integration.MySqlTest;
 
@@ -82,6 +84,39 @@ class OwnBookingIntegrationTest extends MySqlTest {
                 SELECT JSON_LENGTH(payload, '$.data.departures') FROM outbox_events
                 WHERE event_key = ? ORDER BY id""").param("trip-" + trip).query(Integer.class).list())
                 .as("reminders").containsExactly(1, 1, 0);
+    }
+
+    @Test
+    void whatDoesNotComeBackStaysACost() throws Exception {
+        save(owner, offer("FLIGHT"), "{\"reference\":\"PNR123\",\"amount\":8500}", 204);
+        Integer booking = JsonPath.<List<Integer>>read(list(owner), "$.toBook[*].booking.id").getFirst();
+        cancel(booking, "{\"refund\":9000}").andExpect(status().isBadRequest());
+        cancel(booking, "{}").andExpect(status().isBadRequest());
+        cancel(booking, "{\"refund\":6000}").andExpect(status().isNoContent());
+        cancel(booking, "{\"refund\":6000}").andExpect(status().isNotFound());
+
+        assertThat(JsonPath.<List<Object>>read(list(owner), "$.toBook[*].booking.id")).as("can be booked again").isEmpty();
+        mvc.perform(get("/api/v1/trips/{id}/expenses", trip).with(user(owner)))
+                .andExpect(jsonPath("$.total").value(2500)).andExpect(jsonPath("$.expenses", hasSize(1)))
+                .andExpect(jsonPath("$.expenses[0].fromBooking").value(false));
+    }
+
+    private ResultActions cancel(Integer booking, String refund) throws Exception {
+        return mvc.perform(json(post("/api/v1/trips/{id}/own-bookings/{booking}/cancel", trip, booking), refund)
+                .with(user(owner)));
+    }
+
+    @Test
+    void knowsWhatCancellingATrainTicketCosts() throws Exception {
+        trip = approveTrip(owner, """
+                {"origin":"Bhubaneswar","destination":"Kochi","startDate":"2027-02-10","endDate":"2027-02-20",
+                 "travelers":2,"transport":"TRAIN"}""");
+        save(owner, offer("TRAIN"), "{\"reference\":\"4512345678\"}", 204);
+        assertThat(JsonPath.<List<Object>>read(list(owner), "$.toBook[*].cancellation.charge"))
+                .as("unknown without a price").isEmpty();
+        save(owner, offer("TRAIN"), "{\"reference\":\"4512345678\",\"amount\":5000}", 204);
+        assertThat(JsonPath.<List<Number>>read(list(owner), "$.toBook[*].cancellation.charge")).singleElement()
+                .satisfies(charge -> assertThat(charge.doubleValue()).isBetween(200.0, 600.0));
     }
 
     @Test

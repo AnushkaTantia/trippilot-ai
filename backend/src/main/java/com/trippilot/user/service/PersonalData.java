@@ -65,8 +65,13 @@ public class PersonalData {
                 SELECT t.title AS trip, b.title, b.starts_at AS startsAt, b.reference, b.amount,
                     b.ticket_status AS ticket, b.created_at AS createdAt
                 FROM own_bookings b JOIN trips t ON t.id = b.trip_id WHERE b.booked_by = ? ORDER BY b.id"""));
+        // The files themselves are too big for this list. They can be saved from the page of the trip.
+        data.put("ticketsAndPapers", rows(id, """
+                SELECT t.title AS trip, f.name, f.content_type AS kind, f.size AS bytes, f.created_at AS createdAt
+                FROM trip_files f JOIN trips t ON t.id = f.trip_id WHERE f.user_id = ? ORDER BY f.id"""));
         data.put("payments", rows(id, """
-                SELECT trip_title AS trip, total, currency, status, payment_id AS paymentId, created_at AS createdAt
+                SELECT trip_title AS trip, total, refunded_amount AS paidBack, currency, status,
+                    payment_id AS paymentId, created_at AS createdAt
                 FROM checkouts WHERE user_id = ? ORDER BY id"""));
         data.put("costsYouPaid", rows(id, """
                 SELECT t.title AS trip, e.title, e.amount, e.created_at AS createdAt

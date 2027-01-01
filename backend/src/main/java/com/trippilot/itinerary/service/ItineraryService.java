@@ -8,8 +8,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +30,17 @@ import com.trippilot.itinerary.entity.ItineraryItem;
 import com.trippilot.itinerary.repository.ItineraryDayRepository;
 import com.trippilot.itinerary.repository.ItineraryItemRepository;
 import com.trippilot.itinerary.repository.ItineraryRepository;
+import com.trippilot.travel.OfferType;
+import com.trippilot.travel.Taxes;
+import com.trippilot.travel.TravelOffer;
+import com.trippilot.travel.TravelOfferRepository;
 import com.trippilot.trip.entity.Trip;
 import com.trippilot.trip.repository.TripActivityRepository;
 import com.trippilot.trip.repository.TripRepository;
 import com.trippilot.user.entity.User;
 import com.trippilot.user.repository.UserRepository;
+
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class ItineraryService {
@@ -44,6 +53,8 @@ public class ItineraryService {
     private final TripRepository tripRepository;
     private final TripActivityRepository tripActivityRepository;
     private final UserRepository userRepository;
+    private final TravelOfferRepository travelOfferRepository;
+    private final JsonMapper json;
 
     public ItineraryService(
             ItineraryRepository itineraryRepository,
@@ -51,7 +62,9 @@ public class ItineraryService {
             ItineraryItemRepository itineraryItemRepository,
             TripRepository tripRepository,
             TripActivityRepository tripActivityRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TravelOfferRepository travelOfferRepository,
+            JsonMapper json) {
 
         this.itineraryRepository = itineraryRepository;
         this.itineraryDayRepository = itineraryDayRepository;
@@ -59,6 +72,8 @@ public class ItineraryService {
         this.tripRepository = tripRepository;
         this.tripActivityRepository = tripActivityRepository;
         this.userRepository = userRepository;
+        this.travelOfferRepository = travelOfferRepository;
+        this.json = json;
     }
 
     @Transactional
@@ -400,8 +415,25 @@ public class ItineraryService {
                         .toList();
 
         response.setDays(days);
+        response.setTaxes(taxes(itinerary.getId(), days));
 
         return response;
+    }
+
+    private BigDecimal taxes(Long itineraryId, List<ItineraryDayResponse> days) {
+        Map<Long, TravelOffer> offers = travelOfferRepository.findAllInItinerary(itineraryId).stream()
+                .collect(Collectors.toMap(TravelOffer::getId, Function.identity()));
+        return days.stream().flatMap(day -> day.getItems().stream()).map(item -> {
+            TravelOffer offer = offers.get(item.getTravelOfferId());
+            return offer != null
+                    ? Taxes.inside(offer.getType(), json.readValue(offer.getDetails(), Map.class),
+                            item.getEstimatedCost())
+                    : Taxes.inside(switch (item.getItemType()) {
+                        case "CAB" -> OfferType.CAB;
+                        case "MEAL" -> OfferType.RESTAURANT;
+                        default -> null;
+                    }, Map.of(), item.getEstimatedCost());
+        }).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private ItineraryDayResponse convertDayToResponse(

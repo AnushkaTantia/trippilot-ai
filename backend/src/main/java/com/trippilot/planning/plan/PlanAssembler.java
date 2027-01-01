@@ -49,6 +49,7 @@ import com.trippilot.planning.plan.TripPlan.ItemType;
 import com.trippilot.travel.CabProvider;
 import com.trippilot.travel.HotelProvider;
 import com.trippilot.travel.Offer;
+import com.trippilot.travel.Taxes;
 import com.trippilot.travel.TrainRide;
 
 /**
@@ -142,7 +143,7 @@ public class PlanAssembler {
 
         return new TripPlan(chosen.title(), request, chosen.origin(), chosen.destination(),
                 chosen.comfort(), chosen.days(), chosen.costs(), chosen.total(), chosen.range(),
-                chosen.currency(),
+                chosen.taxes(), chosen.currency(),
                 alternatives, warnings, chosen.climate());
     }
 
@@ -434,8 +435,14 @@ public class PlanAssembler {
                 "%s to %s, %d days".formatted(found.home().name(), found.destination().name(),
                         ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1),
                 request, found.home(), found.destination(), request.comfort(),
-                days(request, found, items), costs, total, PriceRanges.of(items, total), "INR", List.of(), warnings,
-                found.climate());
+                days(request, found, items), costs, total, PriceRanges.of(items, total),
+                items.stream().map(PlanAssembler::taxes).reduce(BigDecimal.ZERO, BigDecimal::add), "INR", List.of(),
+                warnings, found.climate());
+    }
+
+    private static BigDecimal taxes(Item item) {
+        return item.offer() == null ? Taxes.inside(item.type().offerType(), Map.of(), item.cost())
+                : Taxes.inside(item.offer().type(), item.offer().details(), item.cost());
     }
 
     private static Optional<String> farFromHub(Place place, Point hub, String name) {

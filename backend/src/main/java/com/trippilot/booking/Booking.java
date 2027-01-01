@@ -27,7 +27,7 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Booking {
 
-    public enum Status { PENDING, BOOKED, FAILED, CANCELLED }
+    public enum Status { PENDING, BOOKED, FAILED, CANCELLING, CANCELLED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -62,6 +62,10 @@ public class Booking {
     @Column(name = "provider_reference", length = 50)
     private String providerReference;
 
+    /** What it cost to cancel. Fixed at the moment when somebody asked for it. */
+    @Column(name = "cancellation_charge")
+    private BigDecimal cancellationCharge;
+
     Booking(Long checkoutId, TravelOffer offer) {
         this.checkoutId = checkoutId;
         this.travelOfferId = offer.getId();
@@ -70,6 +74,17 @@ public class Booking {
         this.title = offer.getTitle();
         this.price = offer.getPrice();
         this.startsAt = offer.getStartsAt();
+    }
+
+    void cancelFor(BigDecimal charge) {
+        cancellationCharge = charge;
+        status = Status.CANCELLING;
+    }
+
+    /** What has to be paid back for this booking. */
+    BigDecimal refund() {
+        return status != Status.CANCELLED ? BigDecimal.ZERO
+                : cancellationCharge == null ? price : price.subtract(cancellationCharge);
     }
 
     /** Identifies this booking to the provider, however often we have to ask. */

@@ -52,7 +52,7 @@ public class LeavingTrips {
                     .ifPresentOrElse(heir -> handOver(trip.id(), user.getId(), heir),
                             () -> trips.deleteTrip(user.getEmail(), trip.id()));
         }
-        for (String table : new String[] {"trip_members", "trip_comments", "item_votes"}) {
+        for (String table : new String[] {"trip_members", "trip_comments", "item_votes", "trip_files"}) {
             jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?").param(user.getId()).update();
         }
     }

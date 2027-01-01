@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -38,7 +39,9 @@ class RazorpayGateway implements PaymentGateway {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
-        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
+        // Buffering lets every request say how long it is. Some servers refuse those that do not.
+        this.client = RestClient.builder().baseUrl(baseUrl)
+                .requestFactory(new BufferingClientHttpRequestFactory(factory))
                 .defaultHeaders(headers -> headers.setBasicAuth(keyId, keySecret)).build();
         this.calls = calls;
         this.keyId = keyId;
@@ -73,8 +76,8 @@ class RazorpayGateway implements PaymentGateway {
             throw new PaymentRejectedException("The payment belongs to a different order.");
         }
         if ("authorized".equals(payment.status())) {
-            payment = call(() -> client.post().uri("/v1/payments/{id}/capture", paymentId)
-                    .body(Map.of("amount", payment(paymentId).amount(), "currency", "INR"))
+            Map<String, Object> all = Map.of("amount", payment.amount(), "currency", payment.currency());
+            payment = call(() -> client.post().uri("/v1/payments/{id}/capture", paymentId).body(all)
                     .retrieve().body(Payment.class));
         }
         if (!"captured".equals(payment.status())) {
@@ -84,16 +87,17 @@ class RazorpayGateway implements PaymentGateway {
     }
 
     @Override
-    public String refund(String paymentId, BigDecimal amount) {
+    public String refundUpTo(String paymentId, BigDecimal amount) {
         // Asking first makes a repeat harmless, even if the answer to the first refund was lost.
-        if (payment(paymentId).amount_refunded() >= paise(amount)) {
+        long missing = paise(amount) - payment(paymentId).amount_refunded();
+        if (missing <= 0) {
             return call(() -> client.get().uri("/v1/payments/{id}/refunds", paymentId)
                     .retrieve().body(Refunds.class)).items().getFirst().id();
         }
         // Not retried automatically: the next run of the booking process checks again first.
         try {
             return client.post().uri("/v1/payments/{id}/refund", paymentId)
-                    .body(Map.of("amount", paise(amount))).retrieve().body(Refund.class).id();
+                    .body(Map.of("amount", missing)).retrieve().body(Refund.class).id();
         } catch (org.springframework.web.client.RestClientException e) {
             throw new ProviderException(NAME + " could not refund the payment", e);
         }

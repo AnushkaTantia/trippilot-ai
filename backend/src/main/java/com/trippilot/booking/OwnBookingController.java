@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -31,6 +33,9 @@ class OwnBookingController {
     record OwnBookingRequest(@Size(max = 50) String reference,
             @DecimalMin("0.01") @DecimalMax("10000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             TicketStatus ticketStatus) { }
+
+    record Cancellation(@NotNull @DecimalMin("0") @DecimalMax("10000000") @Digits(integer = 10, fraction = 2)
+            BigDecimal refund) { }
 
     private final OwnBookingService bookings;
 
@@ -49,6 +54,13 @@ class OwnBookingController {
             @Valid @RequestBody OwnBookingRequest request) {
         bookings.save(jwt.getSubject(), tripId, offerId, request.reference(), request.amount(),
                 request.ticketStatus());
+    }
+
+    @PostMapping("/{bookingId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @PathVariable Long bookingId,
+            @Valid @RequestBody Cancellation request) {
+        bookings.cancel(jwt.getSubject(), tripId, bookingId, request.refund());
     }
 
     @DeleteMapping("/{bookingId}")

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
@@ -25,10 +26,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import org.springframework.test.web.servlet.ResultActions;
+
 import com.jayway.jsonpath.JsonPath;
 import com.trippilot.common.Hmac;
 import com.trippilot.common.provider.ProviderException;
 import com.trippilot.integration.MySqlTest;
+import com.trippilot.travel.OfferType;
 import com.trippilot.travel.OfferUnavailableException;
 
 class BookingIntegrationTest extends MySqlTest {
@@ -176,13 +180,74 @@ class BookingIntegrationTest extends MySqlTest {
         Long id = startCheckout("key");
         pay(id);
         process.run(id);
-        mvc.perform(post("/api/v1/checkouts/{id}/cancel", id).with(user(owner))).andExpect(status().isOk());
+        cancel(id, null, "1").andExpect(status().isConflict());
+        cancel(id, null, checkout(id).getTotal().toPlainString()).andExpect(status().isOk());
         process.run(id);
 
         assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CANCELLED);
         assertThat(statuses(id)).containsOnly(Booking.Status.CANCELLED);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(checkout(id).getTotal());
         assertThat(tripStatus()).isEqualTo("CANCELLED");
         verify(providers, atLeastOnce()).cancel(any());
+        assertThat(sharedCost()).as("nothing is lost").isEmpty();
+    }
+
+    @Test
+    void oneBookingCanBeCancelledWithItsCharge() throws Exception {
+        Long id = startCheckout("key");
+        pay(id);
+        process.run(id);
+        BigDecimal total = checkout(id).getTotal();
+        List<Booking> booked = bookings.findAllByCheckoutIdOrderByStartsAtAscIdAsc(id);
+        Booking flight = booked.stream().filter(booking -> booking.getType() == OfferType.FLIGHT)
+                .findFirst().orElseThrow();
+        Booking hotel = booked.stream().filter(booking -> booking.getType() == OfferType.HOTEL)
+                .findFirst().orElseThrow();
+
+        // Bought long ago, so the flight is no longer free.
+        jdbc.sql("UPDATE checkouts SET created_at = '2020-01-01' WHERE id = ?").param(id).update();
+        BigDecimal charge = flight.getPrice().multiply(new BigDecimal("0.4")).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal refund = flight.getPrice().subtract(charge);
+        String view = body(mvc.perform(get("/api/v1/trips/{id}/booking", trip).with(user(owner))));
+        assertThat(new BigDecimal(JsonPath.<List<Number>>read(view, "$.checkout.bookings[?(@.id == %d)].cancellation.refund"
+                .formatted(flight.getId())).getFirst().toString())).isEqualByComparingTo(refund);
+
+        cancel(id, flight.getId(), flight.getPrice().toPlainString()).andExpect(status().isConflict());
+        cancel(id, flight.getId(), refund.toPlainString()).andExpect(status().isOk());
+        cancel(id, hotel.getId(), hotel.getPrice().toPlainString()).andExpect(status().isConflict());
+        process.run(id);
+
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CONFIRMED);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(refund);
+        assertThat(statuses(id)).containsOnlyOnce(Booking.Status.CANCELLED).contains(Booking.Status.BOOKED);
+        assertThat(cancelledKeys()).containsExactly(flight.idempotencyKey());
+        assertThat(tripStatus()).isEqualTo("BOOKED");
+        assertThat(events()).endsWith("BookingItemCancelled");
+        assertThat(sharedCost()).containsExactly(total.subtract(refund));
+
+        // Repeating it changes nothing, and the rest can still be cancelled.
+        cancel(id, flight.getId(), "0").andExpect(status().isOk());
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CONFIRMED);
+        cancel(id, hotel.getId(), hotel.getPrice().toPlainString()).andExpect(status().isOk());
+        process.run(id);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(refund.add(hotel.getPrice()));
+    }
+
+    @Test
+    void theChargeStaysACostWhenEverythingIsCancelled() throws Exception {
+        Long id = startCheckout("key");
+        pay(id);
+        process.run(id);
+        jdbc.sql("UPDATE checkouts SET created_at = '2020-01-01' WHERE id = ?").param(id).update();
+        BigDecimal charges = bookings.findAllByCheckoutIdOrderByStartsAtAscIdAsc(id).stream()
+                .filter(booking -> booking.getType() == OfferType.FLIGHT)
+                .map(flight -> flight.getPrice().multiply(new BigDecimal("0.4")).setScale(0, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        cancel(id, null, checkout(id).getTotal().subtract(charges).toPlainString()).andExpect(status().isOk());
+        process.run(id);
+
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CANCELLED);
+        assertThat(sharedCost()).hasSize(1).first().satisfies(cost -> assertThat(cost).isEqualByComparingTo(charges));
     }
 
     @Test
@@ -190,7 +255,7 @@ class BookingIntegrationTest extends MySqlTest {
         Long id = startCheckout("key");
         pay(id);
         process.run(id);
-        mvc.perform(post("/api/v1/checkouts/{id}/cancel", id).with(user(owner)));
+        cancel(id, null, checkout(id).getTotal().toPlainString()).andExpect(status().isOk());
         process.run(id);
         mvc.perform(delete("/api/v1/trips/{id}", trip).with(user(owner))).andExpect(status().isNoContent());
 
@@ -240,7 +305,7 @@ class BookingIntegrationTest extends MySqlTest {
                 .andExpect(status().isNotFound());
         mvc.perform(json(post("/api/v1/checkouts/{id}/payment", id), "{\"paymentId\":\"demo_pay_1\"}")
                 .with(user(stranger))).andExpect(status().isNotFound());
-        mvc.perform(post("/api/v1/checkouts/{id}/cancel", id).with(user(stranger)))
+        mvc.perform(json(post("/api/v1/checkouts/{id}/cancel", id), "{}").with(user(stranger)))
                 .andExpect(status().isNotFound());
     }
 
@@ -255,6 +320,16 @@ class BookingIntegrationTest extends MySqlTest {
         mvc.perform(post("/api/v1/planning/trips/{id}/refresh-prices", trip).with(user(owner)))
                 .andExpect(status().isNoContent());
         startCheckout("k");
+    }
+
+    private ResultActions cancel(Long id, Long booking, String refund) throws Exception {
+        String path = booking == null ? "/cancel" : "/bookings/" + booking + "/cancel";
+        return mvc.perform(json(post("/api/v1/checkouts/" + id + path), "{\"refund\":%s}".formatted(refund))
+                .with(user(owner)));
+    }
+
+    private List<BigDecimal> sharedCost() {
+        return jdbc.sql("SELECT amount FROM trip_expenses WHERE trip_id = ?").param(trip).query(BigDecimal.class).list();
     }
 
     private Long startCheckout(String key) throws Exception {

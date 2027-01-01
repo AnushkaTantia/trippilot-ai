@@ -81,6 +81,10 @@ class NotificationServiceTest {
         mvc.perform(get("/api/v1/notifications").with(jwt().jwt(token -> token.subject(traveller))))
                 .andExpect(jsonPath("$.length()").value(1));
 
+        kafka.send("booking.events", event("BookingItemCancelled", "{\"amount\":10,\"departures\":[]}")).get();
+        waitUntil(() -> count("title = 'Part of your trip is cancelled'") == 1);
+        assertThat(count("is_reminder")).as("the train was cancelled").isZero();
+
         kafka.send("booking.events", event("BookingCancelled", "{\"amount\":10}")).get();
         waitUntil(() -> count("title = 'Your trip is cancelled'") == 1);
         assertThat(count("is_reminder")).isZero();

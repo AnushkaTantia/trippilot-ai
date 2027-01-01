@@ -15,6 +15,9 @@ public interface PaymentGateway {
     /** Checks a payment reported by the browser. Returns the amount that was really paid. */
     BigDecimal verifyPayment(String orderId, String paymentId, String signature);
 
-    /** Pays everything back. Safe to repeat. Returns the refund id. */
-    String refund(String paymentId, BigDecimal amount);
+    /**
+     * Pays back, until all refunds of this payment together are this amount. So it is safe to repeat. Returns the id
+     * of the last refund.
+     */
+    String refundUpTo(String paymentId, BigDecimal amount);
 }

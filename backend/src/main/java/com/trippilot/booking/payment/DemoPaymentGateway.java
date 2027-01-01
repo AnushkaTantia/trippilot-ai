@@ -38,7 +38,7 @@ class DemoPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public String refund(String paymentId, BigDecimal amount) {
-        return "demo_refund_" + Hmac.sign(paymentId.getBytes(StandardCharsets.UTF_8), secret).substring(0, 12);
+    public String refundUpTo(String paymentId, BigDecimal amount) {
+        return "demo_refund_" + Hmac.sign((paymentId + amount.toPlainString()).getBytes(StandardCharsets.UTF_8), secret).substring(0, 12);
     }
 }

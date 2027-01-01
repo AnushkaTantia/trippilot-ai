@@ -1,11 +1,13 @@
 package com.trippilot.booking;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -113,8 +115,8 @@ public class BookingProcess {
                 yield true;
             }
             case BOOKING -> bookNext(checkout);
-            case COMPENSATING -> undoNext(checkout, CheckoutStatus.REFUNDED, Trip.PLANNING, "BookingFailed");
-            case CANCELLING -> undoNext(checkout, CheckoutStatus.CANCELLED, Trip.CANCELLED, "BookingCancelled");
+            case COMPENSATING -> undoNext(checkout);
+            case CANCELLING -> cancelNext(checkout);
             case CONFIRMED, EXPIRED, REFUNDED, CANCELLED -> false;
         };
     }
@@ -154,23 +156,53 @@ public class BookingProcess {
         });
     }
 
-    /** Cancels in reverse order, then refunds. Unlike booking, this never gives up. */
-    private boolean undoNext(Checkout checkout, CheckoutStatus end, String tripStatus, String event) {
-        Booking next = bookingsOf(checkout).reversed().stream()
-                .filter(booking -> booking.getStatus() == Booking.Status.BOOKED
-                        || booking.getStatus() == Booking.Status.PENDING)
-                .findFirst().orElse(null);
-        if (next != null) {
-            providers.cancel(next.idempotencyKey());
-            save(next.getId(), booking -> booking.setStatus(Booking.Status.CANCELLED));
+    /** Cancels everything in reverse order, then pays all of it back. Unlike booking, this never gives up. */
+    private boolean undoNext(Checkout checkout) {
+        if (cancelOne(checkout, Set.of(Booking.Status.BOOKED, Booking.Status.PENDING))) {
             return true;
         }
-        String refundId = payments.refund(checkout.getPaymentId(), checkout.getTotal());
-        update(checkout.getId(), current -> {
-            current.setRefundId(refundId);
-            finish(current, end, tripStatus, event);
+        payBack(checkout, checkout.getTotal(), current ->
+                finish(current, CheckoutStatus.REFUNDED, Trip.PLANNING, "BookingFailed"));
+        return false;
+    }
+
+    /** Cancels what the user does not want any more, and pays back what is left after the charges. */
+    private boolean cancelNext(Checkout checkout) {
+        if (cancelOne(checkout, Set.of(Booking.Status.CANCELLING))) {
+            return true;
+        }
+        List<Booking> all = bookingsOf(checkout);
+        boolean isSomethingLeft = all.stream().anyMatch(booking -> booking.getStatus() == Booking.Status.BOOKED);
+        payBack(checkout, all.stream().map(Booking::refund).reduce(BigDecimal.ZERO, BigDecimal::add), current -> {
+            if (isSomethingLeft) {
+                finish(current, CheckoutStatus.CONFIRMED, Trip.BOOKED, "BookingItemCancelled");
+            } else {
+                finish(current, CheckoutStatus.CANCELLED, Trip.CANCELLED, "BookingCancelled");
+            }
         });
         return false;
+    }
+
+    private boolean cancelOne(Checkout checkout, Set<Booking.Status> from) {
+        Booking next = bookingsOf(checkout).reversed().stream()
+                .filter(booking -> from.contains(booking.getStatus())).findFirst().orElse(null);
+        if (next == null) {
+            return false;
+        }
+        providers.cancel(next.idempotencyKey());
+        save(next.getId(), booking -> booking.setStatus(Booking.Status.CANCELLED));
+        return true;
+    }
+
+    /** @param amount all refunds of this checkout together, so that a repeat pays nothing twice */
+    private void payBack(Checkout checkout, BigDecimal amount, Consumer<Checkout> then) {
+        String refundId = amount.compareTo(checkout.getRefundedAmount()) <= 0 ? checkout.getRefundId()
+                : payments.refundUpTo(checkout.getPaymentId(), amount);
+        update(checkout.getId(), current -> {
+            current.setRefundId(refundId);
+            current.setRefundedAmount(amount);
+            then.accept(current);
+        });
     }
 
     private void finish(Checkout checkout, CheckoutStatus end, String tripStatus, String event) {
@@ -188,11 +220,12 @@ public class BookingProcess {
         }
         if (end == CheckoutStatus.CONFIRMED || end == CheckoutStatus.CANCELLED) {
             application.publishEvent(new CheckoutFinished(checkout.getId(), checkout.getTripId(),
-                    checkout.getUserId(), checkout.getTotal(), end == CheckoutStatus.CONFIRMED));
+                    checkout.getUserId(), checkout.getTotal().subtract(checkout.getRefundedAmount()),
+                    end == CheckoutStatus.CONFIRMED));
         }
         if (event != null) {
             outbox.add(Outbox.BOOKING_TOPIC, event, checkout.getTripId(), Map.of(
-                    "amount", checkout.getTotal(),
+                    "amount", event.equals("BookingConfirmed") ? checkout.getTotal() : checkout.getRefundedAmount(),
                     "reason", checkout.getFailureReason() == null ? "" : checkout.getFailureReason(),
                     "departures", departures(checkout)));
         }
@@ -201,7 +234,7 @@ public class BookingProcess {
     /** So that travellers can be reminded. */
     private List<Map<String, String>> departures(Checkout checkout) {
         return bookingsOf(checkout).stream()
-                .filter(booking -> booking.getType().hasTimetable())
+                .filter(booking -> booking.getStatus() == Booking.Status.BOOKED && booking.getType().hasTimetable())
                 .map(booking -> Map.of("title", booking.getTitle(), "startsAt", booking.getStartsAt().toString()))
                 .toList();
     }
