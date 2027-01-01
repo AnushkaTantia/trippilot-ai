@@ -98,6 +98,27 @@ export const HELP: Group[] = [
         link: { to: '/trips', label: 'My trips' },
       },
       {
+        id: 'tickets',
+        question: 'Can I keep my tickets here?',
+        text: [
+          'Yes. Open your trip and choose "Tickets". Add the PDF, a photo or a screenshot of each ticket. Everybody on the trip can open it.',
+          'Save the tickets on your phone too, because there is not always internet on the way. "Print the trip sheet" makes one page with all booking numbers, also as a PDF.',
+          'Please add no pictures of Aadhaar cards, passports or bank cards.',
+        ],
+        words: 'ticket tickets pdf voucher upload file photo screenshot print paper document keep save invoice',
+        link: { to: '/trips', label: 'My trips' },
+      },
+      {
+        id: 'taxes',
+        question: 'Are taxes and fees in the price?',
+        text: [
+          'Our estimates include GST. Below each price you see about how much it is.',
+          'Not included is what a booking website takes for itself. You see that on its last page before you pay. TripPilot takes nothing.',
+          'You need an invoice for your company? Type its GST number on the website where you book. The airline, the railway or the hotel makes the invoice.',
+        ],
+        words: 'gst tax taxes fee fees convenience charge extra invoice bill price included',
+      },
+      {
         id: 'travellers',
         question: 'Can I save the names and ages of my family?',
         text: [
@@ -165,6 +186,7 @@ export const HELP: Group[] = [
         question: 'How do I cancel, and do I get my money back?',
         text: [
           'Cancel where you booked. The refund comes from there and follows their rules. Deleting a trip here does not cancel your tickets.',
+          'Under each booking, "Do you have to cancel?" says what usually comes back. For trains with a price it calculates the sum.',
         ],
         words: 'refund money back cancellation train bus flight hotel ticket booking',
         link: { to: '/cancellations', label: 'Cancelling and refunds' },
@@ -255,7 +277,7 @@ export const HELP: Group[] = [
         id: 'offline',
         question: 'Can I use my plan without internet?',
         text: [
-          'Not yet. Before you leave, open each day of your plan and take screenshots, and save your tickets on your phone.',
+          'Not yet. Before you leave, open each day of your plan and take screenshots. Under "Tickets" in your trip, save your tickets on your phone and print the trip sheet.',
         ],
         words: 'offline network print pdf',
       },

@@ -29,6 +29,8 @@ export interface Itinerary {
   title: string
   summary: string | null
   generationSource: string
+  /** How much of all costs is GST */
+  taxes: number
   days: ItineraryDay[]
 }
 
@@ -46,16 +48,44 @@ export interface Checkout {
   gatewayKey: string
   orderId: string
   failureReason: string | null
-  refunded: boolean
+  /** In UTC */
+  createdAt: string
+  /** All refunds together */
+  refunded: number
   bookings: {
     id: number
     type: string
     title: string
     price: number
+    /** How much of the price is GST */
+    taxes: number
     startsAt: string | null
-    status: 'PENDING' | 'BOOKED' | 'FAILED' | 'CANCELLED'
+    status: 'PENDING' | 'BOOKED' | 'FAILED' | 'CANCELLING' | 'CANCELLED'
     reference: string | null
+    /** What it cost to cancel, or null */
+    charge: number | null
+    /** What it would cost now. Null if it cannot be cancelled. */
+    cancellation: Cancellation | null
   }[]
+}
+
+export interface Cancellation {
+  charge: number
+  refund: number
+  rule: string
+  /** When it becomes more expensive, in Indian time. Null if it stays like this. */
+  until: string | null
+}
+
+/** A ticket or voucher that somebody added */
+export interface TicketFile {
+  id: number
+  bookingId: number | null
+  name: string
+  contentType: string
+  size: number
+  addedBy: string
+  mine: boolean
 }
 
 export interface BookingSite {
@@ -126,6 +156,8 @@ export interface ToBook {
   opensOn: string | null
   sites: BookingSite[]
   booking: OwnBooking | null
+  /** Only for a train ticket with a price */
+  cancellation: Cancellation | null
 }
 
 export interface OwnBookingList {

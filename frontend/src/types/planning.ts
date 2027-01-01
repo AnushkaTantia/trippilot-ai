@@ -139,6 +139,8 @@ export interface TripPlan {
   total: number
   /** Null in plans from before we knew it */
   range: PriceRange | null
+  /** How much of the total is GST. Null in plans from before we knew it */
+  taxes: number | null
   alternatives: { comfort: Comfort; total: number }[]
   warnings: string[]
   /** What the weather is usually like, for days that no forecast reaches yet */

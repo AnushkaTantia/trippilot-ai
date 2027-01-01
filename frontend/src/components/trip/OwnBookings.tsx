@@ -1,5 +1,6 @@
-import { Check, ExternalLink } from 'lucide-react'
+import { Check, ExternalLink, Paperclip } from 'lucide-react'
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
@@ -27,6 +28,7 @@ import {
   secondaryButton,
   textButton,
 } from '../ui/basics'
+import Cancelling from './Cancelling'
 import { TypeIcon } from './icons'
 import Passengers from './Passengers'
 import { TicketNote, TicketStatusField } from './TicketStatus'
@@ -287,8 +289,18 @@ function BookAhead({ item, people, tripId, canEdit, onChange }: ItemProps) {
         </>
       )}
 
+      {booking && canEdit && !isEditing && (
+        <Cancelling
+          tripId={tripId}
+          type={item.type}
+          booking={booking}
+          cancellation={item.cancellation}
+          onChange={onChange}
+        />
+      )}
+
       {canEdit && !isEditing && (
-        <div className="mt-4 border-t border-slate-100 pt-4">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4">
           <button
             type="button"
             className={textButton}
@@ -296,6 +308,12 @@ function BookAhead({ item, people, tripId, canEdit, onChange }: ItemProps) {
           >
             {booking ? 'Change details' : 'I have booked this'}
           </button>
+          {booking && (
+            <Link to="?tab=tickets" className={textButton}>
+              <Paperclip aria-hidden className="size-4" />
+              Keep the ticket here
+            </Link>
+          )}
         </div>
       )}
 
@@ -330,7 +348,7 @@ function BookAhead({ item, people, tripId, canEdit, onChange }: ItemProps) {
             )}
           </div>
           <p className="mt-2 text-sm text-slate-600">
-            What you paid is added to the trip&apos;s costs and shared by the group.
+            Type the whole sum, with taxes and fees. It is added to the trip&apos;s costs and shared by the group.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="submit" className={primaryButton} disabled={action.isBusy}>
@@ -351,7 +369,7 @@ function BookAhead({ item, people, tripId, canEdit, onChange }: ItemProps) {
                 disabled={action.isBusy}
                 onClick={undo}
               >
-                Mark as not booked
+                Not booked after all
               </button>
             )}
           </div>
@@ -403,6 +421,17 @@ function EarlierBookings({
               >
                 Remove from this list
               </button>
+            )}
+            {canEdit && (
+              <div className="w-full">
+                <Cancelling
+                  tripId={tripId}
+                  type={booking.type}
+                  booking={booking}
+                  cancellation={null}
+                  onChange={onChange}
+                />
+              </div>
             )}
           </li>
         ))}

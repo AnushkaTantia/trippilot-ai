@@ -10,6 +10,8 @@ interface PriceCardProps {
   range?: PriceRange | null
   travelers: number
   budget?: number | null
+  /** How much of the total is GST */
+  taxes?: number | null
   /** What the money is for. Lines without a price are left out. */
   costs: [label: string, amount: number][]
   /** What to do next. Directly below the price, so that it is always on the screen. */
@@ -19,7 +21,7 @@ interface PriceCardProps {
 }
 
 /** What the trip costs, and the next step. Stays in view beside the days. */
-function PriceCard({ total, range, travelers, budget, costs, action, children }: PriceCardProps) {
+function PriceCard({ total, range, travelers, budget, taxes, costs, action, children }: PriceCardProps) {
   const left = budget == null ? null : budget - total
   return (
     <section aria-label="Price" className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -51,6 +53,28 @@ function PriceCard({ total, range, travelers, budget, costs, action, children }:
             </div>
           ))}
       </dl>
+      <details className="mt-5 border-t border-slate-100 pt-4 text-sm text-slate-700">
+        <summary className="cursor-pointer text-base font-medium text-slate-800">
+          {taxes ? `Taxes are included: about ${money(taxes)}` : 'Taxes are included'}
+        </summary>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5">
+          <li>
+            <strong>5% GST:</strong> flights in economy, trains and buses with AC, cabs, restaurants, and hotel rooms up
+            to ₹7,500 a night.
+          </li>
+          <li>
+            <strong>18% GST:</strong> hotel rooms above ₹7,500 a night.
+          </li>
+          <li>
+            <strong>No GST:</strong> trains and buses without AC, and entry to monuments.
+          </li>
+          <li>
+            <strong>Not included:</strong> what a booking website takes for itself. IRCTC takes about ₹10 to ₹30 for a
+            ticket, others often more. You see it on the last page before you pay.
+          </li>
+          <li>TripPilot takes nothing.</li>
+        </ul>
+      </details>
       {children}
     </section>
   )

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '../../context/AuthContext'
 import { useAction } from '../../hooks/useAction'
@@ -7,6 +8,7 @@ import { money, shortDate, time } from '../../lib/format'
 import { payWithRazorpay } from '../../lib/razorpay'
 import { refreshPrices } from '../../services/planningService'
 import {
+  cancelBooking,
   cancelCheckout,
   confirmPayment,
   getBooking,
@@ -20,6 +22,7 @@ import {
   primaryButton,
   Problem,
   secondaryButton,
+  textButton,
 } from '../ui/basics'
 import { TypeIcon } from './icons'
 
@@ -31,8 +34,8 @@ const STATUS: Record<CheckoutStatus, [string, string]> = {
   CONFIRMED: ['Everything is booked', 'bg-emerald-50 text-emerald-900'],
   COMPENSATING: ['Undoing the bookings', 'bg-amber-50 text-amber-900'],
   REFUNDED: ['Not booked, payment refunded', 'bg-red-50 text-red-900'],
-  CANCELLING: ['Cancelling your bookings', 'bg-amber-50 text-amber-900'],
-  CANCELLED: ['Cancelled and refunded', 'bg-slate-100 text-slate-700'],
+  CANCELLING: ['Cancelling, and paying back', 'bg-amber-50 text-amber-900'],
+  CANCELLED: ['Everything is cancelled', 'bg-slate-100 text-slate-700'],
 }
 
 const WORKING: CheckoutStatus[] = ['PAID', 'BOOKING', 'COMPENSATING', 'CANCELLING']
@@ -42,6 +45,7 @@ const BOOKING_STATUS = {
   PENDING: 'Waiting',
   BOOKED: 'Booked',
   FAILED: 'Not available',
+  CANCELLING: 'Being cancelled',
   CANCELLED: 'Cancelled',
 }
 
@@ -57,7 +61,8 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
   const { data, error, reload } = useLoad(load)
   const action = useAction()
   const [demoCheckout, setDemoCheckout] = useState<Checkout | null>(null)
-  const [isCancelOpen, setIsCancelOpen] = useState(false)
+  /** What the user is about to cancel */
+  const [unwanted, setUnwanted] = useState<Checkout['bookings']>([])
   // The same key for every retry, so a double click cannot start two checkouts.
   const idempotencyKey = useRef(crypto.randomUUID())
 
@@ -125,11 +130,22 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
   function cancel() {
     void action.run(async () => {
       if (!checkout) return
-      await cancelCheckout(checkout.id, token)
-      setIsCancelOpen(false)
-      reload()
+      const [only, ...others] = unwanted
+      try {
+        await (others.length === 0
+          ? cancelBooking(checkout.id, only.id, refund, token)
+          : cancelCheckout(checkout.id, refund, token))
+        setUnwanted([])
+      } finally {
+        // Also if the server refuses, because then the charge has changed.
+        reload()
+      }
     })
   }
+
+  const refund = unwanted.reduce((sum, { cancellation }) => sum + (cancellation?.refund ?? 0), 0)
+  const charge = unwanted.reduce((sum, { cancellation }) => sum + (cancellation?.charge ?? 0), 0)
+  const active = checkout?.bookings.filter(({ cancellation }) => cancellation) ?? []
 
   const canBook =
     data.demoBooking && (!checkout || CAN_BOOK.includes(checkout.status))
@@ -172,6 +188,23 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
                       `${shortDate(booking.startsAt)}, ${time(booking.startsAt)}`}
                     {booking.reference && ` · ${booking.reference}`}
                   </p>
+                  {booking.price > 0 && (
+                    <p className="text-slate-600">
+                      {money(booking.price)}
+                      {booking.status === 'CANCELLED' &&
+                        `, ${money(booking.price - (booking.charge ?? 0))} paid back`}
+                    </p>
+                  )}
+                  {booking.cancellation && active.length > 1 && (
+                    <button
+                      type="button"
+                      className={`${textButton} min-h-9`}
+                      disabled={action.isBusy}
+                      onClick={() => setUnwanted([booking])}
+                    >
+                      Cancel this one
+                    </button>
+                  )}
                 </div>
                 <span
                   className={`shrink-0 font-medium ${
@@ -188,17 +221,24 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
             ))}
           </ul>
           <p className="mt-4 text-right font-semibold text-slate-900">
-            {checkout.refunded ? 'Refunded' : 'Paid'}: {money(checkout.total)}
+            Paid: {money(checkout.total)}
+            {checkout.refunded > 0 && `, paid back: ${money(checkout.refunded)}`}
           </p>
-          {checkout.status === 'CONFIRMED' && (
-            <button
-              type="button"
-              className={`${secondaryButton} mt-3`}
-              onClick={() => setIsCancelOpen(true)}
-            >
-              Cancel all bookings
-            </button>
-          )}
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Link to={`/trips/${tripId}/receipt`} className={secondaryButton}>
+              Demo receipt
+            </Link>
+            {active.length > 0 && (
+              <button
+                type="button"
+                className={secondaryButton}
+                disabled={action.isBusy}
+                onClick={() => setUnwanted(active)}
+              >
+                {active.length > 1 ? 'Cancel all bookings' : 'Cancel the last booking'}
+              </button>
+            )}
+          </div>
         </Card>
       )}
 
@@ -268,14 +308,24 @@ function DemoBooking({ tripId, onStatusChange }: DemoBookingProps) {
         onCancel={() => setDemoCheckout(null)}
       />
       <ConfirmDialog
-        isOpen={isCancelOpen}
-        title="Cancel all bookings?"
-        description="Everything booked for this trip will be cancelled and the payment refunded."
-        confirmLabel="Cancel bookings"
+        isOpen={unwanted.length > 0}
+        title={unwanted.length > 1 ? 'Cancel all bookings?' : `Cancel "${unwanted[0]?.title}"?`}
+        description={[
+          `You get back ${money(refund)}.`,
+          charge > 0 ? `Cancelling costs ${money(charge)}.` : 'Cancelling is free.',
+          unwanted.length === 1 && unwanted[0].cancellation && `The rule: ${unwanted[0].cancellation.rule}.`,
+          unwanted.length === 1 && active.length > 1 && 'Your other bookings stay.',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        confirmLabel={unwanted.length > 1 ? 'Cancel all' : 'Cancel booking'}
         isLoading={action.isBusy}
         error={action.error}
         onConfirm={cancel}
-        onCancel={() => setIsCancelOpen(false)}
+        onCancel={() => {
+          action.clearError()
+          setUnwanted([])
+        }}
       />
     </section>
   )

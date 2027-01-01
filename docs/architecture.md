@@ -76,13 +76,14 @@ erDiagram
 | Forged webhooks | HMAC signatures for payments and providers |
 | Prompt injection | The agent's tools can only read and draft. Saving, booking and changing need the user's click, outside the model |
 | AI costs | Limits on steps, time and message length, and a daily token budget per user. The AI chat needs an account |
+| Dangerous uploads | Only PDF and pictures, checked by their first bytes, up to 5 MB each and 200 MB per person. Always sent back as a download, only to members of the trip |
 | Visitors who plan without end | 60 plans per hour and address |
 
 ## Personal data
 
 People can download what TripPilot knows about them, and delete it.
 
-- **What is deleted:** the account, the profile, preferences, saved travellers, plans, messages to the planner, comments, votes, logins,
+- **What is deleted:** the account, the profile, preferences, saved travellers, tickets they added, plans, messages to the planner, comments, votes, logins,
   and trips without other members.
 - **What others need stays:** a shared trip goes to another member, first to somebody who can edit it. Shared costs,
   bookings of shared trips and payment records stay, on an account without name, address or password.

@@ -225,6 +225,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
             range={plan.range}
             travelers={travelers}
             budget={budget}
+            taxes={plan.taxes}
             costs={Object.entries(plan.costs).map(([category, amount = 0]) => [
               COST_LABELS[category] ?? category,
               amount,

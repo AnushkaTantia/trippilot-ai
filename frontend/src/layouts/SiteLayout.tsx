@@ -21,15 +21,17 @@ function SiteLayout() {
   }, [pathname, hash, navigationType])
 
   return (
-    <div className={`flex min-h-screen flex-col ${isLoading ? '' : 'pb-16 md:pb-0'}`}>
+    <div className={`flex min-h-screen flex-col print:block print:pb-0 ${isLoading ? '' : 'pb-16 md:pb-0'}`}>
       <a
         href="#content"
         className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-brand-900 focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
       >
         Skip to the content
       </a>
-      <Header />
-      <OfflineBanner />
+      <div className="contents print:hidden">
+        <Header />
+        <OfflineBanner />
+      </div>
       <main id="content" tabIndex={-1} className="flex-1 outline-none">
         <ErrorBoundary resetKey={pathname}>
           <Suspense
@@ -43,8 +45,10 @@ function SiteLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <Footer />
-      {!isLoading && <MobileNavigation />}
+      <div className="contents print:hidden">
+        <Footer />
+        {!isLoading && <MobileNavigation />}
+      </div>
     </div>
   )
 }

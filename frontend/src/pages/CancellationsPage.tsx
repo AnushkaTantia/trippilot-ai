@@ -3,12 +3,22 @@ import { Link } from 'react-router-dom'
 import { PolicyPage } from '../components/policy/PolicyPage'
 import { textButton } from '../components/ui/basics'
 
+const TRAIN_CHARGES = [
+  [
+    'More than 72 hours before it leaves',
+    'A fixed charge: ₹120 in Sleeper, ₹180 in AC 3 Tier and Chair Car, ₹200 in AC 2 Tier, ₹240 in AC First Class. In AC, 5% GST comes on top.',
+  ],
+  ['72 to 24 hours before', 'A quarter of the fare, but at least the fixed charge'],
+  ['24 to 8 hours before', 'Half of the fare, but at least the fixed charge'],
+  ['Less than 8 hours before', 'Everything'],
+]
+
 function CancellationsPage() {
   return (
     <PolicyPage
       title="Cancelling and refunds"
       text="You pay nothing to TripPilot, so refunds come from where you booked."
-      changedOn="29 December 2026"
+      changedOn="31 December 2026"
       short={
         <ul>
           <li>Cancel on the website or app where you paid. Deleting a trip here cancels nothing there.</li>
@@ -32,7 +42,10 @@ function CancellationsPage() {
               <li>Sign in where you booked, and look for your bookings or trips.</li>
               <li>Read what you get back before you confirm.</li>
               <li>Keep the message about the cancellation until the money is there.</li>
-              <li>Remove the tick from the booking here, so that we stop reminding you.</li>
+              <li>
+                Then open &quot;Do you have to cancel?&quot; under the booking here, and type what you get back. We stop
+                reminding you, and only what you lost stays in the costs of your group.
+              </li>
             </ul>
           ),
         },
@@ -42,13 +55,15 @@ function CancellationsPage() {
           body: (
             <ul>
               <li>
-                <strong>Trains:</strong> the refund depends on the class, on how long before the departure you
-                cancel, and on whether your seat is confirmed. If the train is cancelled or very late, special
-                rules apply. The railway helpline is 139.
+                <strong>Trains:</strong> see the table below. If the railway cancels the train, or it leaves more than
+                3 hours late and you do not travel, you get everything back. For the late train, file a &quot;TDR&quot;
+                on IRCTC before it leaves. The railway helpline is 139.
               </li>
               <li>
-                <strong>Flights:</strong> cheap fares often give back only taxes. If the airline cancels, you can
-                usually choose another flight or your money.
+                <strong>Flights:</strong> cheap fares often give back only the taxes and airport fees, but those always
+                come back. In the first 48 hours after booking on the airline&apos;s own website, cancelling is free if
+                the flight is at least 7 days away. If the airline cancels, you can usually choose another flight or
+                your money.
               </li>
               <li>
                 <strong>Buses:</strong> every bus company has its own table. You see it before you pay.
@@ -61,6 +76,48 @@ function CancellationsPage() {
                 <strong>Cabs:</strong> cancelling is usually free until a driver is on the way.
               </li>
             </ul>
+          ),
+        },
+        {
+          id: 'trains',
+          title: 'Trains: what you lose',
+          body: (
+            <>
+              <p>For a confirmed ticket, for each traveller. The railway made these rules stricter in April 2026.</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-300">
+                      <th className="py-2 pr-4">You cancel</th>
+                      <th className="py-2">You lose</th>
+                    </tr>
+                  </thead>
+                  <tbody className="align-top">
+                    {TRAIN_CHARGES.map(([time, charge]) => (
+                      <tr key={time} className="border-b border-slate-200">
+                        <td className="py-2 pr-4">{time}</td>
+                        <td className="py-2">{charge}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul>
+                <li>
+                  <strong>Tatkal:</strong> a confirmed Tatkal ticket gives nothing back.
+                </li>
+                <li>
+                  <strong>RAC and waiting list:</strong> about ₹60 for each traveller, until 30 minutes before the
+                  train leaves. If an online ticket is still on the waiting list when the final list is made, it is
+                  cancelled by itself and the money comes back.
+                </li>
+                <li>The fee for booking online never comes back.</li>
+              </ul>
+              <p>
+                We read these rules in December 2026 in travel guides, not in a paper of the railway. IRCTC shows the
+                exact sum before you confirm, and only that counts.
+              </p>
+            </>
           ),
         },
         {

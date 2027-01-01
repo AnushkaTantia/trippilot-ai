@@ -117,7 +117,7 @@ function ItineraryPanel({ trip, canEdit, onBook }: ItineraryPanelProps) {
 
   const loadItinerary = useCallback(async () => {
     const itinerary = await getItinerary(tripId, token)
-    return { days: itinerary?.days.map(toTripDay) ?? null }
+    return { days: itinerary?.days.map(toTripDay) ?? null, taxes: itinerary?.taxes ?? null }
   }, [tripId, token])
   const loadVotes = useCallback(() => getVotes(tripId, token), [tripId, token])
   const { data, error, reload } = useLoad(loadItinerary)
@@ -177,6 +177,7 @@ function ItineraryPanel({ trip, canEdit, onBook }: ItineraryPanelProps) {
           <PriceCard
             total={total}
             travelers={trip.travelerCount}
+            taxes={data.taxes}
             costs={costs}
             action={
               <>
