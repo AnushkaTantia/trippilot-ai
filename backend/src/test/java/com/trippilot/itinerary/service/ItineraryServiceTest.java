@@ -21,10 +21,13 @@ import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.itinerary.dto.*;
 import com.trippilot.itinerary.entity.*;
 import com.trippilot.itinerary.repository.*;
+import com.trippilot.travel.TravelOfferRepository;
 import com.trippilot.trip.entity.Trip;
 import com.trippilot.trip.repository.*;
 import com.trippilot.user.entity.User;
 import com.trippilot.user.repository.UserRepository;
+
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ItineraryServiceTest {
@@ -47,6 +50,9 @@ class ItineraryServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private TravelOfferRepository travelOfferRepository;
+
     private ItineraryService itineraryService;
 
     @BeforeEach
@@ -58,7 +64,9 @@ class ItineraryServiceTest {
                 itineraryItemRepository,
                 tripRepository,
                 tripActivityRepository,
-                userRepository
+                userRepository,
+                travelOfferRepository,
+                new JsonMapper()
         );
     }
 

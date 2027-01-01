@@ -27,8 +27,9 @@ class NotificationStore {
     private static final int REMINDER_HOURS = 24;
     /** Travel that people booked elsewhere replaces its older reminders. */
     private static final String OWN_TRAVEL = "OwnTravelChanged";
-    private static final Set<String> REMINDERS_END = Set.of("BookingCancelled", "TripDeleted", OWN_TRAVEL);
-    private static final Set<String> REMINDERS_START = Set.of("BookingConfirmed", OWN_TRAVEL);
+    private static final Set<String> REMINDERS_END = Set.of("BookingCancelled", "BookingItemCancelled",
+            "TripDeleted", OWN_TRAVEL);
+    private static final Set<String> REMINDERS_START = Set.of("BookingConfirmed", "BookingItemCancelled", OWN_TRAVEL);
 
     private final JdbcClient jdbc;
     private final Clock clock;

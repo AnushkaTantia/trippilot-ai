@@ -52,6 +52,9 @@ export const saveOwnBooking = (
 export const removeOwnBooking = (id: number, bookingId: number, token: string) =>
   remove(`${trip(id)}/own-bookings/${bookingId}`, token)
 
+export const cancelOwnBooking = (id: number, bookingId: number, refund: number, token: string) =>
+  post(`${trip(id)}/own-bookings/${bookingId}/cancel`, token, { refund })
+
 // Demo booking
 export const getBooking = (id: number, token: string) =>
   apiRequest<BookingOverview>(`${trip(id)}/booking`, { token })
@@ -69,8 +72,12 @@ export const confirmPayment = (
   token: string,
 ) => post<Checkout>(`/api/v1/checkouts/${checkoutId}/payment`, token, payment)
 
-export const cancelCheckout = (checkoutId: number, token: string) =>
-  post<Checkout>(`/api/v1/checkouts/${checkoutId}/cancel`, token)
+/** The refund is what was on the screen. The server refuses if it has changed since then. */
+export const cancelCheckout = (checkoutId: number, refund: number, token: string) =>
+  post<Checkout>(`/api/v1/checkouts/${checkoutId}/cancel`, token, { refund })
+
+export const cancelBooking = (checkoutId: number, bookingId: number, refund: number, token: string) =>
+  post<Checkout>(`/api/v1/checkouts/${checkoutId}/bookings/${bookingId}/cancel`, token, { refund })
 
 // Trip manager
 export const getDisruptions = (id: number, token: string) =>

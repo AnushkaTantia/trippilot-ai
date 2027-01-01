@@ -68,6 +68,8 @@ class PlanAssemblerTest {
         assertThat(plan.costs().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add))
                 .isEqualByComparingTo(sum);
         assertThat(plan.total()).isStrictlyBetween(plan.range().low(), plan.range().high());
+        assertThat(plan.taxes()).as("a part of the total").isStrictlyBetween(plan.total().multiply(new BigDecimal("0.02")),
+                plan.total().multiply(new BigDecimal("0.16")));
         // All flights at their highest price and all food at its dearest is not what usually happens.
         double dearest = items(plan).stream().mapToDouble(item -> item.offer() == null || item.offer().range() == null
                 ? item.cost().doubleValue() * (item.type() == ItemType.MEAL ? 1.6 : 1)

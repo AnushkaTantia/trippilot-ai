@@ -63,6 +63,16 @@
     outline-offset: 2px;
   }
 
+  @media print {
+    body {
+      background-color: white;
+    }
+  }
+
+  @page {
+    margin: 15mm;
+  }
+
   .leaflet-container {
     font-family: inherit;
   }

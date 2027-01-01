@@ -40,7 +40,7 @@ function Tabs<T extends string>({ label, items, active, onChange }: TabsProps<T>
           aria-controls="tab-content"
           tabIndex={active === id ? 0 : -1}
           onClick={() => onChange(id)}
-          className={`-mb-px flex flex-col items-center gap-1 border-b-3 px-1 py-3 text-sm font-semibold transition sm:flex-row sm:justify-center sm:gap-2 sm:text-base ${
+          className={`-mb-px flex flex-col items-center gap-1 border-b-3 px-0.5 py-3 text-xs font-semibold transition min-[400px]:text-sm sm:flex-row sm:justify-center sm:gap-2 sm:text-base ${
             active === id
               ? 'border-brand-700 text-brand-800'
               : 'border-transparent text-slate-600 hover:text-slate-900'

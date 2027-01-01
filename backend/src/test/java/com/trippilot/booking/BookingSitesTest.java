@@ -56,7 +56,8 @@ class BookingSitesTest {
 
     @Test
     void demoBookingCanBeSwitchedOff() {
-        CheckoutService checkouts = new CheckoutService(null, null, null, null, null, null, null, null, null, null, false);
+        CheckoutService checkouts = new CheckoutService(null, null, null, null, null, null, null, null, null, null, null,
+                false);
         assertThatThrownBy(() -> checkouts.start("a@example.com", 1L, "key")).isInstanceOf(ConflictException.class);
     }
 

@@ -15,6 +15,8 @@ read in December 2026.
 | Hotels | Three levels with a wide range. Averages of hotel chains are ₹4,049 for simple ones and ₹13,379 for luxury ones; small hotels cost less | [Indian hotel industry 2025](https://mmrhotels.com/resources/indian-hospitality-industry/) |
 | Buses, cabs, meals | Our own estimate | |
 
+How much of a price is GST, and what cancelling costs: [payments, cancelling and tax](payments.md).
+
 ## What we do not know
 
 - **The class of a hotel.** OpenStreetMap seldom has it. Only a name such as "Guest House" or "Taj" tells it. All others are

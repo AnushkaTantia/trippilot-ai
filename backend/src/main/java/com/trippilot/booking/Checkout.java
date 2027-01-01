@@ -62,6 +62,10 @@ public class Checkout {
     @Column(name = "refund_id", length = 100)
     private String refundId;
 
+    /** All refunds together. */
+    @Column(name = "refunded_amount", nullable = false)
+    private BigDecimal refundedAmount = BigDecimal.ZERO;
+
     @Column(name = "failure_reason")
     private String failureReason;
 
@@ -75,6 +79,9 @@ public class Checkout {
 
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     void moveTo(CheckoutStatus next) {
         if (!status.canMoveTo(next)) {

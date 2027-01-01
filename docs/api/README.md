@@ -46,12 +46,14 @@ http://localhost:8080/swagger-ui.html.
 | `GET /trips/{id}/itinerary` | The plan, day by day |
 | `GET /trips/{id}/own-bookings` | What to book on which website, and what is booked |
 | `PUT /trips/{id}/own-bookings/offers/{offerId}` | Tick something off, with booking number and price, and for trains `ticketStatus`: `CONFIRMED`, `RAC` or `WAITING` |
+| `POST /trips/{id}/own-bookings/{bookingId}/cancel` | It was cancelled on the other website. `refund` is what came back |
+| `GET /trips/{id}/files`, `POST ...`, `GET .../{fileId}`, `DELETE .../{fileId}` | Tickets and papers. Upload as a form with `file` and, if it belongs to a booking, `bookingId`: PDF, JPG, PNG or WebP up to 5 MB |
 | `GET /users/me/travellers`, `POST ...`, `PUT .../{id}`, `DELETE .../{id}` | People whom somebody saved. `allowed: true` says that they agree |
 | `GET /trips/{id}/travellers`, `PUT .../{travellerId}`, `DELETE .../{travellerId}` | Who comes on a trip. Members add their own people; owners and editors can take out anybody |
 | `POST /trips/{id}/checkouts` | Demo booking only: start to pay. Needs an `Idempotency-Key` header |
 | `POST /checkouts/{id}/payment` | Confirm the payment |
 | `GET /trips/{id}/booking` | Offers, prices and the progress of the bookings |
-| `POST /checkouts/{id}/cancel` | Cancel everything and refund |
+| `POST /checkouts/{id}/cancel`, `POST /checkouts/{id}/bookings/{bookingId}/cancel` | Cancel everything or one booking. `refund` is the sum that the user has seen; 409 if it has changed |
 | `GET /trips/{id}/disruptions`, `POST .../{id}/approve` | Delays and suggested changes |
 | `POST /trips/{id}/invitations`, `POST /invitations/{token}/accept` | Travel together |
 | `GET /trips/{id}/expenses` | Shared costs and who owes whom |

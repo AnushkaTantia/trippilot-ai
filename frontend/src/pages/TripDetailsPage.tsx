@@ -1,4 +1,4 @@
-import { ArrowLeft, Info, Pencil, Route, Ticket, Trash2, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, FileText, Info, Pencil, Route, Ticket, Trash2, Users, Wallet } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -11,6 +11,7 @@ import DisruptionPanel from '../components/trip/DisruptionPanel'
 import ExpensesPanel from '../components/trip/ExpensesPanel'
 import GroupPanel from '../components/trip/GroupPanel'
 import ItineraryPanel from '../components/trip/ItineraryPanel'
+import TicketsPanel from '../components/trip/TicketsPanel'
 import Tabs from '../components/trip/Tabs'
 import { Loading, Notice } from '../components/ui/basics'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
@@ -25,6 +26,7 @@ import { deleteTrip, getTripById } from '../services/tripService'
 const TABS = [
   { id: 'plan', label: 'Plan', icon: Route },
   { id: 'booking', label: 'Booking', icon: Ticket },
+  { id: 'tickets', label: 'Tickets', icon: FileText },
   { id: 'group', label: 'Group', icon: Users },
   { id: 'costs', label: 'Costs', icon: Wallet },
   { id: 'details', label: 'Details', icon: Info },
@@ -145,6 +147,13 @@ function TripPage({ tripId }: { tripId: number }) {
               tripId={tripId}
               canEdit={canEdit}
               onStatusChange={reload}
+            />
+          )}
+          {tab === 'tickets' && (
+            <TicketsPanel
+              tripId={tripId}
+              isOwner={role === 'OWNER'}
+              onBook={() => setParams({ tab: 'booking' })}
             />
           )}
           {tab === 'group' && <GroupPanel tripId={tripId} />}

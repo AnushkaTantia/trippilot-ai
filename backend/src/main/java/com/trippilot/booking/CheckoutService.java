@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.trippilot.booking.CancellationRules.Quote;
 import com.trippilot.booking.payment.PaymentGateway;
 import com.trippilot.booking.payment.PaymentRejectedException;
 import com.trippilot.common.exception.ConflictException;
@@ -32,12 +33,17 @@ import com.trippilot.user.service.CurrentUser;
 @Service
 public class CheckoutService {
 
-    public record BookingView(Long id, String type, String title, BigDecimal price, LocalDateTime startsAt,
-            String status, String reference) { }
+    /**
+     * @param taxes        how much of the price is GST
+     * @param charge       what it cost to cancel, null unless it is cancelled
+     * @param cancellation what it would cost now, null if it cannot be cancelled
+     */
+    public record BookingView(Long id, String type, String title, BigDecimal price, BigDecimal taxes,
+            LocalDateTime startsAt, String status, String reference, BigDecimal charge, Quote cancellation) { }
 
     public record CheckoutView(Long id, Long tripId, String status, BigDecimal total, String currency,
             String gateway, String gatewayKey, String orderId, String failureReason, LocalDateTime expiresAt,
-            boolean refunded, List<BookingView> bookings) { }
+            LocalDateTime createdAt, BigDecimal refunded, List<BookingView> bookings) { }
 
     public record OfferView(Long id, String type, String provider, String title, BigDecimal price,
             LocalDateTime startsAt) { }
@@ -56,6 +62,7 @@ public class CheckoutService {
     private final TripRepository trips;
     private final CurrentUser currentUser;
     private final PaymentGateway payments;
+    private final BookingTerms terms;
     private final Outbox outbox;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -63,8 +70,8 @@ public class CheckoutService {
 
     public CheckoutService(CheckoutRepository checkouts, BookingRepository bookings,
             TravelOfferRepository offers, ItineraryRepository itineraries, TripRepository trips,
-            CurrentUser currentUser, PaymentGateway payments, Outbox outbox, TransactionTemplate transaction,
-            Clock clock, @Value("${trippilot.demo-booking}") boolean demoBooking) {
+            CurrentUser currentUser, PaymentGateway payments, BookingTerms terms, Outbox outbox,
+            TransactionTemplate transaction, Clock clock, @Value("${trippilot.demo-booking}") boolean demoBooking) {
         this.checkouts = checkouts;
         this.bookings = bookings;
         this.offers = offers;
@@ -72,6 +79,7 @@ public class CheckoutService {
         this.trips = trips;
         this.currentUser = currentUser;
         this.payments = payments;
+        this.terms = terms;
         this.outbox = outbox;
         this.transaction = transaction;
         this.clock = clock;
@@ -158,6 +166,7 @@ public class CheckoutService {
         checkout.setCurrency("INR");
         checkout.setIdempotencyKey(key);
         checkout.setPaymentGateway(payments.name());
+        checkout.setCreatedAt(now());
         checkout.setExpiresAt(now().plusMinutes(MINUTES_TO_PAY));
         checkout.setNextRunAt(checkout.getExpiresAt());
         Checkout saved = checkouts.save(checkout);
@@ -167,7 +176,7 @@ public class CheckoutService {
     }
 
     private boolean sameOffers(Checkout checkout, List<TravelOffer> bookable) {
-        return bookings.findAllByCheckoutIdOrderByStartsAtAscIdAsc(checkout.getId()).stream()
+        return bookingsOf(checkout).stream()
                 .map(Booking::getTravelOfferId).toList()
                 .equals(bookable.stream().map(TravelOffer::getId).toList());
     }
@@ -213,8 +222,13 @@ public class CheckoutService {
         });
     }
 
+    /**
+     * Cancels everything that is still booked, or stops an open payment.
+     *
+     * @param refund what the user was told to get back. It drops with time, so it may have changed since then.
+     */
     @Transactional
-    public CheckoutView cancel(String email, Long checkoutId) {
+    public CheckoutView cancel(String email, Long checkoutId, BigDecimal refund) {
         owned(email, checkoutId);
         Checkout checkout = checkouts.lock(checkoutId).orElseThrow();
         switch (checkout.getStatus()) {
@@ -224,14 +238,49 @@ public class CheckoutService {
                 checkout.setNextRunAt(null);
                 trips.findById(checkout.getTripId()).orElseThrow().setStatus(Trip.PLANNING);
             }
-            case CONFIRMED -> {
-                checkout.moveTo(CheckoutStatus.CANCELLING);
-                checkout.setNextRunAt(now());
-                trips.findById(checkout.getTripId()).orElseThrow().setStatus(Trip.BOOKING);
+            case CONFIRMED -> cancel(checkout, bookingsOf(checkout).stream()
+                    .filter(booking -> booking.getStatus() == Booking.Status.BOOKED).toList(), refund);
+            default -> throw new ConflictException("This booking cannot be cancelled right now.");
+        }
+        return view(checkout);
+    }
+
+    /** Cancels one booking. The others stay. */
+    @Transactional
+    public CheckoutView cancelBooking(String email, Long checkoutId, Long bookingId, BigDecimal refund) {
+        owned(email, checkoutId);
+        Checkout checkout = checkouts.lock(checkoutId).orElseThrow();
+        Booking booking = bookingsOf(checkout).stream().filter(one -> one.getId().equals(bookingId)).findFirst()
+                .orElseThrow(() -> new TripNotFoundException("Booking not found"));
+        switch (booking.getStatus()) {
+            case CANCELLING, CANCELLED -> { }
+            case BOOKED -> {
+                if (checkout.getStatus() != CheckoutStatus.CONFIRMED) {
+                    throw new ConflictException("Something else is being cancelled. Try again in a moment.");
+                }
+                cancel(checkout, List.of(booking), refund);
             }
             default -> throw new ConflictException("This booking cannot be cancelled right now.");
         }
         return view(checkout);
+    }
+
+    private void cancel(Checkout checkout, List<Booking> unwanted, BigDecimal expectedRefund) {
+        List<Quote> quotes = unwanted.stream().map(booking -> terms.cancelling(checkout, booking)).toList();
+        BigDecimal refund = quotes.stream().map(Quote::refund).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (expectedRefund == null || refund.compareTo(expectedRefund) != 0) {
+            throw new ConflictException("What you get back has changed. Please look at it again.");
+        }
+        for (int i = 0; i < unwanted.size(); i++) {
+            unwanted.get(i).cancelFor(quotes.get(i).charge());
+        }
+        checkout.moveTo(CheckoutStatus.CANCELLING);
+        checkout.setNextRunAt(now());
+        trips.findById(checkout.getTripId()).orElseThrow().setStatus(Trip.BOOKING);
+    }
+
+    private List<Booking> bookingsOf(Checkout checkout) {
+        return bookings.findAllByCheckoutIdOrderByStartsAtAscIdAsc(checkout.getId());
     }
 
     private Checkout owned(String email, Long checkoutId) {
@@ -260,11 +309,16 @@ public class CheckoutService {
         return new CheckoutView(checkout.getId(), checkout.getTripId(), checkout.getStatus().name(),
                 checkout.getTotal(), checkout.getCurrency(), checkout.getPaymentGateway(), payments.publicKey(),
                 checkout.getOrderId(), checkout.getFailureReason(), checkout.getExpiresAt(),
-                checkout.getRefundId() != null,
-                bookings.findAllByCheckoutIdOrderByStartsAtAscIdAsc(checkout.getId()).stream()
-                        .map(booking -> new BookingView(booking.getId(), booking.getType().name(),
-                                booking.getTitle(), booking.getPrice(), booking.getStartsAt(),
-                                booking.getStatus().name(), booking.getProviderReference())).toList());
+                checkout.getCreatedAt(), checkout.getRefundedAmount(),
+                bookingsOf(checkout).stream().map(booking -> view(checkout, booking)).toList());
+    }
+
+    private BookingView view(Checkout checkout, Booking booking) {
+        return new BookingView(booking.getId(), booking.getType().name(), booking.getTitle(), booking.getPrice(),
+                terms.taxes(booking), booking.getStartsAt(), booking.getStatus().name(),
+                booking.getProviderReference(), booking.getCancellationCharge(),
+                checkout.getStatus() == CheckoutStatus.CONFIRMED && booking.getStatus() == Booking.Status.BOOKED
+                        ? terms.cancelling(checkout, booking) : null);
     }
 
     private LocalDateTime now() {

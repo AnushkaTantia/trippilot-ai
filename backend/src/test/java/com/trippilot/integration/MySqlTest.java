@@ -88,7 +88,8 @@ public abstract class MySqlTest {
         if (System.getenv("TEST_DB_PORT") != null) {
             return null;
         }
-        MySQLContainer<?> container = new MySQLContainer<>("mysql:8.4");
+        // Testcontainers allows only 1 MB for a statement, which is too little for a ticket. MySQL itself allows 64 MB.
+        MySQLContainer<?> container = new MySQLContainer<>("mysql:8.4").withCommand("--max-allowed-packet=64M");
         container.start();
         return container;
     }

@@ -45,6 +45,9 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
   Booking.com and others, and one place for booking numbers and what you paid.
 - **Knows who travels.** Saved names, ages, berth, seat and meal wishes stand next to each ticket, ready to copy. Waiting
   list and RAC are explained in plain words. ID numbers are never asked for.
+- **All papers in one place.** Tickets as PDF or photo for the whole group, and a trip sheet to print with every booking
+  number.
+- **Clear about money.** GST in every price, and what cancelling costs before you decide.
 - **Works for groups.** Invite links with roles, everyone's wishes, votes, comments, shared costs and who owes whom.
 - **Keeps you informed** in the app and by email, with a reminder the day before.
 
@@ -52,6 +55,7 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
 
 - **Everything or nothing.** One payment, then up to a dozen bookings with different providers. If one cannot be made, the
   others are cancelled and the payment is refunded, even if the server restarts half-way.
+- **Fair cancelling.** Cancel one booking or all, with charges like in real life and a refund of the rest.
 - **Delays.** When a flight is late, TripPilot works out which cabs to move and which tables to cancel. Nothing changes
   until you approve it.
 
@@ -103,7 +107,7 @@ flowchart LR
 | [`infra`](infra) | Docker Compose and Terraform |
 
 **Read more:** [what is new](CHANGELOG.md) · [architecture](docs/architecture.md) · [design of the main flows](docs/design.md) · [API](docs/api/README.md) ·
-[prices](docs/prices.md) · [deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
+[prices](docs/prices.md) · [payments, cancelling and tax](docs/payments.md) · [deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
 
 **Built with** Java 21, Spring Boot 4, Spring AI, Spring Security, MySQL, Flyway, Kafka, Redis, Resilience4j, React 19,
 TypeScript, Tailwind CSS, Leaflet, Docker, GitHub Actions and Terraform.
@@ -152,6 +156,8 @@ accounts and links for new passwords appear in its log.
    on the Booking tab.
 2. Open the control panel at http://localhost:8090 and delay the flight.
 3. The trip page shows what TripPilot suggests. Approve it, and the cabs and tables are changed.
+
+To see Razorpay's test window instead of the demo payment, follow [these steps](docs/payments.md#try-the-payment-window).
 
 ![A suggested change after a flight delay](docs/images/delay.jpg)
 

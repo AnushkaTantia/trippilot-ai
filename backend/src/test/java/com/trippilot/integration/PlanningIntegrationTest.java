@@ -45,6 +45,7 @@ class PlanningIntegrationTest extends MySqlTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.generationSource").value("TRIPPILOT"))
                 .andExpect(jsonPath("$.days", hasSize(6)))
+                .andExpect(jsonPath("$.taxes", greaterThan(100.0)))
                 .andExpect(jsonPath("$.days[0].items[0].travelOfferId", greaterThan(0)));
 
         mvc.perform(post("/api/v1/planning/sessions/{id}/approve", session).with(user(owner)))

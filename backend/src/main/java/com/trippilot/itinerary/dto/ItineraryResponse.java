@@ -15,6 +15,8 @@ public class ItineraryResponse {
     private String generationSource;
     private String modelName;
     private BigDecimal totalEstimatedCost;
+    /** How much of the total is GST */
+    private BigDecimal taxes;
     private String currency;
     private List<ItineraryDayResponse> days;
     private LocalDateTime createdAt;
@@ -92,6 +94,14 @@ public class ItineraryResponse {
 
     public void setTotalEstimatedCost(BigDecimal totalEstimatedCost) {
         this.totalEstimatedCost = totalEstimatedCost;
+    }
+
+    public BigDecimal getTaxes() {
+        return taxes;
+    }
+
+    public void setTaxes(BigDecimal taxes) {
+        this.taxes = taxes;
     }
 
     public String getCurrency() {

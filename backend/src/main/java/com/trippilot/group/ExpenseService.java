@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.trippilot.booking.CheckoutFinished;
+import com.trippilot.booking.OwnBookingCancelled;
 import com.trippilot.booking.OwnBookingChanged;
 import com.trippilot.common.exception.TripNotFoundException;
 import com.trippilot.group.Split.Transfer;
@@ -124,11 +125,21 @@ public class ExpenseService {
     @EventListener
     @Transactional
     public void checkoutFinished(CheckoutFinished checkout) {
-        if (checkout.confirmed()) {
-            save(checkout.tripId(), checkout.paidBy(), "Travel and hotel bookings", checkout.total(),
-                    checkout.checkoutId(), null, memberIds(checkout.tripId()));
-        } else {
-            jdbc.sql("DELETE FROM trip_expenses WHERE checkout_id = ?").param(checkout.checkoutId()).update();
+        jdbc.sql("DELETE FROM trip_expenses WHERE checkout_id = ?").param(checkout.checkoutId()).update();
+        if (checkout.cost().signum() > 0) {
+            save(checkout.tripId(), checkout.paidBy(), checkout.confirmed() ? "Travel and hotel bookings"
+                    : "Charges for cancelling", checkout.cost(), checkout.checkoutId(), null,
+                    memberIds(checkout.tripId()));
+        }
+    }
+
+    /** What did not come back stays a cost of the group. */
+    @EventListener
+    @Transactional
+    public void ownBookingCancelled(OwnBookingCancelled booking) {
+        if (booking.lost().signum() > 0) {
+            save(booking.tripId(), booking.paidBy(), shortened("Cancelled: " + booking.title()), booking.lost(), null,
+                    null, memberIds(booking.tripId()));
         }
     }
 
@@ -137,11 +148,13 @@ public class ExpenseService {
     public void ownBookingChanged(OwnBookingChanged booking) {
         jdbc.sql("DELETE FROM trip_expenses WHERE own_booking_id = ?").param(booking.bookingId()).update();
         if (booking.amount() != null) {
-            String title = booking.title().length() <= MAX_TITLE ? booking.title()
-                    : booking.title().substring(0, MAX_TITLE);
-            save(booking.tripId(), booking.paidBy(), title, booking.amount(), null, booking.bookingId(),
-                    memberIds(booking.tripId()));
+            save(booking.tripId(), booking.paidBy(), shortened(booking.title()), booking.amount(), null,
+                    booking.bookingId(), memberIds(booking.tripId()));
         }
+    }
+
+    private static String shortened(String title) {
+        return title.length() <= MAX_TITLE ? title : title.substring(0, MAX_TITLE);
     }
 
     private List<Long> memberIds(Long tripId) {

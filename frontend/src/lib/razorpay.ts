@@ -10,6 +10,7 @@ interface RazorpayOptions {
   order_id: string
   name: string
   description: string
+  theme: { color: string }
   handler: (result: RazorpayResult) => void
   modal: { ondismiss: () => void }
 }
@@ -48,8 +49,9 @@ export async function payWithRazorpay(
     new Razorpay({
       key: checkout.gatewayKey,
       order_id: checkout.orderId,
-      name: 'TripPilot AI',
+      name: 'TripPilot',
       description: 'Trip bookings (test mode)',
+      theme: { color: '#07575f' },
       handler: (result) =>
         resolve({
           paymentId: result.razorpay_payment_id,

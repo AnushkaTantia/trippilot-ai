@@ -9,7 +9,7 @@ function PrivacyPage() {
     <PolicyPage
       title="Privacy policy"
       text="What TripPilot knows about you, why, and what you can do about it."
-      changedOn="30 December 2026"
+      changedOn="31 December 2026"
       short={
         <ul>
           <li>We use your data to plan your trips and to keep your account safe. For nothing else.</li>
@@ -47,6 +47,11 @@ function PrivacyPage() {
                 your booking number, for example the PNR of a train, we keep that too.
               </li>
               <li>
+                <strong>Tickets and papers, if you add them to a trip:</strong> the files as you give them to us, with
+                everything that is written on them, such as names and ages. From photos we first take out the place
+                where they were taken. Please do not add pictures of ID cards or bank cards.
+              </li>
+              <li>
                 <strong>Messages:</strong> what you write to the planner, to your group and to us.
               </li>
               <li>
@@ -64,6 +69,7 @@ function PrivacyPage() {
               <ul>
                 <li>To make plans that fit you, and to keep them for you.</li>
                 <li>To show you names, ages and wishes when you book tickets for people whom you saved.</li>
+                <li>To keep your tickets in one place, for you and the people on your trip.</li>
                 <li>To let you travel together with people whom you invite.</li>
                 <li>To send emails that you need: codes, reminders of your trip, answers to your questions.</li>
                 <li>To keep accounts safe, and to find and repair mistakes.</li>
@@ -84,7 +90,8 @@ function PrivacyPage() {
                 <strong>People on your trip</strong> see your name, your wishes and budget for that trip,
                 your comments and votes, and the shared costs. If you have no name in your profile, they see
                 your email address. When you add somebody whom you saved, they see that name, age, gender and
-                wishes. Only those who can change the trip also see the date of birth.
+                wishes. Only those who can change the trip also see the date of birth. Everybody on the trip can open
+                the tickets and papers that you add.
               </li>
               <li>
                 <strong>Map, weather and travel information services</strong> (such as OpenStreetMap,
@@ -132,6 +139,10 @@ function PrivacyPage() {
                 when you leave it.
               </li>
               <li>
+                <strong>Tickets and papers:</strong> until you delete them, the trip or your account, or leave the
+                trip.
+              </li>
+              <li>
                 <strong>Codes and links in emails:</strong> they stop working after 30 minutes and are
                 deleted soon after.
               </li>
@@ -175,7 +186,8 @@ function PrivacyPage() {
                   .
                 </li>
                 <li>
-                  <strong>Get a copy:</strong> &quot;Download my data&quot; on the same page.
+                  <strong>Get a copy:</strong> &quot;Download my data&quot; on the same page. Tickets and papers are
+                  only listed there. Save the files themselves on the page of the trip.
                 </li>
                 <li>
                   <strong>Delete:</strong> single trips on their page, or everything with &quot;Delete my

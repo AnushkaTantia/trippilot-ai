@@ -2,6 +2,19 @@
 
 What people using TripPilot get, newest first.
 
+## 2026-12-29: Trip documents and money
+
+- Tickets: a new page in every trip for the PDF, photo or screenshot of each ticket. Everybody on the trip can open it.
+- Photos are made smaller before they are sent, and lose the place where they were taken.
+- The trip sheet: one page to print or save as a PDF, with travellers, booking numbers, hotel address and helplines.
+- Every price says how much GST is in it, and what a booking website may add.
+- "Do you have to cancel?" under every booking: what usually comes back, and for trains the sum, with the day on which it
+  gets more expensive.
+- Cancelled something? Type what you got back. The booking leaves the list, and only what you lost stays in the costs.
+- Demo booking: cancel a single booking, see the charge before you decide, and print a receipt.
+- The page about cancelling shows the railway charges of 2026 in a table.
+- The privacy policy says who can see your tickets and how long we keep them, and asks you to agree again.
+
 ## 2026-12-29: Travellers and stays
 
 - My travellers: save yourself, your family and friends once, with the name as on the ID card, date of birth, and the

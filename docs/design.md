@@ -70,7 +70,8 @@ stateDiagram-v2
     BOOKING --> COMPENSATING: a booking is not possible
     COMPENSATING --> REFUNDED: others cancelled, money back
     CONFIRMED --> CANCELLING: user cancels
-    CANCELLING --> CANCELLED: all cancelled, money back
+    CANCELLING --> CONFIRMED: other bookings are left
+    CANCELLING --> CANCELLED: nothing is left
 ```
 
 What can go wrong, and what happens:
@@ -83,6 +84,10 @@ What can go wrong, and what happens:
 - **The payment arrives after the checkout expired.** It is refunded, even if the trip has been deleted since. Payment
   records are never deleted with a trip.
 - **The browser closes after paying.** Razorpay's webhook confirms the payment as well. Whichever comes first counts.
+- **The charge changes while the user decides.** The request says which refund was on the screen. If it is not the same any
+  more, nothing is cancelled.
+- **A refund is sent twice.** Several refunds can belong to one payment, so we ask for "refunded up to this sum" and first
+  look at what has been paid back.
 - **Cancelling fails.** Booking gives up after a few tries; undoing never does.
 
 ## Events
