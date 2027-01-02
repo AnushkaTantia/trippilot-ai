@@ -43,6 +43,8 @@
 
   body {
     min-width: 320px;
+    /* Very long words, such as the address of a website, go on in the next line instead of out of the screen. */
+    overflow-wrap: break-word;
     background-color: var(--color-slate-50);
     color: var(--color-slate-900);
   }
@@ -61,6 +63,12 @@
   :focus-visible {
     outline: 3px solid var(--color-accent-500);
     outline-offset: 2px;
+  }
+
+  /* Headings only get the focus for screen readers. Nobody can do anything with them. */
+  h1:focus-visible,
+  h2:focus-visible {
+    outline: none;
   }
 
   @media print {

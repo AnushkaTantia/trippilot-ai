@@ -19,14 +19,14 @@ function MobileNavigation() {
           to={path}
           end={path === START.path}
           className={({ isActive }) =>
-            `flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-sm font-medium ${
+            `flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-center text-[min(0.9375rem,5vw)] font-medium ${
               isActive ? 'text-brand-700' : 'text-slate-600'
             }`
           }
         >
           {({ isActive }) => (
             <>
-              <span className={`rounded-full px-4 py-0.5 ${isActive ? 'bg-brand-100' : ''}`}>
+              <span className={`rounded-full px-[min(1rem,4vw)] py-0.5 ${isActive ? 'bg-brand-100' : ''}`}>
                 <Icon aria-hidden className="size-6" strokeWidth={1.75} />
               </span>
               {label}

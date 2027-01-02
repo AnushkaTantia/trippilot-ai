@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 
 import ErrorBoundary from '../components/common/ErrorBoundary'
@@ -8,12 +8,20 @@ import MobileNavigation from '../components/layout/MobileNavigation'
 import OfflineBanner from '../components/layout/OfflineBanner'
 import { Loading } from '../components/ui/basics'
 import { useAuth } from '../context/AuthContext'
+import { expectNewPage } from '../lib/newPage'
 
 /** Header, page and footer. The same for visitors and for people who are signed in. */
 function SiteLayout() {
   const { isLoading } = useAuth()
   const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
+  const shownPath = useRef(pathname)
+
+  // Before the effects of the new page, which then finds its heading.
+  useLayoutEffect(() => {
+    if (shownPath.current !== pathname) expectNewPage()
+    shownPath.current = pathname
+  }, [pathname])
 
   // A new page starts at the top, unless the address names a part of it. Going back keeps the place.
   useEffect(() => {

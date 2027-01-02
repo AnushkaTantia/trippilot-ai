@@ -28,7 +28,7 @@ export function PolicyPage({ title, text, changedOn, short, sections }: PolicyPa
 
   return (
     <Page title={title} text={text}>
-      <div className="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="lg:sticky lg:top-24 lg:self-start">
           <p className="mb-3 font-semibold text-slate-900">On this page</p>
           <ul className="space-y-2">
@@ -77,7 +77,7 @@ export function OperatorDetails({ hasFormLink = true }: { hasFormLink?: boolean 
       {data?.email && (
         <>
           Write to{' '}
-          <a href={`mailto:${data.email}`} className={textButton}>
+          <a href={`mailto:${data.email}`} className={`${textButton} wrap-anywhere`}>
             {data.email}
           </a>
           {hasFormLink ? ', or use the ' : '.'}

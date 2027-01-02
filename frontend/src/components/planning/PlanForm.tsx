@@ -97,7 +97,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={labelClass}>
           When do you leave?
           <input
@@ -182,7 +182,7 @@ function PlanForm({ initial, isBusy, error, onSubmit }: PlanFormProps) {
         <summary className="cursor-pointer text-base font-medium text-slate-800">
           More choices (you can skip these)
         </summary>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={labelClass}>
             Travel by
             <select

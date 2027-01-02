@@ -133,7 +133,7 @@ function CancellationsPage() {
                   href="https://consumerhelpline.gov.in/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={textButton}
+                  className={`${textButton} wrap-anywhere`}
                 >
                   consumerhelpline.gov.in
                 </a>

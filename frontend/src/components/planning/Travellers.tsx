@@ -25,7 +25,7 @@ interface StepperProps {
 
 function Stepper({ label, hint, count, canRemove, canAdd, onChange }: StepperProps) {
   return (
-    <div role="group" aria-label={label} className="flex items-center justify-between gap-3 py-3">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
       <p>
         <span className="block font-medium text-slate-900">{label}</span>
         <span className="text-slate-600">{hint}</span>
