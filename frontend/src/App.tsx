@@ -33,6 +33,7 @@ const DestinationsPage = lazy(() => import('./pages/DestinationsPage'))
 const PlanTripPage = lazy(() => import('./pages/PlanTripPage'))
 const TripDetailsPage = lazy(() => import('./pages/TripDetailsPage'))
 const TripSheetPage = lazy(() => import('./pages/TripSheetPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 const DemoReceiptPage = lazy(() => import('./pages/DemoReceiptPage'))
 
 function App() {
@@ -72,6 +73,7 @@ function App() {
           <Route path="/trips/:tripId/edit" element={<EditTripPage />} />
           <Route path="/trips/:tripId" element={<TripDetailsPage />} />
           <Route path="/trips/:tripId/sheet" element={<TripSheetPage />} />
+          <Route path="/admin/*" element={<AdminPage />} />
           <Route path="/trips/:tripId/receipt" element={<DemoReceiptPage />} />
         </Route>
 

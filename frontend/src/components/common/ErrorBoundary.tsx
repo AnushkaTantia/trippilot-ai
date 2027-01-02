@@ -1,6 +1,7 @@
 import { RotateCw, Wrench } from 'lucide-react'
 import { Component, type ReactNode } from 'react'
 
+import { isOldVersion, reportError } from '../../lib/errorReports'
 import { primaryButton, secondaryButton } from '../ui/basics'
 import FullPageMessage from './FullPageMessage'
 
@@ -15,10 +16,6 @@ interface State {
   resetKey?: string
 }
 
-/** Happens when a new version was published while the site was open: the old files are gone. */
-const isOldVersion = (error: Error) =>
-  /dynamically imported module|importing a module script|unable to preload/i.test(error.message)
-
 /** Keeps one broken page from blanking the whole site. */
 class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null, resetKey: this.props.resetKey }
@@ -29,6 +26,10 @@ class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
     return props.resetKey === state.resetKey ? null : { error: null, resetKey: props.resetKey }
+  }
+
+  componentDidCatch(error: unknown) {
+    reportError(error)
   }
 
   render() {

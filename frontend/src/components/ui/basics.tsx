@@ -53,7 +53,7 @@ export function Page({ title, text, back, actions, isNarrow, children }: PagePro
         </Link>
       )}
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
           {text && <p className="mt-2 max-w-2xl text-lg text-slate-600">{text}</p>}
         </div>

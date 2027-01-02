@@ -217,6 +217,26 @@ export interface Expenses {
   settlement: { from: string; to: string; amount: number }[]
 }
 
+/** Somebody who joined when there were costs already. Nothing is shared with them until somebody says so. */
+export interface Newcomer {
+  userId: number
+  name: string
+  /** Somebody has answered already. */
+  decided: boolean
+  costs: {
+    id: number
+    title: string
+    amount: number
+    paidByName: string
+    /** The newcomer pays a part of it. */
+    shared: boolean
+    /** Everybody else shares it. */
+    suggested: boolean
+    /** How many share it now */
+    people: number
+  }[]
+}
+
 export interface Disruption {
   id: number
   status: 'PROPOSED' | 'INFO' | 'RESOLVED' | 'DISMISSED'

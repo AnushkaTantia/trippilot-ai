@@ -7,6 +7,7 @@ import type {
   Expenses,
   Itinerary,
   Member,
+  Newcomer,
   Notification,
   OwnBooking,
   OwnBookingList,
@@ -146,6 +147,13 @@ export const addExpense = (
 
 export const deleteExpense = (id: number, expenseId: number, token: string) =>
   remove(`${trip(id)}/expenses/${expenseId}`, token)
+
+export const getNewcomers = (id: number, token: string) =>
+  apiRequest<Newcomer[]>(`${trip(id)}/newcomers`, { token })
+
+/** Shares exactly these earlier costs with somebody who joined later, and no others. */
+export const shareEarlierCosts = (id: number, userId: number, shared: number[], token: string) =>
+  put(`${trip(id)}/newcomers/${userId}/earlier-costs`, token, { shared })
 
 // Account
 export const getPreferences = (token: string) =>

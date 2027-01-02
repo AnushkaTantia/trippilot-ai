@@ -9,7 +9,7 @@ function PrivacyPage() {
     <PolicyPage
       title="Privacy policy"
       text="What TripPilot knows about you, why, and what you can do about it."
-      changedOn="31 December 2026"
+      changedOn="2 January 2027"
       short={
         <ul>
           <li>We use your data to plan your trips and to keep your account safe. For nothing else.</li>
@@ -56,7 +56,8 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong>Technical details:</strong> your internet address, which we need to stop misuse and
-                to find mistakes, and the kind of device on which you are signed in.
+                to find mistakes, and the kind of device on which you are signed in. When a page stops working,
+                your browser tells us which page and which error it was, without your name.
               </li>
             </ul>
           ),
@@ -86,6 +87,12 @@ function PrivacyPage() {
           title: 'Who else sees some of it',
           body: (
             <ul>
+              <li>
+                <strong>The people who run TripPilot</strong> can look up your account, the list of your trips,
+                payments and your messages to us, to help you or to stop misuse. They do not see your tickets, the
+                people you saved, your chats or your password there. Every look is written down, and
+                &quot;Download my data&quot; shows it to you.
+              </li>
               <li>
                 <strong>People on your trip</strong> see your name, your wishes and budget for that trip,
                 your comments and votes, and the shared costs. If you have no name in your profile, they see

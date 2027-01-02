@@ -1,4 +1,4 @@
-import { ChevronDown, CircleQuestionMark, CircleUserRound, LogOut, SlidersHorizontal, UsersRound } from 'lucide-react'
+import { ChevronDown, CircleQuestionMark, CircleUserRound, LogOut, ShieldCheck, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -59,6 +59,12 @@ function AccountMenu() {
             <CircleQuestionMark aria-hidden className="size-5 text-slate-500" />
             Help
           </Link>
+          {user.admin && (
+            <Link to="/admin" onClick={close} className={item}>
+              <ShieldCheck aria-hidden className="size-5 text-slate-500" />
+              Admin area
+            </Link>
+          )}
           <button
             type="button"
             disabled={leaving.isBusy}

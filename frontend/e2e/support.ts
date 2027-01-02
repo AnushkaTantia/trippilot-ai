@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 
 import { POLICIES_VERSION } from '../src/lib/policies.ts'
-import { API, LOG_FILE } from './places.ts'
+import { ADMIN, API, LOG_FILE } from './places.ts'
 
 export const PASSWORD = 'Only-For-Tests-1'
 
@@ -67,6 +67,22 @@ export async function call<T>(page: Page, method: string, path: string, data?: u
 /** A new account that is signed in already, for tests that are about something else. */
 export async function signedIn(page: Page, firstName = 'Asha') {
   const email = newEmail()
+  const login = await register(page, email, firstName)
+  await startSignedIn(page, login.userId)
+  return { email, token: login.accessToken }
+}
+
+/** The account of the admin stays in the database, so only the first test makes it. */
+export async function signedInAsAdmin(page: Page) {
+  const response = await page.request.post(`${API}/api/v1/auth/login`, {
+    data: { email: ADMIN, password: PASSWORD, remember: true },
+  })
+  const login = response.ok() ? ((await response.json()) as Login) : await register(page, ADMIN, 'Team')
+  await startSignedIn(page, login.userId)
+  return { token: login.accessToken }
+}
+
+async function register(page: Page, email: string, firstName: string): Promise<Login> {
   const { registrationId } = await call<{ registrationId: string }>(page, 'POST', 'auth/register', {
     email,
     password: PASSWORD,
@@ -74,17 +90,16 @@ export async function signedIn(page: Page, firstName = 'Asha') {
     policiesVersion: POLICIES_VERSION,
   })
   const code = await emailed(email, 'code')
-  const login = await call<Login>(page, 'POST', `auth/register/${registrationId}/confirm`, {
-    code,
-    remember: true,
-  })
+  return call<Login>(page, 'POST', `auth/register/${registrationId}/confirm`, { code, remember: true })
+}
+
+async function startSignedIn(page: Page, userId: number) {
   await page.addInitScript((id) => {
     // Only the first time, so that signing out works in the test, too.
     if (sessionStorage.getItem('e2e')) return
     sessionStorage.setItem('e2e', 'started')
     localStorage.setItem('trippilot_signed_in', String(id))
-  }, login.userId)
-  return { email, token: login.accessToken }
+  }, userId)
 }
 
 /** A saved trip from Delhi to Jaipur by train. */
