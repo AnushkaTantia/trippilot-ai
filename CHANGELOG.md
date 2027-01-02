@@ -2,6 +2,19 @@
 
 What people using TripPilot get, newest first.
 
+## 2027-01-02: Admin and monitoring
+
+- Somebody joins a trip that has costs already? TripPilot asks whether they share the earlier ones too, and shows what
+  they would pay. Nothing changes without a yes, and it can be changed later.
+- When the price of a booking changes, the cost stays shared by the same people.
+- Answers to your messages come from a list that shows us who has waited longest.
+- Pages that stop working report it by themselves, without your name, so that we can repair them.
+- An admin area for the people who run TripPilot: find a person or a payment, give money back, cancel without charges,
+  end logins on a lost phone, block an account. Each step needs a reason and the password again.
+- Every look at your account by our team is written down. "Download my data" shows it to you.
+- Alarms by email when requests fail, pages are slow, emails or payments are stuck, a provider does not answer, or the
+  AI gets expensive. The address of the website is also watched from outside.
+
 ## 2027-01-02: Quality checks
 
 - A real browser now tries the whole website before every change goes in, as on a computer and as on a phone: plan, save,

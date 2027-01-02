@@ -190,6 +190,83 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
+# --- Alarms: an email when the website does not answer from outside, or the server itself is broken.
+# What goes wrong inside, TripPilot tells by itself. See "Monitoring" in docs/deployment.md.
+
+# Amazon measures websites from around the world and keeps the results in Virginia.
+provider "aws" {
+  alias  = "virginia"
+  region = "us-east-1"
+  default_tags {
+    tags = { Project = "trippilot" }
+  }
+}
+
+resource "aws_route53_health_check" "website" {
+  type              = "HTTPS"
+  fqdn              = var.domain
+  port              = 443
+  resource_path     = "/api/v1/status"
+  request_interval  = 30
+  failure_threshold = 3
+  tags              = { Name = "trippilot" }
+}
+
+resource "aws_sns_topic" "website_alarm" {
+  provider = aws.virginia
+  name     = "trippilot-website-alarm"
+}
+
+resource "aws_sns_topic_subscription" "website_alarm" {
+  provider  = aws.virginia
+  topic_arn = aws_sns_topic.website_alarm.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+resource "aws_cloudwatch_metric_alarm" "website" {
+  provider            = aws.virginia
+  alarm_name          = "trippilot-website"
+  alarm_description   = "TripPilot does not answer, or its database or emails do not work"
+  namespace           = "AWS/Route53"
+  metric_name         = "HealthCheckStatus"
+  dimensions          = { HealthCheckId = aws_route53_health_check.website.id }
+  statistic           = "Minimum"
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  period              = 60
+  evaluation_periods  = 3
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.website_alarm.arn]
+  ok_actions          = [aws_sns_topic.website_alarm.arn]
+}
+
+resource "aws_sns_topic" "server_alarm" {
+  name = "trippilot-server-alarm"
+}
+
+resource "aws_sns_topic_subscription" "server_alarm" {
+  topic_arn = aws_sns_topic.server_alarm.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+resource "aws_cloudwatch_metric_alarm" "server" {
+  alarm_name          = "trippilot-server"
+  alarm_description   = "The server does not pass the checks of Amazon"
+  namespace           = "AWS/EC2"
+  metric_name         = "StatusCheckFailed"
+  dimensions          = { InstanceId = aws_instance.server.id }
+  statistic           = "Maximum"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  period              = 60
+  evaluation_periods  = 5
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.server_alarm.arn]
+  ok_actions          = [aws_sns_topic.server_alarm.arn]
+}
+
 # --- GitHub Actions may deploy from the main branch, without a stored AWS key
 
 resource "aws_iam_openid_connect_provider" "github" {

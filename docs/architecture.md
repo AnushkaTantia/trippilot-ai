@@ -77,7 +77,8 @@ erDiagram
 | Prompt injection | The agent's tools can only read and draft. Saving, booking and changing need the user's click, outside the model |
 | AI costs | Limits on steps, time and message length, and a daily token budget per user. The AI chat needs an account |
 | Dangerous uploads | Only PDF and pictures, checked by their first bytes, up to 5 MB each and 200 MB per person. Always sent back as a download, only to members of the trip |
-| Visitors who plan without end | 60 plans per hour and address |
+| Visitors who plan without end | 60 plans per hour and address. Refused requests are counted in the admin area, so that we see when this is too few |
+| Misuse of the admin area | Admins are named in a setting of the server (`ADMIN_EMAILS`), not in the database, so nobody can become one through the website. Changes to a person or payment need the password again and a reason. Every look and every change is kept in `admin_actions`, and people see it in the copy of their data. Tickets, saved travellers and chats are not shown |
 
 ## Personal data
 
@@ -102,6 +103,37 @@ or delete their data. The privacy policy describes what the software does, so ch
 
 **Messages from the contact form** are saved in `contact_messages` for a year, and go to `CONTACT_EMAIL` with the writer
 as the address to answer. The writer gets a confirmation without the text, because anybody can type any address.
+
+## Admin area and monitoring
+
+```mermaid
+flowchart LR
+    requests[every request] --> counts[(request_counts)]
+    logs[errors in the log] --> errors[(app_errors)]
+    browsers[mistakes in browsers] --> errors
+    counts --> watch{{Alarms<br/>every minute}}
+    errors --> watch
+    work[stuck payments, waiting emails,<br/>providers, AI tokens, disk] --> watch
+    watch -->|starts or ends| alarms[(alarms)]
+    watch -->|outbox| email[email to the operator]
+    alarms --> status["/api/v1/status"]
+    outside[AWS health check] -->|every 30 seconds| status
+    outside --> aws[email from AWS]
+```
+
+- **Errors** are grouped by kind and place, and counted. Email addresses, keys and long numbers are taken out before
+  they are stored. One that was marked as repaired comes back when it happens again. They are deleted after 90 days.
+- **Alarms** are rows, not messages: one email when a problem starts and one when it is over, and none while it comes and
+  goes within an hour.
+- **`/api/v1/status`** is open to everybody and says only `OK` or `PROBLEM`. It fails when the database does not answer,
+  when the alarms have stopped looking, or when emails are stuck, because then no email could tell about it. That is why
+  AWS watches it with its own emails.
+- It is all in MySQL, without a monitoring server next to it, which a server with 4 GB could not carry. With more than
+  one server, or to see more than hours, `/actuator/metrics` (admins only) has the numbers that Micrometer collects.
+
+**Earlier costs:** when somebody joins, the trip remembers the newest cost of that moment (`trip_members.earlier_costs_until`).
+The owner and whoever paid are asked about these costs until one of them answers. Costs added later are never part of the
+question.
 
 ## When something is down
 
