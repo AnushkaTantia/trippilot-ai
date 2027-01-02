@@ -211,8 +211,9 @@ export const HELP: Group[] = [
         question: 'How do we split the costs?',
         text: [
           'Write down who paid what under "Costs" on the page of your trip. TripPilot works out who owes whom. You pay each other yourselves.',
+          'If somebody joins later, TripPilot asks you whether they share the costs from before. Nothing changes until you say so.',
         ],
-        words: 'expenses share owe money split bill',
+        words: 'expenses share owe money split bill later joined earlier',
       },
     ],
   },

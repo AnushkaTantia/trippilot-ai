@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { API, LOG_FILE, WEB } from './e2e/places.ts'
+import { ADMIN, API, LOG_FILE, WEB } from './e2e/places.ts'
 
 const SIMULATOR = 'http://localhost:18090'
 const DATABASE = process.env.E2E_DB ?? 'localhost:3306'
@@ -22,6 +22,7 @@ const BACKEND = [
   `trippilot.allowed-origins=${WEB}`,
   `trippilot.web-url=${WEB}`,
   'trippilot.log-account-emails=true',
+  `trippilot.admin-emails=${ADMIN}`,
   'trippilot.open-maps.enabled=false',
   'trippilot.photos.enabled=false',
   'geoapify.api.key=',

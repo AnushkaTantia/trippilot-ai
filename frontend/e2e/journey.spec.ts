@@ -80,6 +80,34 @@ test('a visitor plans a trip, saves it, books and travels with a friend', async 
     await page.getByRole('link', { name: 'Back to the tickets' }).click()
   })
 
+  await test.step('a second friend joins later, and the owner shares the train with them', async () => {
+    await page.getByRole('tab', { name: 'Group' }).click()
+    await page.getByRole('button', { name: 'Create link' }).click()
+    const invitation = await page.getByLabel('Invitation link').inputValue()
+    const later = await browser.newContext()
+    const second = await later.newPage()
+    await signedIn(second, 'Zoya')
+    await second.goto(invitation)
+    await second.getByRole('button', { name: 'Join the trip' }).click()
+    await expect(second.getByRole('heading', { level: 1, name: /to Jaipur/ })).toBeVisible()
+    await second.getByRole('tab', { name: 'Costs' }).click()
+    await expect(second.getByText('Ravi pays Meera ₹900')).toBeVisible()
+    await expect(second.getByText(/^Share the earlier costs/)).toHaveCount(0)
+    await later.close()
+
+    await page.getByRole('tab', { name: 'Costs' }).click()
+    await expect(page.getByRole('heading', { name: 'Share the earlier costs with Zoya too?' })).toBeVisible()
+    await expect(page.getByText('Zoya pays ₹600 of these in all')).toBeVisible()
+    await page.getByRole('button', { name: 'Yes, share these' }).click()
+    await expect(page.getByText('Zoya pays Meera ₹600')).toBeVisible()
+    await expect(page.getByText('Ravi pays Meera ₹600')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Change what Zoya shares' }).click()
+    await page.getByRole('checkbox', { name: /train/ }).uncheck()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Zoya joined later and shares none of the earlier costs.')).toBeVisible()
+  })
+
   await test.step('the friend sees the ticket and shares the cost', async () => {
     await friend.getByRole('tab', { name: 'Tickets' }).click()
     await expect(friend.getByRole('button', { name: /^Train ticket\.pdf/ })).toBeVisible()

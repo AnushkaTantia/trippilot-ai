@@ -265,6 +265,46 @@ public class CheckoutService {
         return view(checkout);
     }
 
+    /** For the admin area: cancels all that is booked, without the charges that travellers pay. */
+    @Transactional
+    public void cancelWithoutCharge(Long checkoutId) {
+        Checkout checkout = lockConfirmed(checkoutId, "Only a confirmed booking can be cancelled.",
+                CheckoutStatus.CONFIRMED);
+        bookingsOf(checkout).stream().filter(booking -> booking.getStatus() == Booking.Status.BOOKED)
+                .forEach(booking -> booking.cancelFor(BigDecimal.ZERO));
+        startCancelling(checkout);
+    }
+
+    /** For the admin area: gives money back although nothing, or nothing more, is cancelled. */
+    @Transactional
+    public void payBack(Long checkoutId, BigDecimal amount) {
+        Checkout checkout = lockConfirmed(checkoutId, "Only a confirmed or cancelled booking can be paid back.",
+                CheckoutStatus.CONFIRMED, CheckoutStatus.CANCELLED);
+        if (amount.signum() <= 0 || amount.compareTo(canPayBack(checkout)) > 0) {
+            throw new IllegalArgumentException("This is more than what is left of the payment.");
+        }
+        checkout.setGoodwill(checkout.getGoodwill().add(amount));
+        checkout.setNextRunAt(now());
+    }
+
+    /** What is left of a payment after all refunds, also those that are on their way. */
+    public BigDecimal canPayBack(Checkout checkout) {
+        return switch (checkout.getStatus()) {
+            case CONFIRMED, CANCELLED -> checkout.getTotal().subtract(
+                    BookingProcess.owed(checkout, bookingsOf(checkout)));
+            default -> BigDecimal.ZERO;
+        };
+    }
+
+    private Checkout lockConfirmed(Long checkoutId, String otherwise, CheckoutStatus... allowed) {
+        Checkout checkout = checkouts.lock(checkoutId)
+                .orElseThrow(() -> new TripNotFoundException("Payment not found"));
+        if (!List.of(allowed).contains(checkout.getStatus())) {
+            throw new ConflictException(otherwise);
+        }
+        return checkout;
+    }
+
     private void cancel(Checkout checkout, List<Booking> unwanted, BigDecimal expectedRefund) {
         List<Quote> quotes = unwanted.stream().map(booking -> terms.cancelling(checkout, booking)).toList();
         BigDecimal refund = quotes.stream().map(Quote::refund).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -274,6 +314,10 @@ public class CheckoutService {
         for (int i = 0; i < unwanted.size(); i++) {
             unwanted.get(i).cancelFor(quotes.get(i).charge());
         }
+        startCancelling(checkout);
+    }
+
+    private void startCancelling(Checkout checkout) {
         checkout.moveTo(CheckoutStatus.CANCELLING);
         checkout.setNextRunAt(now());
         trips.findById(checkout.getTripId()).orElseThrow().setStatus(Trip.BOOKING);

@@ -13,8 +13,9 @@ GitHub runs the first two for every pull request. The conversations cost money a
 A real browser uses the website with the real services, once in the size of a computer and once in the size of a phone:
 
 - **The whole journey:** plan without an account, change the plan, save it, invite a friend, note a booking, keep the
-  ticket, share the cost, cancel.
+  ticket, share the cost also with somebody who joins later, cancel.
 - **The account:** sign out and in, a wrong password, a new password with the link from the email.
+- **The admin area:** answer a message, block an account and open it again, and see a mistake from somebody's browser.
 - **When something goes wrong:** an unknown town, a lost connection, a page that does not exist, the trip of a stranger.
 - **Everybody can use it:** see below.
 

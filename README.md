@@ -49,6 +49,8 @@ Commons. Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contrib
   number.
 - **Clear about money.** GST in every price, and what cancelling costs before you decide.
 - **Works for groups.** Invite links with roles, everyone's wishes, votes, comments, shared costs and who owes whom.
+- **Run by people who can help.** An admin area to find a person or payment, answer messages and see what fails, with
+  alarms by email. Every look at an account is written down for its owner.
 - **Keeps you informed** in the app and by email, with a reminder the day before.
 
 **Demo booking** (off by default) shows how a whole trip could be booked at once:
@@ -150,6 +152,11 @@ Kafka, Redis and the notification service are optional here. To use them, start 
 `EVENTS_ENABLED=true` and `REDIS_ENABLED=true` for the backend, and run `notification-service` with the same
 `JWT_SECRET`. Without it no emails are sent: set `LOG_ACCOUNT_EMAILS=true` for the backend, and the codes for new
 accounts and links for new passwords appear in its log.
+
+### Open the admin area
+
+Set `ADMIN_EMAILS` in `.env` (or for the backend) to the email address of your account and start again. "Admin area" is
+then in the menu of your account.
 
 ### Try demo booking and a delay
 

@@ -125,7 +125,7 @@ public class LoginSessions {
                 WHERE s.id = ? AND u.email = ?""").params(id, email).query(Integer.class).single() > 0;
     }
 
-    void endAll(Long userId) {
+    public void endAll(Long userId) {
         jdbc.sql("DELETE FROM login_sessions WHERE user_id = ?").param(userId).update();
     }
 

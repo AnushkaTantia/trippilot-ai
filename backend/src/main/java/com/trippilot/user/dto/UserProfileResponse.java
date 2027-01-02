@@ -10,6 +10,7 @@ public class UserProfileResponse {
     private String profileImageUrl;
     private String bio;
     private boolean agreedToPolicies;
+    private boolean admin;
 
     public UserProfileResponse() {
     }
@@ -22,7 +23,8 @@ public class UserProfileResponse {
             String phone,
             String profileImageUrl,
             String bio,
-            boolean agreedToPolicies) {
+            boolean agreedToPolicies,
+            boolean admin) {
 
         this.userId = userId;
         this.email = email;
@@ -32,6 +34,7 @@ public class UserProfileResponse {
         this.profileImageUrl = profileImageUrl;
         this.bio = bio;
         this.agreedToPolicies = agreedToPolicies;
+        this.admin = admin;
     }
 
     public Long getUserId() {
@@ -65,5 +68,10 @@ public class UserProfileResponse {
     /** Whether this person has agreed to the newest terms and privacy policy. */
     public boolean isAgreedToPolicies() {
         return agreedToPolicies;
+    }
+
+    /** Whether the admin area is open for this person. */
+    public boolean isAdmin() {
+        return admin;
     }
 }

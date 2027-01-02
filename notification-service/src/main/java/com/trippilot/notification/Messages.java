@@ -33,7 +33,10 @@ final class Messages {
             case "DisruptionResolved" -> new Message("Your plan is updated",
                     "The changes to " + trip + " are done.");
             case "MemberJoined" -> new Message("Someone joined your trip",
-                    event.text("name") + " joined " + trip + ".");
+                    event.text("name") + " joined " + trip + "." + (event.text("hasCosts").equals("true")
+                            ? " There are costs from before. The owner can share them under Costs." : ""));
+            case "MoneyReturned" -> new Message("You got money back",
+                    "We paid back a part of " + trip + ". You got back " + amount(event) + " in total so far.");
             case "RegistrationCode" -> new Message(event.text("code") + " is your TripPilot code",
                     "Your code is " + event.text("code") + ". Type it on the TripPilot page that asks for it."
                             + " It works for 30 minutes.\n\nIf this was not you, you can ignore this email.");
@@ -62,6 +65,20 @@ final class Messages {
                             + " complaints within one month at the latest."
                             + "\n\nYour number is " + event.text("reference") + ". Please name it if you write again."
                             + "\n\nIf this was not you, you can ignore this email.");
+            case "ContactAnswer" -> new Message("Our answer to your message " + event.text("reference"),
+                    event.text("answer") + "\n\nDo you have another question? "
+                            + (event.text("replyTo").isEmpty() ? "Write" : "Answer this email, or write")
+                            + " to us again on the contact page.\n\n---\nYou wrote:\n" + event.text("message"));
+            case "AccountBlocked" -> new Message("Your TripPilot account is blocked",
+                    "We blocked your account, and you are signed out everywhere. The reason:\n\n" + event.text("reason")
+                            + "\n\nYour trips are not deleted. If you think that this is a mistake, write to us on the"
+                            + " contact page. You do not have to sign in for that.");
+            case "AccountUnblocked" -> new Message("Your TripPilot account is open again",
+                    "You can sign in again, and all your trips are still there.");
+            case "Alarm" -> new Message("Problem: " + event.text("title"),
+                    event.text("text") + "\n\nLook at it in the admin area:\n" + event.text("link"));
+            case "AlarmOver" -> new Message("Over: " + event.text("title"),
+                    "This problem is over. It was: " + event.text("text") + "\n\n" + event.text("link"));
             case "ContactMessage" -> new Message(event.text("topic") + " " + event.text("reference") + " from "
                     + event.text("name"),
                     event.text("message") + "\n\n---\n" + event.text("name") + ", " + event.text("replyTo")

@@ -1,7 +1,47 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 
-import { expect, inDays, PASSWORD, savedTrip, signedIn, test } from './support.ts'
+import { ADMIN } from './places.ts'
+import { call, expect, inDays, PASSWORD, savedTrip, signedIn, signedInAsAdmin, test } from './support.ts'
+
+const ADMIN_ACTION = { admin: ADMIN, createdAt: '2027-01-02T10:00:00' }
+const PAYMENT = {
+  payment: {
+    id: 1,
+    tripTitle: 'Delhi to Jaipur, 4 days',
+    person: 'asha.with.a.very.long.address@example.com',
+    total: 18250,
+    refunded: 500,
+    status: 'CONFIRMED',
+    createdAt: '2027-01-02T09:00:00',
+  },
+  details: {
+    personId: 1,
+    gateway: 'demo',
+    orderId: 'demo_order_0123456789abcdef0123456789abcdef',
+    paymentId: 'demo_pay_1',
+    refundId: null,
+    goodwill: 500,
+    failureReason: null,
+    attempts: 0,
+    nextRunAt: null,
+  },
+  canPayBack: 17750,
+  canCancel: true,
+  bookings: [
+    {
+      id: 1,
+      type: 'TRAIN',
+      title: 'Train from Delhi to Jaipur',
+      price: 1800,
+      startsAt: '2027-02-10T06:00:00',
+      status: 'BOOKED',
+      reference: 'PNR123',
+      charge: null,
+    },
+  ],
+  history: [{ ...ADMIN_ACTION, action: 'PAID_BACK', amount: 500, reason: 'The cab was late' }],
+}
 
 const OPEN_PAGES = [
   '/',
@@ -20,6 +60,16 @@ const OPEN_PAGES = [
 ]
 const MY_PAGES = ['/dashboard', '/trips', '/trips/new', '/account', '/devices', '/preferences', '/travellers']
 const TRIP_PAGES = ['', '?tab=booking', '?tab=tickets', '?tab=group', '?tab=costs', '?tab=details', '/edit', '/sheet']
+
+const ADMIN_PAGES = ['/admin', '/admin/find', '/admin/messages', '/admin/problems', '/admin/people/', '/admin/payments/1']
+
+/** The admin area with a person in it, and with a payment that only the demo booking could make. */
+async function adminPages(page: Page): Promise<string[]> {
+  const { token } = await signedInAsAdmin(page)
+  const { people } = await call<{ people: { id: number }[] }>(page, 'POST', 'admin/search', { text: ADMIN }, token)
+  await page.route('**/api/v1/admin/payments/1', (route) => route.fulfill({ json: PAYMENT }))
+  return ADMIN_PAGES.map((path) => (path.endsWith('/people/') ? path + people[0].id : path))
+}
 
 async function opened(page: Page, path: string) {
   await page.goto(path)
@@ -102,6 +152,16 @@ test.describe('everybody can use', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     await check(page, 'compare')
   })
+
+  test('the admin area', async ({ page }) => {
+    for (const path of await adminPages(page)) {
+      await opened(page, path)
+      for (const closed of await page.locator('main details').all()) await closed.evaluate((it) => it.setAttribute('open', ''))
+      await check(page, path)
+    }
+    await page.getByRole('button', { name: 'Give money back' }).click()
+    await check(page, 'form to give money back')
+  })
 })
 
 test.describe('big letters and narrow screens hide nothing', () => {
@@ -124,6 +184,10 @@ test.describe('big letters and narrow screens hide nothing', () => {
   test('on the pages of an account', async ({ page }) => {
     await signedIn(page)
     await measure(page, MY_PAGES)
+  })
+
+  test('in the admin area', async ({ page }) => {
+    await measure(page, await adminPages(page))
   })
 
   test('on a trip', async ({ page }) => {

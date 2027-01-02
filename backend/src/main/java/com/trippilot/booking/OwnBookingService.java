@@ -225,9 +225,9 @@ public class OwnBookingService {
         if (booking.amount() != null && refund.compareTo(paid) > 0) {
             throw new IllegalArgumentException("You cannot get back more than you paid.");
         }
-        remove(email, tripId, bookingId);
-        events.publishEvent(new OwnBookingCancelled(tripId, booking.paidBy(), booking.title(),
+        events.publishEvent(new OwnBookingCancelled(bookingId, tripId, booking.paidBy(), booking.title(),
                 paid.subtract(refund).max(BigDecimal.ZERO)));
+        remove(email, tripId, bookingId);
     }
 
     /** Only forgets it here. The booking itself is cancelled on the website where it was made. */

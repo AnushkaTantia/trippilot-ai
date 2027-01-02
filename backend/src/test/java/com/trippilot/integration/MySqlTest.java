@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -47,6 +48,7 @@ import com.trippilot.user.service.Consents;
 public abstract class MySqlTest {
 
     protected static final String OPERATOR = "help@trippilot.example";
+    protected static final String ADMIN = "admin@trippilot.example";
     protected static final String WEBHOOK_SECRET = "test-webhook-secret";
 
     /** Offers and trip dates stay valid however old these tests get. */
@@ -104,6 +106,9 @@ public abstract class MySqlTest {
         registry.add("trippilot.rate-limits.messages-per-hour", () -> 10_000);
         registry.add("trippilot.operator.name", () -> "Test Travels");
         registry.add("trippilot.operator.email", () -> OPERATOR);
+        registry.add("trippilot.admin-emails", () -> "somebody@trippilot.example, " + ADMIN.toUpperCase());
+        // The disk of whoever runs the tests is not our business.
+        registry.add("trippilot.alarms.free-disk-mb", () -> 0);
         registry.add("DB_HOST", () -> CONTAINER == null ? "127.0.0.1" : CONTAINER.getHost());
         registry.add("DB_PORT", () -> CONTAINER == null ? System.getenv("TEST_DB_PORT")
                 : CONTAINER.getMappedPort(MySQLContainer.MYSQL_PORT));
@@ -179,6 +184,17 @@ public abstract class MySqlTest {
 
     protected static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    /** All tests share this account, because the address is a setting. */
+    protected void registerAdmin() throws Exception {
+        if (events.sql("SELECT COUNT(*) FROM users WHERE email = ?").param(ADMIN).query(Integer.class).single() == 0) {
+            register(ADMIN, "TestPassword123!");
+        }
+    }
+
+    protected static RequestPostProcessor admin() {
+        return jwt().jwt(token -> token.subject(ADMIN)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
     protected static RequestPostProcessor user(String email) {

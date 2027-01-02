@@ -25,5 +25,6 @@ variable "monthly_budget_usd" {
 }
 
 variable "alert_email" {
-  type = string
+  type        = string
+  description = "Gets the alarms and the warning about costs. Amazon asks it to confirm twice."
 }

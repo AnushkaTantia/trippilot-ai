@@ -97,8 +97,10 @@ public class PersonalData {
                 SELECT DATE(created_at) AS date, SUM(input_tokens + output_tokens) AS tokens
                 FROM ai_usage WHERE user_id = ? GROUP BY DATE(created_at) ORDER BY date"""));
         data.put("messagesToUs", rows(id, """
-                SELECT reference, topic, message, created_at AS createdAt
+                SELECT reference, topic, message, created_at AS createdAt, answer
                 FROM contact_messages WHERE user_id = ? ORDER BY id"""));
+        data.put("whatOurTeamDidWithYourAccount", rows(id, """
+                SELECT action, created_at AS createdAt FROM admin_actions WHERE user_id = ? ORDER BY id"""));
         data.put("whereYouAreSignedIn", rows(id, """
                 SELECT device, renewed_at AS lastUsedAt FROM login_sessions WHERE user_id = ? ORDER BY id"""));
         return data;

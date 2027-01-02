@@ -9,17 +9,20 @@ import {
   deleteExpense,
   getExpenses,
   getMembers,
+  getNewcomers,
 } from '../../services/tripDetailsService'
 import { Card, Hint, Loading, inputClass, labelClass, primaryButton, Problem } from '../ui/basics'
+import EarlierCosts from './EarlierCosts'
 
 function ExpensesPanel({ tripId }: { tripId: number }) {
   const token = useAuth().token ?? ''
   const load = useCallback(async () => {
-    const [costs, members] = await Promise.all([
+    const [costs, members, newcomers] = await Promise.all([
       getExpenses(tripId, token),
       getMembers(tripId, token),
+      getNewcomers(tripId, token),
     ])
-    return { costs, members }
+    return { costs, members, newcomers }
   }, [tripId, token])
   const { data, error, reload } = useLoad(load)
   const action = useAction()
@@ -29,7 +32,7 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
 
   if (!data) return error ? <Problem text={error} onRetry={reload} /> : <Loading cards={2} />
 
-  const { costs, members } = data
+  const { costs, members, newcomers } = data
   const me = members.find((member) => member.you)
   const sharedBy = members
     .map((member) => member.userId)
@@ -54,6 +57,12 @@ function ExpensesPanel({ tripId }: { tripId: number }) {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
+      {newcomers.map((newcomer) => (
+        <div key={newcomer.userId} className="lg:col-span-2">
+          <EarlierCosts tripId={tripId} newcomer={newcomer} onSaved={reload} />
+        </div>
+      ))}
+
       <Card title="Spent so far">
         <p className="text-3xl font-bold text-slate-900">{money(costs.total)}</p>
         {costs.budget != null && costs.budget > 0 && (

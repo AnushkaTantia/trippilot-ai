@@ -59,6 +59,11 @@ export function fromUtc(value: string): string {
   })
 }
 
+/** Also with the year, for lists that go back a long time. */
+export function dateFromUtc(value: string): string {
+  return range.format(new Date(`${value}Z`))
+}
+
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }

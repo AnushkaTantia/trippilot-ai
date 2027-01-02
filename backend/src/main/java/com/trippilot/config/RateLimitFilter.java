@@ -28,6 +28,7 @@ class RateLimitFilter extends OncePerRequestFilter {
 
     private static final long MINUTE = 60;
     private static final long HOUR = 3600;
+    private static final int ERRORS_PER_HOUR = 30;
     /** Every open page asks for these, and their tokens are too long to guess. */
     private static final Set<String> KEEPS_SIGNED_IN = Set.of("/api/v1/auth/refresh", "/api/v1/auth/logout");
     private static final String GUEST_PLANS = "/api/v1/planning/guest-plans";
@@ -54,7 +55,9 @@ class RateLimitFilter extends OncePerRequestFilter {
     private Limit limitFor(HttpServletRequest request) {
         String path = request.getRequestURI();
         boolean isPost = "POST".equals(request.getMethod());
-        if (isPost && path.startsWith("/api/v1/auth/") && !KEEPS_SIGNED_IN.contains(path)) {
+        // Admins type their password again to change something about a person.
+        if (isPost && (path.startsWith("/api/v1/auth/") && !KEEPS_SIGNED_IN.contains(path)
+                || path.startsWith("/api/v1/admin/people/") || path.startsWith("/api/v1/admin/payments/"))) {
             return new Limit("auth", limits.auth());
         }
         if (isPost && path.equals(GUEST_PLANS)) {
@@ -64,6 +67,9 @@ class RateLimitFilter extends OncePerRequestFilter {
         if (isPost && path.equals("/api/v1/support/messages")) {
             return new Limit("messages", limits.messagesPerHour(), HOUR,
                     "We got several messages from you. Please try again in an hour.");
+        }
+        if (isPost && path.equals("/api/v1/support/errors")) {
+            return new Limit("errors", ERRORS_PER_HOUR, HOUR, "Thank you, that is enough.");
         }
         boolean isPlanning = isPost || "PUT".equals(request.getMethod());
         if (isPlanning && path.startsWith("/api/v1/planning/") || path.startsWith("/mcp")) {
