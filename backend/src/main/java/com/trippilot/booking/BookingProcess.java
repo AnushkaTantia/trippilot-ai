@@ -117,7 +117,11 @@ public class BookingProcess {
             case BOOKING -> bookNext(checkout);
             case COMPENSATING -> undoNext(checkout);
             case CANCELLING -> cancelNext(checkout);
-            case CONFIRMED, EXPIRED, REFUNDED, CANCELLED -> false;
+            case CONFIRMED, CANCELLED -> {
+                payGoodwill(checkout);
+                yield false;
+            }
+            case EXPIRED, REFUNDED -> false;
         };
     }
 
@@ -173,7 +177,7 @@ public class BookingProcess {
         }
         List<Booking> all = bookingsOf(checkout);
         boolean isSomethingLeft = all.stream().anyMatch(booking -> booking.getStatus() == Booking.Status.BOOKED);
-        payBack(checkout, all.stream().map(Booking::refund).reduce(BigDecimal.ZERO, BigDecimal::add), current -> {
+        payBack(checkout, owed(checkout, all), current -> {
             if (isSomethingLeft) {
                 finish(current, CheckoutStatus.CONFIRMED, Trip.BOOKED, "BookingItemCancelled");
             } else {
@@ -181,6 +185,31 @@ public class BookingProcess {
             }
         });
         return false;
+    }
+
+    /** Nothing is cancelled here. Somebody at TripPilot wants to give money back. */
+    private void payGoodwill(Checkout checkout) {
+        payBack(checkout, owed(checkout, bookingsOf(checkout)), current -> {
+            current.setAttempts(0);
+            current.setNextRunAt(null);
+            if (current.getTripId() != null) {
+                publishCost(current);
+                outbox.add(Outbox.BOOKING_TOPIC, "MoneyReturned", current.getTripId(),
+                        Map.of("amount", current.getRefundedAmount()));
+            }
+        });
+    }
+
+    /** All that has to be paid back for this checkout, never more than was paid. */
+    static BigDecimal owed(Checkout checkout, List<Booking> all) {
+        return all.stream().map(Booking::refund).reduce(checkout.getGoodwill(), BigDecimal::add)
+                .min(checkout.getTotal());
+    }
+
+    private void publishCost(Checkout checkout) {
+        application.publishEvent(new CheckoutFinished(checkout.getId(), checkout.getTripId(), checkout.getUserId(),
+                checkout.getTotal().subtract(checkout.getRefundedAmount()),
+                checkout.getStatus() == CheckoutStatus.CONFIRMED));
     }
 
     private boolean cancelOne(Checkout checkout, Set<Booking.Status> from) {
@@ -219,9 +248,7 @@ public class BookingProcess {
             trips.findById(checkout.getTripId()).orElseThrow().setStatus(tripStatus);
         }
         if (end == CheckoutStatus.CONFIRMED || end == CheckoutStatus.CANCELLED) {
-            application.publishEvent(new CheckoutFinished(checkout.getId(), checkout.getTripId(),
-                    checkout.getUserId(), checkout.getTotal().subtract(checkout.getRefundedAmount()),
-                    end == CheckoutStatus.CONFIRMED));
+            publishCost(checkout);
         }
         if (event != null) {
             outbox.add(Outbox.BOOKING_TOPIC, event, checkout.getTripId(), Map.of(

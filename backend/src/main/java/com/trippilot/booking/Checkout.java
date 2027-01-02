@@ -66,6 +66,10 @@ public class Checkout {
     @Column(name = "refunded_amount", nullable = false)
     private BigDecimal refundedAmount = BigDecimal.ZERO;
 
+    /** Paid back on top of what the rules allow, because somebody at TripPilot decided so. */
+    @Column(nullable = false)
+    private BigDecimal goodwill = BigDecimal.ZERO;
+
     @Column(name = "failure_reason")
     private String failureReason;
 

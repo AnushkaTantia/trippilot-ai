@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.trippilot.monitoring.ErrorLog;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -35,15 +37,27 @@ class SupportController {
 
     record Received(String reference) { }
 
-    private final SupportService support;
+    /** A mistake in the website, which the browser reports by itself. It holds nothing about the person. */
+    record BrowserError(@NotBlank @Size(max = 500) String message, @NotNull @Size(max = 4000) String stack,
+            @NotNull @Size(max = 200) String page) { }
 
-    SupportController(SupportService support) {
+    private final SupportService support;
+    private final ErrorLog errors;
+
+    SupportController(SupportService support, ErrorLog errors) {
         this.support = support;
+        this.errors = errors;
     }
 
     @GetMapping
     SupportService.Operator operator() {
         return support.operator();
+    }
+
+    @PostMapping("/errors")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void report(@Valid @RequestBody BrowserError error) {
+        errors.browser(error.message(), error.stack(), error.page());
     }
 
     @PostMapping("/messages")

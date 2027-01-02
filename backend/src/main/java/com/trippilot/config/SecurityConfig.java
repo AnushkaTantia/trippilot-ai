@@ -21,6 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.trippilot.common.store.SharedStore;
+import com.trippilot.user.service.Admins;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -59,12 +60,15 @@ public class SecurityConfig {
                             "/api/v1/webhooks/**",
                             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                     // Visitors can look around and plan. Only saving needs an account. Limited per address.
-                    .requestMatchers(HttpMethod.GET, "/api/v1/support", "/api/v1/destinations/**",
+                    .requestMatchers(HttpMethod.GET, "/api/v1/status", "/api/v1/support", "/api/v1/destinations/**",
                             "/api/v1/planning/status", "/api/v1/planning/guest-plans/*",
                             "/api/v1/planning/guest-plans/*/options", "/api/v1/planning/guest-plans/*/places").permitAll()
                     .requestMatchers(HttpMethod.PUT, "/api/v1/planning/guest-plans/*/choices").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/support/messages", "/api/v1/planning/guest-plans",
+                    .requestMatchers(HttpMethod.POST, "/api/v1/support/messages", "/api/v1/support/errors",
+                            "/api/v1/planning/guest-plans",
                             "/api/v1/destinations/photos").permitAll()
+                    // The numbers of this server are for those who look after it.
+                    .requestMatchers("/api/v1/admin/**", "/actuator/**").hasRole(Admins.ROLE)
                     .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

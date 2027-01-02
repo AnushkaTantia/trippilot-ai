@@ -1,6 +1,7 @@
 package com.trippilot.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mockingDetails;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 import com.trippilot.common.Hmac;
+import com.trippilot.common.exception.ConflictException;
 import com.trippilot.common.provider.ProviderException;
 import com.trippilot.integration.MySqlTest;
 import com.trippilot.travel.OfferType;
@@ -39,6 +41,9 @@ class BookingIntegrationTest extends MySqlTest {
 
     @Autowired
     private BookingProcess process;
+
+    @Autowired
+    private CheckoutService service;
 
     @Autowired
     private CheckoutRepository checkouts;
@@ -320,6 +325,63 @@ class BookingIntegrationTest extends MySqlTest {
         mvc.perform(post("/api/v1/planning/trips/{id}/refresh-prices", trip).with(user(owner)))
                 .andExpect(status().isNoContent());
         startCheckout("k");
+    }
+
+    @Test
+    void moneyCanBeGivenBackWithoutCancelling() throws Exception {
+        Long id = startCheckout("key");
+        assertThatThrownBy(() -> service.payBack(id, BigDecimal.TEN)).isInstanceOf(ConflictException.class);
+        pay(id);
+        process.run(id);
+        BigDecimal total = checkout(id).getTotal();
+        service.payBack(id, new BigDecimal("500"));
+        process.run(id);
+
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CONFIRMED);
+        assertThat(checkout(id).getNextRunAt()).isNull();
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo("500");
+        assertThat(sharedCost()).containsExactly(total.subtract(new BigDecimal("500.00")));
+        assertThat(events()).endsWith("MoneyReturned");
+        assertThatThrownBy(() -> service.payBack(id, total)).isInstanceOf(IllegalArgumentException.class);
+
+        // Whoever cancels later gets the rest, and never more than was paid.
+        cancel(id, null, total.toPlainString()).andExpect(status().isOk());
+        process.run(id);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(total);
+        assertThat(service.canPayBack(checkout(id))).isZero();
+    }
+
+    @Test
+    void weCanCancelWithoutTheUsualCharges() throws Exception {
+        Long id = startCheckout("key");
+        pay(id);
+        process.run(id);
+        jdbc.sql("UPDATE checkouts SET created_at = '2020-01-01' WHERE id = ?").param(id).update();
+        service.cancelWithoutCharge(id);
+        process.run(id);
+
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CANCELLED);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(checkout(id).getTotal());
+    }
+
+    @Test
+    void theRestOfACancelledBookingCanBePaidBackLater() throws Exception {
+        Long id = startCheckout("key");
+        pay(id);
+        process.run(id);
+        jdbc.sql("UPDATE bookings SET cancellation_charge = 100, status = 'CANCELLING' WHERE checkout_id = ?")
+                .param(id).update();
+        jdbc.sql("UPDATE checkouts SET status = 'CANCELLING', next_run_at = '2020-01-01' WHERE id = ?")
+                .param(id).update();
+        process.run(id);
+        BigDecimal left = service.canPayBack(checkout(id));
+        assertThat(left).isEqualByComparingTo(BigDecimal.valueOf(100L * statuses(id).size()));
+
+        service.payBack(id, left);
+        process.run(id);
+        assertThat(checkout(id).getStatus()).isEqualTo(CheckoutStatus.CANCELLED);
+        assertThat(checkout(id).getRefundedAmount()).isEqualByComparingTo(checkout(id).getTotal());
+        assertThat(sharedCost()).isEmpty();
     }
 
     private ResultActions cancel(Long id, Long booking, String refund) throws Exception {

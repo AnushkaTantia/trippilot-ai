@@ -8,8 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 import com.trippilot.integration.MySqlTest;
@@ -114,6 +118,72 @@ class GroupIntegrationTest extends MySqlTest {
                 .header("Accept", "application/json, text/event-stream").with(user(owner)))
                 .andExpect(status().isOk()));
         assertThat(tools).contains("build_plan", "compare_destinations").doesNotContain("get_my_preferences");
+    }
+
+    @Test
+    void earlierCostsAreSharedOnlyWhenSomebodySaysSo() throws Exception {
+        cost(owner, "Train", 900);
+        cost(owner, "Lunch", 100);
+        join(friend, "EDITOR");
+        String third = register();
+        cost(friend, "Boat", 300);
+        join(third, "VIEWER");
+
+        // Nothing changes by itself: each of the two who shared the boat pays 150, the owner all of the rest.
+        assertThat(owes(friend)).isEqualTo(150.0);
+        String view = newcomers(owner);
+        assertThat(JsonPath.<List<String>>read(view, "$[*].costs.length()").toString()).isEqualTo("[2,3]");
+        assertThat(JsonPath.<List<Boolean>>read(view, "$[*].decided")).containsExactly(false, false);
+        assertThat(JsonPath.<List<Boolean>>read(view, "$[1].costs[*].suggested")).containsOnly(true);
+        // Nobody decides about themselves. The friend paid for the boat, which the third person may share.
+        assertThat(JsonPath.<List<Object>>read(newcomers(friend), "$[*].userId")).hasSize(1);
+        assertThat(newcomers(third)).isEqualTo("[]");
+
+        int friendId = JsonPath.read(view, "$[0].userId");
+        int train = JsonPath.read(view, "$[0].costs[0].id");
+        share(owner, friendId, "[" + train + "]").andExpect(status().isNoContent());
+        share(owner, friendId, "[" + train + "]").andExpect(status().isNoContent());
+        view = newcomers(owner);
+        assertThat(JsonPath.<Boolean>read(view, "$[0].decided")).isTrue();
+        assertThat(JsonPath.<List<Boolean>>read(view, "$[0].costs[*].shared")).containsExactly(true, false);
+        assertThat(JsonPath.<Integer>read(view, "$[0].costs[0].people")).isEqualTo(2);
+        // 150 for the boat to the friend, 450 for the train from the friend
+        assertThat(owes(friend)).isEqualTo(300.0);
+
+        // A mistake can be undone.
+        share(owner, friendId, "[]").andExpect(status().isNoContent());
+        assertThat(owes(friend)).isEqualTo(150.0);
+
+        share(friend, friendId, "[]").andExpect(status().isNotFound());
+        share(third, friendId, "[]").andExpect(status().isNotFound());
+        share(owner, friendId, "[999999]").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nobodyIsAskedWithoutEarlierCosts() throws Exception {
+        join(friend, "EDITOR");
+        cost(owner, "Train", 900);
+        assertThat(newcomers(owner)).isEqualTo("[]");
+    }
+
+    private void cost(String email, String title, int amount) throws Exception {
+        mvc.perform(json(post("/api/v1/trips/{id}/expenses", trip), "{\"title\":\"%s\",\"amount\":%d}"
+                .formatted(title, amount)).with(user(email))).andExpect(status().isCreated());
+    }
+
+    private String newcomers(String email) throws Exception {
+        return body(mvc.perform(get("/api/v1/trips/{id}/newcomers", trip).with(user(email))).andExpect(status().isOk()));
+    }
+
+    private ResultActions share(String email, int userId, String costs) throws Exception {
+        return mvc.perform(json(put("/api/v1/trips/{id}/newcomers/{user}/earlier-costs", trip, userId),
+                "{\"shared\":" + costs + "}").with(user(email)));
+    }
+
+    /** All payments that would settle the trip, added up */
+    private double owes(String email) throws Exception {
+        return JsonPath.<List<Number>>read(body(mvc.perform(get("/api/v1/trips/{id}/expenses", trip)
+                .with(user(email)))), "$.settlement[*].amount").stream().mapToDouble(Number::doubleValue).sum();
     }
 
     private String join(String email, String role) throws Exception {

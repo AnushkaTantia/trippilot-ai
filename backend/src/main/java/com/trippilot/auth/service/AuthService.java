@@ -25,6 +25,7 @@ import com.trippilot.user.entity.User;
 import com.trippilot.user.entity.UserProfile;
 import com.trippilot.user.repository.UserProfileRepository;
 import com.trippilot.user.repository.UserRepository;
+import com.trippilot.user.service.Admins;
 import com.trippilot.user.service.Consents;
 
 /**
@@ -52,6 +53,7 @@ public class AuthService {
     private final LoginSessions sessions;
     private final AccountEmails emails;
     private final Consents consents;
+    private final Admins admins;
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -60,7 +62,8 @@ public class AuthService {
 
     public AuthService(UserRepository users, UserProfileRepository profiles, PasswordEncoder passwords,
             JwtService jwt, LoginSessions sessions, AccountEmails emails, Consents consents,
-            JdbcClient jdbc, TransactionTemplate transaction, Clock clock, @Value("${jwt.expiration}") long jwtExpiration) {
+            Admins admins, JdbcClient jdbc, TransactionTemplate transaction, Clock clock,
+            @Value("${jwt.expiration}") long jwtExpiration) {
         this.users = users;
         this.profiles = profiles;
         this.passwords = passwords;
@@ -68,6 +71,7 @@ public class AuthService {
         this.sessions = sessions;
         this.emails = emails;
         this.consents = consents;
+        this.admins = admins;
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.clock = clock;
@@ -169,6 +173,11 @@ public class AuthService {
         // Unknown addresses take as long as wrong passwords.
         boolean matches = passwords.matches(request.password(),
                 user.map(User::getPasswordHash).orElse(nobodysPassword));
+        // Only whoever knows the password gets to know this.
+        if (matches && user.map(User::getStatus).filter(User.BLOCKED::equals).isPresent()) {
+            throw new InvalidCredentialsException(
+                    "This account is blocked. The reason is in the email that we sent you. Write to us if it is a mistake.");
+        }
         if (user.isEmpty() || !matches || !isActive(user.get())) {
             throw new InvalidCredentialsException("Email or password is not right.");
         }
@@ -189,12 +198,13 @@ public class AuthService {
     }
 
     private LoginResponse answer(User user, LoginSessions.Session session) {
-        return new LoginResponse(jwt.generateToken(user.getId(), user.getEmail(), user.getRole(), session.id()),
-                "Bearer", jwtExpiration / 1000, user.getId(), user.getEmail(), user.getRole());
+        String role = admins.roleOf(user.getEmail());
+        return new LoginResponse(jwt.generateToken(user.getId(), user.getEmail(), role, session.id()),
+                "Bearer", jwtExpiration / 1000, user.getId(), user.getEmail(), role);
     }
 
     private static boolean isActive(User user) {
-        return "ACTIVE".equals(user.getStatus());
+        return User.ACTIVE.equals(user.getStatus());
     }
 
     // ---------------- A forgotten password ----------------

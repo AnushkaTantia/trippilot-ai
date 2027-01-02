@@ -18,15 +18,18 @@ public class UserProfileService {
 	private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final Consents consents;
+    private final Admins admins;
 
     public UserProfileService(
             UserRepository userRepository,
             UserProfileRepository userProfileRepository,
-            Consents consents) {
+            Consents consents,
+            Admins admins) {
 
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.consents = consents;
+        this.admins = admins;
     }
 
     @Transactional
@@ -53,7 +56,8 @@ public class UserProfileService {
                 profile.getPhone(),
                 profile.getProfileImageUrl(),
                 profile.getBio(),
-                consents.isCurrent(user.getId())
+                consents.isCurrent(user.getId()),
+                admins.isAdmin(user.getEmail())
         );
     }
     
@@ -96,7 +100,8 @@ public class UserProfileService {
                 profile.getPhone(),
                 profile.getProfileImageUrl(),
                 profile.getBio(),
-                consents.isCurrent(user.getId())
+                consents.isCurrent(user.getId()),
+                admins.isAdmin(user.getEmail())
         );
     }
 

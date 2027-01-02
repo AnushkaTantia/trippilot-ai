@@ -45,16 +45,18 @@ public class MemberService {
     private final TripAccess access;
     private final CurrentUser currentUser;
     private final Outbox outbox;
+    private final ExpenseService expenses;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public MemberService(JdbcClient jdbc, TripMemberRepository members, TripAccess access,
-            CurrentUser currentUser, Outbox outbox, Clock clock) {
+            CurrentUser currentUser, Outbox outbox, ExpenseService expenses, Clock clock) {
         this.jdbc = jdbc;
         this.members = members;
         this.access = access;
         this.currentUser = currentUser;
         this.outbox = outbox;
+        this.expenses = expenses;
         this.clock = clock;
     }
 
@@ -103,7 +105,9 @@ public class MemberService {
             members.saveAndFlush(new TripMember(invitation.tripId(), userId, TripRole.valueOf(invitation.role())));
             String name = list(email, invitation.tripId()).stream().filter(Member::you)
                     .findFirst().orElseThrow().name();
-            outbox.add(Outbox.TRIP_TOPIC, "MemberJoined", invitation.tripId(), Map.of("name", name));
+            boolean hasCosts = expenses.joined(invitation.tripId(), userId);
+            outbox.add(Outbox.TRIP_TOPIC, "MemberJoined", invitation.tripId(),
+                    Map.of("name", name, "hasCosts", hasCosts));
         }
         return invitation.tripId();
     }

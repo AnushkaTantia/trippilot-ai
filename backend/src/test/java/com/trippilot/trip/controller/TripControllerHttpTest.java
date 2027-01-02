@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.trippilot.monitoring.Traffic;
 import com.trippilot.trip.service.TripService;
 import static org.mockito.Mockito.when;
 
@@ -21,12 +22,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
+import org.springframework.context.annotation.ComponentScan.Filter;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
 import com.trippilot.trip.dto.CreateTripRequest;
 import static org.mockito.Mockito.verifyNoInteractions;
 import com.trippilot.common.exception.TripNotFoundException;
 
-@WebMvcTest(TripController.class)
+// Requests are counted in the database, which is not there in this test.
+@WebMvcTest(controllers = TripController.class,
+        excludeFilters = @Filter(type = FilterType.ASSIGNABLE_TYPE, classes = Traffic.class))
 class TripControllerHttpTest {
 		
 	@Autowired

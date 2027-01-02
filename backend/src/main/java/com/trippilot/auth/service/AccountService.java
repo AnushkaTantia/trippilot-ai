@@ -154,6 +154,11 @@ public class AccountService {
         jdbc.sql("DELETE FROM password_resets WHERE user_id = ?").param(user.getId()).update();
     }
 
+    /** For steps that should not happen on a computer that somebody left open. */
+    public void requirePassword(String email, String password) {
+        require(email, password);
+    }
+
     /** Not "401", which would mean that the login has ended. */
     private User require(String email, String password) {
         User user = currentUser.require(email);

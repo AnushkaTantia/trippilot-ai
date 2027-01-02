@@ -51,6 +51,8 @@ class GroupController {
             @NotNull @DecimalMin("0.01") @DecimalMax("10000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             @Size(max = 50) List<@NotNull Long> sharedBy) { }
 
+    record EarlierCostsRequest(@NotNull @Size(max = 500) List<@NotNull Long> shared) { }
+
     private final MemberService members;
     private final DiscussionService discussion;
     private final ExpenseService expenses;
@@ -130,6 +132,19 @@ class GroupController {
     void addExpense(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId,
             @Valid @RequestBody ExpenseRequest request) {
         expenses.add(jwt.getSubject(), tripId, request.title(), request.amount(), request.sharedBy());
+    }
+
+    /** People who joined when there were costs already, for those who can decide about sharing them */
+    @GetMapping("/trips/{tripId}/newcomers")
+    List<ExpenseService.Newcomer> newcomers(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId) {
+        return expenses.newcomers(jwt.getSubject(), tripId);
+    }
+
+    @PutMapping("/trips/{tripId}/newcomers/{userId}/earlier-costs")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void shareEarlierCosts(@AuthenticationPrincipal Jwt jwt, @PathVariable Long tripId, @PathVariable Long userId,
+            @Valid @RequestBody EarlierCostsRequest request) {
+        expenses.shareEarlier(jwt.getSubject(), tripId, userId, request.shared());
     }
 
     @DeleteMapping("/trips/{tripId}/expenses/{expenseId}")

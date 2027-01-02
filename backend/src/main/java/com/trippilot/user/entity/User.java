@@ -15,6 +15,10 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "users")
 public class User {
+
+    public static final String ACTIVE = "ACTIVE";
+    /** Cannot sign in. The data stays, so that it can be undone. */
+    public static final String BLOCKED = "BLOCKED";
 	
 	@Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,7 +34,7 @@ public class User {
     private String role = "USER";
 
     @Column(nullable = false, length = 30)
-    private String status = "ACTIVE";
+    private String status = ACTIVE;
 
     @Column(name = "email_verified", nullable = false)
     private Boolean emailVerified = false;

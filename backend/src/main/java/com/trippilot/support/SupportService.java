@@ -4,6 +4,8 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.trippilot.auth.service.AccountEmails;
+import com.trippilot.common.exception.ConflictException;
 import com.trippilot.user.service.CurrentUser;
 
 /** Messages from people to those who run TripPilot. */
@@ -31,6 +34,10 @@ public class SupportService {
             this.label = label;
         }
     }
+
+    /** @param answerBy the law gives one month */
+    public record Received(String reference, Long userId, String name, String email, String topic, String message,
+            LocalDateTime createdAt, LocalDateTime answerBy, String answer, LocalDateTime closedAt) { }
 
     /** Who runs this website. The policies name them. The email address is null until one is set. */
     public record Operator(String name, String email) { }
@@ -89,6 +96,49 @@ public class SupportService {
             emails.send(email, "ContactReceived", Map.of("reference", reference));
         }
         return reference;
+    }
+
+    /** Open ones first, the oldest at the top. Then the last ones that are done. */
+    public List<Received> messages() {
+        return jdbc.sql("""
+                (SELECT reference, user_id, name, email, topic, message, created_at,
+                    created_at + INTERVAL 1 MONTH AS answer_by, answer, closed_at
+                 FROM contact_messages WHERE closed_at IS NULL ORDER BY created_at, id LIMIT 200)
+                UNION ALL
+                (SELECT reference, user_id, name, email, topic, message, created_at,
+                    created_at + INTERVAL 1 MONTH AS answer_by, answer, closed_at
+                 FROM contact_messages WHERE closed_at IS NOT NULL ORDER BY closed_at DESC, id DESC LIMIT 30)""")
+                .query(Received.class).list();
+    }
+
+    /** Sends the answer to the writer, and closes the message. */
+    @Transactional
+    public void answer(String reference, String text) {
+        Received message = close(reference, text.trim());
+        Map<String, Object> data = new HashMap<>(Map.of("reference", reference, "answer", text.trim(),
+                "message", message.message()));
+        if (operator.email() != null) {
+            data.put("replyTo", operator.email());
+        }
+        emails.send(message.email(), "ContactAnswer", data);
+    }
+
+    /** For messages that need no answer, or got one in another way. */
+    @Transactional
+    public void close(String reference) {
+        close(reference, null);
+    }
+
+    private Received close(String reference, String answer) {
+        // Two people can work on the same message. The writer gets one answer.
+        if (jdbc.sql("UPDATE contact_messages SET answer = ?, closed_at = ? WHERE reference = ? AND closed_at IS NULL")
+                .params(answer, now(), reference).update() == 0) {
+            throw new ConflictException("This message is closed already.");
+        }
+        return jdbc.sql("""
+                SELECT reference, user_id, name, email, topic, message, created_at, created_at AS answer_by, answer,
+                    closed_at FROM contact_messages WHERE reference = ?""")
+                .param(reference).query(Received.class).single();
     }
 
     @Scheduled(fixedDelayString = "PT12H", initialDelayString = "PT3M")
