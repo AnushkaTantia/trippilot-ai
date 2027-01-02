@@ -107,7 +107,8 @@ flowchart LR
 | [`infra`](infra) | Docker Compose and Terraform |
 
 **Read more:** [what is new](CHANGELOG.md) · [architecture](docs/architecture.md) · [design of the main flows](docs/design.md) · [API](docs/api/README.md) ·
-[prices](docs/prices.md) · [payments, cancelling and tax](docs/payments.md) · [deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
+[prices](docs/prices.md) · [payments, cancelling and tax](docs/payments.md) · [tests](docs/testing.md) ·
+[deployment and operations](docs/deployment.md) · [decision records](docs/decisions)
 
 **Built with** Java 21, Spring Boot 4, Spring AI, Spring Security, MySQL, Flyway, Kafka, Redis, Resilience4j, React 19,
 TypeScript, Tailwind CSS, Leaflet, Docker, GitHub Actions and Terraform.
@@ -166,7 +167,12 @@ To see Razorpay's test window instead of the demo payment, follow [these steps](
 ```bash
 mvn verify                          # in backend, notification-service or provider-simulator
 npm run lint && npm run build       # in frontend
+npm run e2e                         # in frontend: a real browser uses the whole website
 ```
 
 The integration tests run against a real MySQL in Testcontainers and an embedded Kafka. They cover lost responses from
 providers, repeated webhooks, late payments and restarts in the middle of a booking.
+
+The browser tests go through the whole journey as on a computer and as on a phone, and check every page for people who
+use a keyboard, a screen reader or large letters. Twenty test conversations show how well the AI planner does:
+[more about the tests](docs/testing.md).

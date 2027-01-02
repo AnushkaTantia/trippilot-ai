@@ -101,7 +101,7 @@ function PlanView({ plan, titleRef, changeButton, action, actionNote, choices }:
           {choices && (
             <button
               type="button"
-              aria-label={part === 'hotel' ? 'Compare hotels' : 'Compare trains, buses, flights and cabs'}
+              aria-label={`Compare and change: ${part === 'hotel' ? 'hotels' : 'trains, buses, flights and cabs'}`}
               onClick={() => compare(part)}
               className={`${textButton} min-h-11`}
             >

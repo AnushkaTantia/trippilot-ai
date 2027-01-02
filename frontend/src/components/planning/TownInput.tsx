@@ -92,6 +92,9 @@ function TownInput({ label, placeholder, value, onChange }: TownInputProps) {
         onBlur={() => setIsOpen(false)}
         className={`${inputClass} mt-1.5`}
       />
+      <p role="status" className="sr-only">
+        {shown.length > 0 && (shown.length === 1 ? '1 town found' : `${shown.length} towns found, use the arrow keys`)}
+      </p>
       {shown.length > 0 && (
         <ul
           id={`${id}-list`}

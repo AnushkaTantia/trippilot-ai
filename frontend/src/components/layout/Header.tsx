@@ -12,12 +12,12 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-brand-900 text-white">
-      <div className="mx-auto flex h-18 max-w-6xl items-center gap-8 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-18 max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:px-6 md:gap-x-8">
         <Link to={isAuthenticated ? '/dashboard' : '/'} aria-label="TripPilot, home">
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden h-full items-stretch gap-2 md:flex">
+        <nav aria-label="Main" className="hidden h-18 items-stretch gap-2 md:flex">
           {items.map((item) => (
             <NavLink
               key={item.path}

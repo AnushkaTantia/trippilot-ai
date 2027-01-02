@@ -70,7 +70,7 @@ function LandingPage() {
       </div>
 
       <section className="border-y border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-20">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-20">
           <div>
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">How it works</h2>
             <ol className="mt-8 space-y-7">
@@ -95,7 +95,7 @@ function LandingPage() {
           </div>
 
           <figure className="rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
-            <figcaption className="flex items-baseline justify-between gap-3 border-b border-dashed border-slate-300 pb-5">
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-dashed border-slate-300 pb-5">
               <span className="text-xl font-semibold">Rourkela to Puri</span>
               <span className="text-sm text-slate-600">Example, first day</span>
             </figcaption>
