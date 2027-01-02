@@ -2,6 +2,16 @@
 
 What people using TripPilot get, newest first.
 
+## 2027-01-02: Quality checks
+
+- A real browser now tries the whole website before every change goes in, as on a computer and as on a phone: plan, save,
+  invite a friend, book, keep the ticket, share the cost, cancel.
+- Large letters: with letters of double size, nothing sticks out of the screen any more.
+- Screen readers go to the heading of every new page, and say how many towns were found while you type.
+- Every open page, every page of an account and every part of a trip is checked for contrast, names of buttons and order
+  of headings.
+- Twenty test conversations are ready to measure how well the AI planner does.
+
 ## 2026-12-29: Trip documents and money
 
 - Tickets: a new page in every trip for the PDF, photo or screenshot of each ticket. Everybody on the trip can open it.
